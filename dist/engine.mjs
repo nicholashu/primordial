@@ -1,5 +1,6 @@
 import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap,dragTurn} from './core.mjs';
 import {TRACK,TRACK_END,evolve} from './gait.mjs';
+import {drawReferenceWobblet} from './wobblet.mjs';
 import {curveInverse,drawCurve} from './crt.mjs';
 import {DEFAULT,FORMS,PARTS,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
 const screenCanvas=document.querySelector('#scene');
@@ -143,11 +144,11 @@ function cameraState(){
  const lab=screen==='lab',play=screen==='play',portrait=matchMedia('(max-width:780px) and (orientation:portrait)').matches;
  const r=lab?(portrait?5.17:4.82):play?5.25:lerp(9.65,4.1,zoom),h=lab?2.17:play?1.98:lerp(6.15,2.50,zoom);
  const follow=play?.79:zoom;
- const origin=lab?[portrait?0:1.26,portrait?.94:1.04,0]:[creature.x*follow,play?1.27:lerp(.28,.8,zoom),creature.z*follow];
+ const origin=lab?[portrait?0:1.26,portrait?.94:1.04,0]:[creature.x*follow,play?(portrait?1.64:1.27):lerp(.28,.8,zoom),creature.z*follow];
  const eye=[(lab?0:origin[0])+Math.sin(angle)*r+(lab&&!portrait?.81:0),h,origin[2]+Math.cos(angle)*r],forward=unit(sub(origin,eye));
  const right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
  const aspect=canvas.width/canvas.height;const baseFocal=lab?(portrait?2.27:2.51):play?2.35:lerp(2.53,2.22,zoom);
- const focal=baseFocal*(play?clamp(aspect/.87,.52,1):1);return {eye,forward,right,up,scale:[focal/aspect,focal]};
+ const focal=baseFocal*(play?clamp(aspect/.87,.52,1):lab&&portrait?clamp(aspect/1.10,.60,1):1);return {eye,forward,right,up,scale:[focal/aspect,focal]};
 }
 function environment(){
  const painted=screen==='play'&&document.body.dataset.valley==='on';
@@ -242,6 +243,20 @@ const bodySculpts=[
  {width:1,body:1,leg:1,neck:1,face:1,legs:4},
 ];
 function drawCreature(){
+ if(form===3){
+  const workshop=screen==='lab';
+  const {x,z,face,power}=workshop?{x:0,z:0,face:labHeading,power:0}:creature;
+  const view=workshop?.92:1,sz=design.size*view,ht=design.height*view;
+  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,0,z,face,race?raceTilt:0);
+  disc(x-(workshop?0:.34*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.82)*sz,(workshop?.81:.47)*sz,rgb(workshop?0x45394c:0x373422),18);
+  // The reference has material painted into its facets; bypass the shared procedural shader.
+  creaturePaint=null;
+  drawReferenceWobblet({design,palette:palettes[pal],time:t,step:Math.sin(race?racePhase:cycle),power,facing:face,
+   emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit),
+   line:(a,b,ra,rb,col,n)=>stalk(transform(a),transform(b),ra*sz,rb*sz,col,n),
+   bead:(p,[a,b,c],col,n,l)=>orb(...transform(p),a*sz,b*ht,c*sz,col,face,0,n,l)});
+  return;
+ }
  const inLab=screen==='lab';
  const {x,z,face,power}=inLab?{x:0,z:0,face:labHeading,power:0}:creature;
  const frame=bodySculpts[form];
@@ -441,8 +456,8 @@ function render(){
  gl.uniform2fv(u.scale,scale);gl.uniform2f(u.pixels,canvas.width*.54,canvas.height*.54);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
  gl.uniform1f(u.painted,0);gl.drawArrays(gl.TRIANGLES,0,scenery);
- const p=creaturePaint;gl.uniform1f(u.painted,1);gl.uniform1f(u.marks,p.marks);
- gl.uniform1f(u.bodyLevel,p.bus);gl.uniform4fv(u.pose,p.pose);gl.uniform2fv(u.modelSize,p.size);gl.uniform3fv(u.marking,p.shade);
+ const p=creaturePaint;
+ if(p){gl.uniform1f(u.painted,1);gl.uniform1f(u.marks,p.marks);gl.uniform1f(u.bodyLevel,p.bus);gl.uniform4fv(u.pose,p.pose);gl.uniform2fv(u.modelSize,p.size);gl.uniform3fv(u.marking,p.shade);}
  gl.drawArrays(gl.TRIANGLES,scenery,verts.length/6-scenery);displayScene();
 }
 function resize(){
@@ -471,7 +486,7 @@ function selectScreen(next){
  screen=next;document.body.dataset.screen=screen;
  for(const b of document.querySelectorAll('[data-screen-link]'))b.setAttribute('aria-pressed',String(b.dataset.screenLink===screen));
  if(screen==='lab'){setClose(true);targetAngle=.28;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
- if(screen==='play'){setClose(false);targetAngle=.17;if(walkMeters===0)creature.face=1.24;$('#mode').textContent='HABITAT 01';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}
+ if(screen==='play'){setClose(false);targetAngle=.17;if(walkMeters===0)creature.face=.99;$('#mode').textContent='HABITAT 01';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}
  if(screen==='trials'){$('#mode').textContent='TIDEWALK TRIALS';$('#status').textContent='Select Run evolution to begin.';}
  refreshHud();resize();window.scrollTo(0,0);
 }

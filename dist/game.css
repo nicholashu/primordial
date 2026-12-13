@@ -196,3 +196,122 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
  #creator .eye-options button::before{width:min(28%,32px)}
  #creator .specimen-readout{padding-top:0;min-height:19px}
 }
+
+/* Compact console: preserve one viewport, but let the controls scroll independently. */
+@media(max-width:780px) and (orientation:portrait){
+ body[data-screen=lab] main#console{
+  --stage-height:clamp(170px,43dvh,390px);
+  --dock-space:calc(62px + env(safe-area-inset-bottom,0px));
+  border-width:2px;
+ }
+ body[data-screen=lab] .layout .view{
+  inset:0 0 auto;height:var(--stage-height)!important;
+  min-height:0;border-radius:12px 12px 0 0;
+ }
+ body[data-screen=lab] .view .lab-props{
+  background-size:cover;background-position:35% 57%!important;
+ }
+ body[data-screen=lab] .brand{
+  flex:0 1 auto;max-width:calc(100% - 72px);
+ }
+ body[data-screen=lab] .brand h1{font-size:clamp(18px,5.85vw,37px)}
+ body[data-screen=lab] .brand .eyebrow{font-size:clamp(8px,2.45vw,11px)}
+ body[data-screen=lab] .stage-controls{top:auto;bottom:4px;left:5%;right:5%}
+ body[data-screen=lab] #creator{
+  top:var(--stage-height);bottom:var(--dock-space);
+  left:8px;right:8px;
+  display:flex;flex-direction:column;min-height:0;gap:0;
+  padding:0;overflow:hidden;clip-path:none;border-radius:11px;
+ }
+ #creator .builder-nav{
+  position:relative;flex:none;min-width:0;min-height:36px;
+  margin:0;grid-template-columns:repeat(4,minmax(0,1fr));
+ }
+ #creator .builder-nav button{min-height:36px;min-width:0;font-size:clamp(9px,2.85vw,12px)}
+ #creator .maker-panels{
+  flex:1 1 auto;min-height:0;min-width:0;overflow:auto;
+  padding:3px 9px 6px;overscroll-behavior:contain;scrollbar-width:thin;
+ }
+ #creator fieldset{min-width:0}
+ #creator .forms button,#creator .eye-options button{min-height:42px}
+ #creator .eye-options button::before{width:min(43%,29px)}
+ #creator .specimen-readout{
+  flex:none;min-height:24px;margin:0;padding:1px 8px;gap:3px;
+  background:#171226;border-top:1px solid #58446b;
+ }
+ #creator .specimen-readout button{min-height:21px}
+ .game-dock{bottom:calc(9px + env(safe-area-inset-bottom,0px));left:8px;right:8px}
+ .game-dock button{min-height:44px;min-width:0;font-size:clamp(10px,3vw,15px)}
+ .game-dock #hatch{font-size:clamp(12px,3.35vw,16px)}
+ .game-control-legend{display:none}
+ body[data-screen=play] header.console-head{
+  padding-top:max(8px,env(safe-area-inset-top,0px));min-height:0;
+ }
+ body[data-screen=play] .brand{flex:0 1 auto;gap:4px}
+ body[data-screen=play] .brand h1{font-size:clamp(13px,4.35vw,23px)}
+ body[data-screen=play] .brand .logo{width:auto;font-size:clamp(15px,4.4vw,23px)}
+ body[data-screen=play] .console-head .console-nav{
+  right:64px;top:max(6px,env(safe-area-inset-top,0px));
+ }
+ body[data-screen=play] .console-head .console-nav button{
+  font-size:8px;padding:2px 4px;white-space:nowrap;
+ }
+ body[data-screen=play] .console-head .console-tools{right:6px;top:max(6px,env(safe-area-inset-top,0px))}
+ body[data-screen=play] .game-profile{
+  top:calc(max(6px,env(safe-area-inset-top,0px)) + 31px);
+  max-width:50%;min-width:0;
+ }
+ body[data-screen=play] .game-profile strong{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-size:clamp(10px,3.2vw,14px);
+ }
+ .hud-info{min-width:0}
+ body[data-screen=play] .game-objectives{
+  top:calc(max(6px,env(safe-area-inset-top,0px)) + 31px);
+  max-width:46%;min-width:0;line-height:1.35;
+ }
+ body[data-screen=play] .game-objectives span{overflow-wrap:anywhere}
+ body[data-screen=play] .game-map,
+ body[data-screen=play] .game-evolution{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+ body[data-screen=play] .view .touch{
+  display:grid;z-index:6;bottom:calc(63px + env(safe-area-inset-bottom,0px));
+  right:max(9px,env(safe-area-inset-right,0px));
+  grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);gap:3px;
+ }
+}
+@media(max-height:520px) and (orientation:landscape){
+ body[data-screen=lab] #creator{
+  top:36px;bottom:58px;
+  display:flex;flex-direction:column;overflow:hidden;
+  padding:0;border-width:3px!important;clip-path:none;
+ }
+ #creator .builder-nav{
+  position:relative;flex:none;min-height:32px;
+  margin:0;grid-template-columns:repeat(4,minmax(0,1fr));
+ }
+ #creator .builder-nav button{min-width:0;min-height:32px;font-size:clamp(9px,1.7vw,15px)}
+ #creator .maker-panels{
+  flex:1 1 auto;min-height:0;overflow:auto;
+  padding:2px 8px 6px;overscroll-behavior:contain;scrollbar-width:thin;
+ }
+ #creator .specimen-readout{flex:none;margin:0;padding:0 8px;min-height:23px}
+ .game-dock{bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+ .game-dock button{min-height:44px}
+ .game-control-legend{display:none}
+ .console-head .console-tools{top:4px}
+ body[data-screen=play] .game-profile{top:32px;padding:5px 8px;font-size:10px}
+ body[data-screen=play] .game-objectives{top:32px;gap:3px;padding:5px 8px;font-size:10px}
+ body[data-screen=play] .game-evolution{padding:5px 7px;font-size:10px}
+ body[data-screen=play] .game-evolution .hud-meter>i{height:7px}
+ body[data-screen=play] .game-map{width:56px;height:56px}
+}
+@media(max-height:520px) and (orientation:landscape) and (pointer:coarse){
+ body[data-screen=play] .view .touch{
+  display:grid;z-index:6;bottom:42px;
+  right:max(7px,env(safe-area-inset-right,0px));
+  grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,40px);gap:2px;
+ }
+}
+@media(max-width:780px) and (orientation:portrait){
+ body[data-screen=play] .console-head .console-nav button[data-screen-link=lab]::after{content:none}
+}
