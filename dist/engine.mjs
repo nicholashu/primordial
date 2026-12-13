@@ -1,5 +1,6 @@
 import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap} from './core.mjs';
 import {TRACK,TRACK_END,evolve} from './gait.mjs';
+import {DEFAULT,FORMS,PARTS,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
 const canvas=document.querySelector('#scene');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true});
 const $=s=>document.querySelector(s);
@@ -74,10 +75,11 @@ const ripples=Array.from({length:92},()=>{const a=rng()*TAU,r=4.55+rng()*18;retu
 const seeds=[{x:-1.6,z:.9},{x:1.75,z:.25},{x:.74,z:-1.78}].map(o=>({...o,found:false}));
 const palettes=[[0x8db565,0xe7d783,0x536d4a,0xf2a151],[0xd78776,0xffd8a1,0x8b535b,0xefe080],[0xa691d2,0xe7c3df,0x62618f,0xd9e58d],[0x6db8a3,0xd0df9d,0x4e8c86,0xf2a377]].map(p=>p.map(rgb));
 let form=0,pal=0,stretch=.3,wander=false,goal=null,t=0,cycle=0,angle=.28,targetAngle=.28,zoom=1,close=true;
+let design=specimen(DEFAULT);
 let creature={x:0,z:.1,face:.17,power:0};
 let race=null,raceGen=0,raceTime=0,racePhase=0,raceTilt=0,racePaused=false,raceComplete=false,raceReplay=false;
 const trackX=x=>x-TRACK_END/2;const keys=new Set();let camera;
-const names=['Bogbean','Moss Sprout','Pond Skitter'];
+const names=FORMS;
 const copy=['A curious little amphibian built for a soft landing.','An upright explorer with a little more bounce.','Low to the ground, fast on its little feet.'];
 function cameraState(){
  const r=lerp(9.65,3.40,zoom),h=lerp(6.15,2.22,zoom);
@@ -147,28 +149,65 @@ function drawCreature(){
  if(form===2)for(const side of [-1,1]){const a=focal(side*.42,b-.08,-.47),q=focal(side*.65,.17,-.72+step*power*.12);stalk(a,q,.085,.047,back,5);orb(...q,.12,.075,.145,coat,p,0,7,4);}
  shape(0,b,-.13,.58*wide,.44*tall,.67,coat,-.12,12,7);
  shape(0,b-.18,.19,.47*wide,.28*tall,.36,belly,.01,12,6);
- const faceY=b+.14*tall,faceZ=.30;shape(0,faceY,faceZ,.54*wide,.38*tall,.45,coat,0,12,7);
- shape(0,faceY-.167,faceZ+.22,.42*wide,.20,.24,mixed(coat,belly,.62),0,12,6);
+ const faceY=b+.14*tall,faceZ=.30,M=design.head;
+ const atHead=(u,v,w)=>focal(u*M,faceY+(v-faceY)*M,faceZ+(w-faceZ)*M);
+ const H=(u,v,w,rx,ry,rz,c,tilt=0,n=10,l=6)=>{
+  const q=atHead(u,v,w);orb(...q,rx*M,ry*M,rz*M,c,p,tilt,n,l);
+ };
+ H(0,faceY,faceZ,.54*wide,.38*tall,.45,coat,0,12,7);
+ H(0,faceY-.167,faceZ+.22,.42*wide,.20,.24,mixed(coat,belly,.62),0,12,6);
  const blink=(t%5.3)>4.97&&t%5.3<5.09;
+ const cyclops=design.eyes==='Cyclops',sleepy=design.eyes==='Sleepy';
+ for(const s of cyclops?[0]:[-1,1]){
+  const ex=s*.274*wide,ey=faceY+.206*tall+(cyclops?.018:0),ez=faceZ+(cyclops?.36:.28),es=cyclops?1.38:1;
+  H(ex,ey-.025,ez-.095,.215*es,.222*es,.199,coat,0,10,6);
+  H(ex,ey,ez,.177*es,(blink?.037:sleepy?.104:.171)*es,.135,rgb(0xffedaf),s*.15*(sleepy?1:0),11,6);
+  H(ex+.013,ey-.008,ez+.1,.101*es,(blink?.015:sleepy?.078:.129)*es,.056,rgb(0x221f29),0,11,7);
+  if(!blink){H(ex-.02,ey+(sleepy?.015:.037),ez+.15,.034*es,.036*es,.017,rgb(0xfffaf0),0,7,4);H(ex+.042,ey-.052,ez+.14,.013,.017,.012,rgb(0xafbab3),0,6,4);}
+  if(sleepy&&!blink)H(ex,ey+.10,ez+.039,.171,.039,.055,coat,.17*s,9,4);
+ }
  for(const s of [-1,1]){
-  const ex=s*.274*wide,ey=faceY+.206*tall,ez=faceZ+.28;
-  shape(ex,ey-.025,ez-.095,.215,.222,.199,coat,0,10,6);
-  shape(ex,ey,ez,.177,blink?.037:.171,.135,rgb(0xffedaf),0,11,6);
-  shape(ex+.013,ey-.008,ez+.1,.101,blink?.015:.129,.056,rgb(0x221f29),0,11,7);
-  if(!blink){shape(ex-.02,ey+.037,ez+.15,.034,.036,.017,rgb(0xfffaf0),0,7,4);shape(ex+.042,ey-.052,ez+.14,.013,.017,.012,rgb(0xafbab3),0,6,4);}
-  shape(s*.368*wide,faceY-.093,faceZ+.307,.072,.040,.025,petal,0,8,4);
-  shape(s*.090,faceY-.112,faceZ+.414,.027,.019,.013,back,0,6,4);
-  const root=focal(s*.35*wide,faceY+.24,faceZ-.15),end=focal(s*.49*wide,faceY+.56+(form===1?.22:0)+.027*Math.sin(t*3+s),faceZ-.22);
-  stalk(root,end,.068,.035,back,6);
-  orb(...end,.135,.073,.109,petal,p+s*.35,.36*s,8,5);
-  if(form===1){const branch=focal(s*.30,faceY+.70,faceZ-.26);stalk(end,branch,.028,.012,coat,5);orb(...branch,.115,.055,.075,belly,p,s*.4,7,4);}
+  if(design.marks==='Freckles'){
+   H(s*.368*wide,faceY-.093,faceZ+.307,.071,.040,.025,petal,0,8,4);
+   for(let i=0;i<2;i++)H(s*(.35+i*.056)*wide,faceY-.15+i*.029,faceZ+.351-i*.06,.020,.016,.023,back,0,6,3);
+  }else if(design.marks==='Stripe'){
+   H(s*.39*wide,faceY-.072,faceZ+.291,.108,.034,.041,petal,.12*s,8,4);
+   H(s*.35*wide,faceY-.131,faceZ+.325,.087,.022,.027,back,.15*s,7,4);
+  }
+  H(s*.090,faceY-.112,faceZ+.414,.027,.019,.013,back,0,6,4);
+  const root=atHead(s*.35*wide,faceY+.24,faceZ-.15);
+  if(design.crest==='Sprouts'){
+   const end=atHead(s*.49*wide,faceY+.56+(form===1?.22:0)+.027*Math.sin(t*3+s),faceZ-.22);
+   stalk(root,end,.068*M,.035*M,back,6);orb(...end,.135*M,.073*M,.109*M,petal,p+s*.35,.36*s,8,5);
+   if(form===1){const branch=atHead(s*.30,faceY+.70,faceZ-.26);stalk(end,branch,.028*M,.012*M,coat,5);orb(...branch,.115*M,.055*M,.075*M,belly,p,s*.4,7,4);}
+  }else if(design.crest==='Fins'){
+   const left=atHead(s*.39*wide,faceY+.10,faceZ-.12);
+   const top=atHead(s*.75*wide,faceY+.46,faceZ-.13);
+   const mid=atHead(s*.75*wide,faceY+.20,faceZ-.19);
+   const bottom=atHead(s*.49*wide,faceY+.05,faceZ-.14);
+   quad(left,top,mid,bottom,petal,false);stalk(left,top,.042*M,.018*M,back,5);stalk(left,mid,.029*M,.012*M,coat,5);
+  }else if(design.crest==='Antlers'){
+   const elbow=atHead(s*.54*wide,faceY+.57,faceZ-.22);
+   const tip=atHead(s*.68*wide,faceY+.82,faceZ-.25);
+   const branch=atHead(s*.41*wide,faceY+.76,faceZ-.24);
+   stalk(root,elbow,.074*M,.050*M,back,6);stalk(elbow,tip,.050*M,.022*M,belly,6);stalk(elbow,branch,.044*M,.018*M,belly,6);
+  }
  }
  const my=faceY-.212,mz=faceZ+.414;
- stalk(focal(-.122,my+.02,mz),focal(-.054,my-.012,mz+.015),.015,.015,back,5);
- stalk(focal(-.055,my-.012,mz+.015),focal(.055,my-.012,mz+.015),.015,.015,back,5);
- stalk(focal(.055,my-.012,mz+.015),focal(.122,my+.02,mz),.015,.015,back,5);
- for(let i=0;i<3;i++)shape((i%2?1:-1)*(.16+i*.025),b+.34-i*.045,-.38-i*.085,.091,.054,.108,back,0,7,4);
- const tail=focal(0,b-.11,-.79);orb(...tail,.235,.15,.287,coat,p,-.39,9,6);
+ stalk(atHead(-.122,my+.02,mz),atHead(-.054,my-.012,mz+.015),.015*M,.015*M,back,5);
+ stalk(atHead(-.055,my-.012,mz+.015),atHead(.055,my-.012,mz+.015),.015*M,.015*M,back,5);
+ stalk(atHead(.055,my-.012,mz+.015),atHead(.122,my+.02,mz),.015*M,.015*M,back,5);
+ if(design.marks==='Freckles')for(let i=0;i<3;i++)shape((i%2?1:-1)*(.16+i*.025),b+.34-i*.045,-.38-i*.085,.091,.054,.108,back,0,7,4);
+ if(design.marks==='Stripe')shape(0,b+.38,-.28,.11,.035,.36,petal,-.26,9,5);
+ if(design.tail==='Bud'){const tail=focal(0,b-.11,-.79);orb(...tail,.235,.15,.287,coat,p,-.39,9,6);}
+ else if(design.tail==='Fin'){
+  const base=focal(0,b-.11,-.64),tip=focal(0,b-.07,-1.18);
+  stalk(base,tip,.17,.077,back,7);
+  for(const side of [-1,1]){const end=focal(side*.34,b+.12,-1.30),mid=focal(side*.23,b-.18,-1.24);tri(tip,end,mid,petal,false);stalk(tip,end,.05,.022,coat,6);}
+ }else if(design.tail==='Stinger'){
+  const base=focal(0,b-.06,-.61),elbow=focal(0,b+.22,-.97),tip=focal(0,b+.44,-1.08);
+  stalk(base,elbow,.12,.082,back,7);stalk(elbow,tip,.084,.041,coat,7);orb(...tip,.13,.13,.16,petal,p,0,8,5);
+ }
 }
 function softwareDraw(){
  const w=canvas.width,h=canvas.height,pro=[];
@@ -225,7 +264,8 @@ function showTrialLog(){
  $('#trial-log').replaceChildren(...cells);
 }
 function setRaceControls(on){
- for(const el of document.querySelectorAll('[data-form],#stride,#wander'))el.disabled=on;
+ for(const el of document.querySelectorAll('[data-form],[data-part],#head-range,#stride,#wander,#shuffle-specimen,#reset-specimen,#load-specimen'))el.disabled=on;
+ if(!on)$('#load-specimen').disabled=!$('#saved-specimens').value;
  $('#trial-step').hidden=!on||raceComplete;$('#trial-reset').hidden=!on;
  $('#trial-replay').disabled=!on||!raceComplete;
 }
@@ -307,10 +347,55 @@ canvas.addEventListener('pointerup',e=>{
 $('#view').addEventListener('click',()=>setClose(!close));
 $('#camera').addEventListener('click',()=>{targetAngle+=Math.PI/4;});
 $('#wander').addEventListener('click',()=>{if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
-$('#stride').addEventListener('input',e=>{stretch=Number(e.target.value)/100;$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';});
 function choose(attr,value){document.querySelectorAll(`[${attr}]`).forEach(x=>x.setAttribute('aria-pressed',String(Number(x.getAttribute(attr))===value)));}
-document.querySelectorAll('[data-form]').forEach(b=>b.addEventListener('click',()=>{form=Number(b.dataset.form);choose('data-form',form);$('#species').textContent=names[form];$('#speciesCopy').textContent=copy[form];$('#speciesNo').textContent=String(form+1).padStart(3,'0');}));
-document.querySelectorAll('[data-pal]').forEach(b=>b.addEventListener('click',()=>{pal=Number(b.dataset.pal);choose('data-pal',pal);}));
+let db;try{db=window.localStorage;}catch{}let collection=readSpecimens(db),editingId='';
+function updateCollection(){
+ const sel=$('#saved-specimens');sel.replaceChildren();
+ if(!collection.length)sel.add(new Option('No saved creatures',''));
+ else for(const item of collection)sel.add(new Option(item.design.name,item.id));
+ if(editingId)sel.value=editingId;
+ $('#load-specimen').disabled=!sel.value||!!race;
+}
+function showDesign(raw,inspect=false){
+ design=specimen(raw);({form,pal,stride:stretch}=design);
+ choose('data-form',form);choose('data-pal',pal);
+ for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
+ $('#stride').value=Math.round(stretch*100);$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';
+ $('#head-range').value=Math.round(design.head*100);$('#head-val').textContent=Math.round(design.head*100)+'%';
+ $('#species').textContent=design.name||names[form];$('#speciesCopy').textContent=copy[form];$('#speciesNo').textContent=String(form+1).padStart(3,'0');
+ $('#specimen-name').value=design.name;
+ if(inspect&&!race){if(wander)wanderMode(false);setClose(true);}
+}
+function updateDesign(patch,inspect=true){showDesign({...design,name:$('#specimen-name').value,...patch},inspect);}
+function makerTab(value){
+ for(const b of document.querySelectorAll('[data-maker-tab]'))b.setAttribute('aria-pressed',String(b.dataset.makerTab===value));
+ for(const section of document.querySelectorAll('[data-maker-panel]'))section.hidden=section.dataset.makerPanel!==value;
+}
+for(const b of document.querySelectorAll('[data-maker-tab]'))b.addEventListener('click',()=>makerTab(b.dataset.makerTab));
+$('#stride').addEventListener('input',e=>updateDesign({stride:Number(e.target.value)/100}));
+$('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.value)/100}));
+for(const b of document.querySelectorAll('[data-form]'))b.addEventListener('click',()=>updateDesign({form:Number(b.dataset.form)}));
+for(const b of document.querySelectorAll('[data-pal]'))b.addEventListener('click',()=>updateDesign({pal:Number(b.dataset.pal)}));
+for(const b of document.querySelectorAll('[data-part]'))b.addEventListener('click',()=>{
+ const {part,value}=b.dataset;if(PARTS[part]?.includes(value))updateDesign({[part]:value});
+});
+$('#specimen-name').addEventListener('input',e=>{$('#species').textContent=specimen({name:e.target.value}).name||names[form];});
+$('#saved-specimens').addEventListener('change',e=>{$('#load-specimen').disabled=!e.target.value||!!race;});
+$('#load-specimen').addEventListener('click',()=>{
+ const item=collection.find(o=>o.id===$('#saved-specimens').value);
+ if(!item||race)return;editingId=item.id;showDesign(item.design,true);$('#creator-status').textContent='Loaded '+item.design.name+'.';
+});
+$('#save-specimen').addEventListener('click',()=>{
+ if(!editingId&&collection.length>=8){$('#creator-status').textContent='Collection full. Load a creature to update it.';return;}
+ const id=editingId||(crypto.randomUUID?.()||Date.now().toString(36));
+ try{
+  collection=saveSpecimen(db,collection,{...design,name:$('#specimen-name').value},id);
+  editingId=id;showDesign(collection[0].design,false);updateCollection();$('#creator-status').textContent='Saved '+collection[0].design.name+' on this browser.';
+ }catch{$('#creator-status').textContent='This browser blocked local saving.';}
+});
+$('#shuffle-specimen').addEventListener('click',()=>{editingId='';showDesign(shuffleSpecimen(),true);$('#creator-status').textContent='New random creature. Save it if you like it.';});
+$('#reset-specimen').addEventListener('click',()=>{editingId='';showDesign(DEFAULT,true);makerTab('shape');$('#creator-status').textContent='Reset. Your saved creatures are unchanged.';});
+updateCollection();showDesign(DEFAULT);
 showEmpty();
 $('#trial-start').addEventListener('click',beginTrial);
 $('#trial-reset').addEventListener('click',endTrial);
