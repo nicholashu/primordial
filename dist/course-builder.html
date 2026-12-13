@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Primordial · Course Builder</title>
+<link rel="stylesheet" href="./course-builder.css">
+<div class="workshop">
+<header><span>PRIMORDIAL / SANDBOX</span><a href="./">← Return to habitat</a><h1>Course Builder</h1></header>
+<main>
+<section class="board" aria-label="Course map">
+ <div class="panel-head"><b>01 / CROSSING MAP</b><small>DRAG SPAWN OR SEED</small></div>
+ <svg id="chart" viewBox="0 0 100 100" role="img" aria-label="Course map showing two crossing routes. Drag the spawn on the near bank and the seed on the far bank.">
+ <defs>
+  <pattern id="grid" width="10" height="8" patternUnits="userSpaceOnUse"><path d="M10 0H0V8" fill="none" stroke="#bd88a4" stroke-width=".2"/></pattern>
+  <pattern id="water-lines" width="4.4" height="3.6" patternUnits="userSpaceOnUse"><path d="M0 0H4.4 M1 1.5h1.8" stroke="#6a4e75" stroke-width=".35"/></pattern>
+ </defs>
+ <rect x="2" y="2" width="96" height="96" fill="#231d2e" stroke="#9d6d8f" stroke-width=".25"/>
+ <rect x="8" y="11" width="84" height="79" fill="#564257"/>
+ <rect x="8" y="11" width="84" height="79" fill="url(#grid)"/>
+ <rect x="8" y="37.1" width="84" height="27.6" fill="#363248"/>
+ <rect x="8" y="37.1" width="84" height="27.6" fill="url(#water-lines)"/>
+ <g class="crossings">
+ <path d="M24.6 35V66M75.4 35V66" stroke="#cd9a84" stroke-width="13" opacity=".24"/>
+ <path d="M24.6 35V66M75.4 35V66" stroke="#dcae91" stroke-width=".5" stroke-dasharray="2 2"/>
+ <path d="m23.3 49 1.3-2 1.3 2m48.2 0 1.3-2 1.3 2" fill="none" stroke="#edce9f" stroke-width=".5"/>
+ <text id="label-left" x="24.6" y="59">Root Tunnel</text>
+ <text id="label-right" x="75.4" y="59">Mud Crossing</text>
+ </g>
+ <text x="11" y="16">FAR BANK</text><text x="11" y="87">NEAR BANK</text>
+ <g id="seed-marker" data-marker="seed"><circle r="5"/><path d="M0-3 2.5 0 0 3-2.5 0z" fill="#ffde9d"/><text x="5.5" y="1">GLOW SEED</text></g>
+ <g id="spawn-marker" data-marker="spawn"><circle r="5"/><path d="m0-2.8 2.3 4.8h-4.6z" fill="#9de3d4"/><text x="5.5" y="1">SPAWN</text></g>
+ </svg>
+ <div class="pos-controls">
+ <fieldset><legend>Spawn position</legend><label>X <input type="number" id="spawn-x" step=".05" min="-3.17" max="3.17"></label><label>Z <input type="number" id="spawn-z" step=".05" min="1.77" max="4"></label></fieldset>
+ <fieldset><legend>Seed position</legend><label>X <input type="number" id="seed-x" step=".05" min="-3.17" max="3.17"></label><label>Z <input type="number" id="seed-z" step=".05" min="-4.25" max="-1.91"></label></fieldset>
+ </div>
+</section>
+<section class="lab" aria-label="Course controls">
+ <div class="panel-head"><b>02 / COURSE CONTROLS</b></div>
+ <label>Course name <input type="text" id="title" maxlength="40" autocomplete="off"></label>
+ <label>Preset <select id="preset"></select></label>
+ <div class="lanes">
+ <label>Left lane <select id="left"></select><small id="left-caption"></small></label>
+ <label>Right lane <select id="right"></select><small id="right-caption"></small></label>
+ </div>
+ <div class="file-control"><button id="export" type="button">Export JSON</button><label class="import">Import JSON<input id="import" type="file" accept=".json,application/json" aria-label="Import JSON"></label></div>
+ <p id="save-state" role="status">COURSE DRAFT · SEPARATE FROM CAMPAIGN</p>
+ <div class="panel-head subhead"><b>03 / CREATURE CHECK</b></div>
+ <p id="result-label" aria-live="polite"></p>
+ <button id="check" type="button" class="check">Check two creatures</button>
+ <ul id="results" aria-live="polite"></ul>
+</section>
+</main>
+</div>
+<script type="module" src="./course-builder.mjs"></script>

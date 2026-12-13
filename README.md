@@ -14,6 +14,12 @@ The ten torsos and the head, leg, tail and back pieces are individually authored
 
 The expedition saves unlocked habitats, the most recent route chosen for each seed and the working creature in this browser. Reloading resumes at the next unfinished habitat, not at the exact position mid-crossing. The creature collection is separate and holds up to 32 named designs. Neither save is synced to another browser or account. No API key or external runtime dependency is required.
 
+## Evolution Lab
+
+Enter a brief and lock the traits you want to keep. The offline generator proposes editable designs from the same parts as the workshop. You can run parent and child through the same route, replay the result, fork an ancestor, or export a specimen recipe. Trials have a separate browser-local journal. Free Walk has three optional discoveries; different builds reach them at different speeds.
+
+The browser's Local Director runs a bounded comparison on campaign physics and checks its winning candidate against the parent on a second route. For a headless run: `node tools/director-cli.mjs --seed=42 --trials=8`. An optional local Ollama adviser can be connected via the CLI; the browser never asks for a provider key. Course Builder runs the same headless physics on custom routes, but custom courses are not yet playable in 3D.
+
 ## Run and verify
 
 ```sh

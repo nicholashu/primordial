@@ -1,3 +1,9 @@
+import {newFreewalkActivities,stepFreewalkActivities,drawFreewalkActivities} from './freewalk-activities.mjs';
+import {createEvolutionLab} from './evolution-lab.mjs';
+import {makeBuildHistory,specimenEnvelopeJSON,parseSpecimenEnvelope} from './build-history.mjs';
+import {makeSpecimenCard} from './field-cards.mjs';
+import {makeFieldFX,makeFieldMarks} from './field-fx.mjs';
+import {campaignFraming,trialFraming} from './camera-framing.mjs';
 import {makeRoamWorld} from './roam-world.mjs';
 import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,writeCampaign} from './campaign-save.mjs';
@@ -149,7 +155,7 @@ const level=()=>HABITATS[stage];
 const expedition=$('#expedition-journal');
 let roamPlayer=creature,burrowPlayer=newBurrow(),habitat='burrow',coursePoints=[],chosenRoute=null,noticeUntil=0;
 const isBurrow=()=>screen==='play'&&habitat==='burrow';
-const courseInitial='Choose a route, tap the ground, or use the arrow keys.';
+const courseInitial='Tap or steer to explore. Route buttons run with steering assist.';
 function courseNote(text,kind='hint'){
  const area=$('#burrow-message'),status=$('#burrow-status');
  if(status.textContent!==text)status.textContent=text;
@@ -157,7 +163,7 @@ function courseNote(text,kind='hint'){
 }
 function furthest(){const next=campaign?.medals.findIndex(r=>!r)??0;return next<0?HABITATS.length-1:next;}
 function persistCampaign(immediate=false){
- if(!campaign)return;
+ if(!campaign||labReplay)return;
  campaign.design=specimen({...design,name:$('#specimen-name').value});
  clearTimeout(campaignWrite);
  const store=()=>{
@@ -202,14 +208,14 @@ function launchHabitat(index=furthest(),fresh=false){
  syncCampaignButton();persistCampaign(true);selectScreen('play');
 }
 function courseHud(){
- const t=burrowTraits(partsLibrary,design),h=level();
+ const h=level();
  $('#burrow-stage').textContent='HABITAT 0'+(stage+1)+' / 03';
  $('#burrow-title').textContent=h.name;
  $('#burrow-left-name').textContent=h.leftName;$('#burrow-right-name').textContent=h.rightName;
- const leftMiss=stage===1?t.balanced?'Too wide for the ridge':'Needs feet on both sides':t.height>(stage===2?1.01:COURSE.height)?'Too tall for this build':'Too wide for this build';
- $('#burrow-tunnel-hint').textContent=t[h.left]?'Your creature fits':leftMiss;
- $('#burrow-mud-hint').textContent=t[h.right]?(stage===2?'Your feet can grip':'Your feet can hold'):(stage===2?'Needs better grip':'Needs more foot support');
- $('#burrow-tunnel').dataset.fit=String(t[h.left]);$('#burrow-mud').dataset.fit=String(t[h.right]);
+ const hintLeft=['Low passage','Narrow footing','Very low arch'][stage],hintRight=['Soft mud','Deep, soft mud','Loose stone'][stage];
+ $('#burrow-tunnel-hint').textContent=hintLeft;$('#burrow-mud-hint').textContent=hintRight;
+ $('#burrow-tunnel').title='Assisted run: '+h.leftName;$('#burrow-mud').title='Assisted run: '+h.rightName;
+ for(const k of ['tunnel','mud'])delete $('#burrow-'+k).dataset.fit;
  $('#burrow-seed').textContent=creature.found?'Glow seed found!':h.brief;
  const next=$('#burrow-restart');next.hidden=!creature.found;next.textContent=stage<2?'Next habitat':'Finish expedition';
  for(const [route,id] of [[h.left,'tunnel'],[h.right,'mud']]){
@@ -229,29 +235,17 @@ function nextHabitat(){
 }
 
 let walkMeters=0,ridge=false,hudTick=0,bestGen=0,bestScore=0;
+let labReplay=null;
 let race=null,raceGen=0,raceTime=0,racePhase=0,raceTilt=0,racePaused=false,raceComplete=false,raceReplay=false;
 const trackX=x=>x-TRACK_END/2;const keys=new Set();let camera;
 const names=FORMS;
 const copy=BODIES.map(b=>b.tip);
 function cameraState(){
  const lab=screen==='lab',play=screen==='play',portrait=portraitLayout.matches;
- if(isBurrow()){
-  const aspect=canvas.width/canvas.height,r=portrait?6.32:6.04,follow=.92;
-  // Same near-ground, orbitable framing as Free Walk. Yaw stays where the
-  // player left it so movement never fights an automatically rotating camera.
-  const x=creature.x*follow,z=creature.z*follow;
-  const origin=[x-.38*Math.sin(angle),1.16,z-.38*Math.cos(angle)];
-  const eye=[x+Math.sin(angle)*r,portrait?2.86:2.74,z+Math.cos(angle)*r];
-  const forward=unit(sub(origin,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
-  const focal=2.20*clamp(aspect/.90,.45,1);
-  return {eye,forward,right,up,scale:[focal/aspect,focal]};
- }
  const aspect=canvas.width/canvas.height;
- if(screen==='trials'){
-  const r=7.1,x=(race?creature.x*.27:0);
-  const eye=[x+Math.sin(angle)*r,4.18,Math.cos(angle)*r],origin=[x,.29,0];
-  const forward=unit(sub(origin,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
-  const focal=Math.min(2.50,aspect*2.47);
+ if(isBurrow()||screen==='trials'){
+  const {eye,target,focal}=isBurrow()?campaignFraming({x:creature.x,z:creature.z,yaw:angle,aspect,portrait}):trialFraming(aspect);
+  const forward=unit(sub(target,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
   return {eye,forward,right,up,scale:[focal/aspect,focal]};
  }
  const r=lab?(portrait?5.17:4.82):5.48,h=lab?2.17:2.45;
@@ -292,6 +286,7 @@ function drawRoam(){
  }
  });
  roamWorld.effects(t);
+ drawFreewalkActivities(freewalkState,t,{disc,orb,quad,tri});
  for(let i=0;i<3;i++){const o=seeds[i];if(o.found)continue;
   const b=.34+.12*Math.sin(t*2.3+i);disc(o.x,.027,o.z,.24,.19,rgb(0x8c8a4d),10);
   orb(o.x,b,o.z,.107,.17,.107,rgb(0xffd765),t*2,0,5,4);orb(o.x,b,o.z,.052,.09,.052,rgb(0xfff8a7),-t,0,5,4);
@@ -329,7 +324,8 @@ function drawStage(){
  disc(0,.022,0,1.24,.665,rgb(0x776388),48);
  disc(0,.026,0,1.07,.59,rgb(0x685778),48);
 }
-let stepState=newStepState(),frameDelta=0,walkTest=null,lastChomp=-Infinity;
+let stepState=newStepState(),frameDelta=0,walkTest=null,lastChomp=-Infinity,lastFieldStep=0,lastFieldHint='';
+const landedFeet=new Map();
 const reducedMouthMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const previewChomp=$('#chomp-preview');
 function drawCreature(){
@@ -339,6 +335,15 @@ function drawCreature(){
  const sunk=isBurrow()?(creature.sink??0)*.64:screen==='trials'?-.035:0;
  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,-sunk,z,face,race?raceTilt:0);
  if(sunk<.13)disc(x-(workshop?0:.18*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.71)*sz,(workshop?.81:.43)*sz,rgb(workshop?0x45394c:0x414638),18);
+ if(labReplay?.baseline){
+  const tape=labReplay.baseline.frames,playhead=Math.min(labReplay.clock,labReplay.baseline.time);
+  const f=tape[Math.min(tape.length-1,Math.floor(playhead*20))];
+  if(f){
+   for(let i=0;i<7;i++){const a=i*TAU/7,ax=f.x+Math.cos(a)*.26,az=f.z+Math.sin(a)*.26;
+    disc(ax,.052,az,.037,.037,rgb(0x9de2de),6);}
+   orb(f.x,.17,f.z,.05,.05,.05,rgb(0x9de2de),0,0,5,4);
+  }
+ }
  const elapsed=(performance.now()-lastChomp)/1000;
  const mouth=mouthAmount(t,{age:elapsed,moving:power,reduced:reducedMouthMotion.matches});
  const chewing=elapsed<1.56;
@@ -350,6 +355,16 @@ function drawCreature(){
    const anchors=creatureRig(partsLibrary,design).legs.map(l=>({...l,foot:[l.foot[0]*sz,0,l.foot[2]*sz]}));
    const root={x,z,face,scale:sz};
    const feet=stepFeet(stepState,anchors,root,frameDelta);
+   if(isBurrow()&&!labReplay){
+    for(const [id,f] of feet){
+     if(f.planted&&landedFeet.get(id)===false&&power>.20){
+      const wet=f.point[0]>.95&&f.point[2]<COURSE.near&&f.point[2]>COURSE.far&&stage!==2;
+      fieldMarks.contact({x:f.point[0],z:f.point[2],at:t,kind:wet?'ripple':'foot',y:wet?.036:.017});
+      if(t>lastFieldStep+.18){lastFieldStep=t;fieldFX.play('step');}
+     }
+     landedFeet.set(id,f.planted);
+    }
+   }
    pose.activeFeet=new Map([...feet].map(([id,f])=>[id,worldToCreature(f.point,root).map((x,i)=>x/(i===1?ht:sz))]));
    if(walkTest)walkTest.status.textContent=[...feet.values()].filter(f=>f.planted).length+' / '+feet.size+' feet planted';
   }
@@ -384,7 +399,7 @@ const sceneFog=()=>screen==='trials'?[.53,.40,.47]:isBurrow()?[[.43,.47,.62],[.4
 function render(){
  camera=cameraState();
  anatomy.redraw();
- verts.length=0;if(screen==='lab')drawStage();else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else drawRoam();drawCreature();
+ verts.length=0;if(screen==='lab')drawStage();else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else drawRoam();if(isBurrow())fieldMarks.draw(t,drawTools);drawCreature();
  if(!gl){softwareDraw();displayScene();return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const {eye,right,up,forward,scale}=camera;
@@ -409,6 +424,7 @@ function refreshHud(){
   if(panel){panel.replaceChildren();drawBodyThumb(panel,form,design);portraitId=form;}
  }
  const n=seeds.filter(s=>s.found).length;
+ $('#hud-discoveries').textContent=Object.keys(freewalkState.completed).length+'/3';
  $('#hud-food').textContent=n+'/3';$('#hud-check').textContent=n===3?'✓':'□';
  $('#hud-name').textContent=design.name||names[form];$('#hud-lineage').textContent='GEN '+String(bestGen||1).padStart(2,'0');
  $('#hud-walk').textContent=walkMeters>=5?'✓':'□';$('#hud-ridge').textContent=ridge?'✓':'□';
@@ -419,7 +435,8 @@ function refreshHud(){
 function resetSeeds(){walkMeters=0;ridge=false;seeds.forEach(s=>s.found=false);$('#seeds').textContent='◇ ◇ ◇';$('#status').textContent=messages[0];refreshHud();}
 function selectScreen(next,wantedHabitat='burrow'){
  if(!['lab','play','trials'].includes(next))return;
- if(screen==='play'){
+ const leavingReplay=!!labReplay;if(labReplay)restoreLabReplay();
+ if(screen==='play'&&!leavingReplay){
   if(habitat==='burrow'){
    burrowPlayer=creature;burrowYaw=targetAngle;
    if(next==='lab'&&creature.z<COURSE.near&&creature.z>COURSE.far){
@@ -433,9 +450,9 @@ function selectScreen(next,wantedHabitat='burrow'){
  goal=null;keys.clear();clearRoute();orbitPointer=null;delete screenCanvas.dataset.spinning;
  if(next!=='lab')anatomy.setOpen(false);
  if(next!=='play'&&walkTest){walkTest.status.hidden=true;walkTest=null;}
- stepState=newStepState();
+ stepState=newStepState();fieldMarks.clear();landedFeet.clear();lastFieldHint='';
  screen=next;lastChomp=-Infinity;document.body.dataset.screen=screen;
- if(next==='play'){habitat=wantedHabitat;creature=habitat==='burrow'?burrowPlayer:roamPlayer;}
+ if(next==='play'){roamTraits=null;habitat=wantedHabitat;creature=habitat==='burrow'?burrowPlayer:roamPlayer;}
  document.body.dataset.habitat=next==='play'?habitat:'';
  document.body.dataset.course=next==='play'&&habitat==='burrow'?String(stage):'';
  screenCanvas.setAttribute('aria-label',next==='play'?'Live habitat. Drag to orbit the camera, tap terrain to move.':'Live 3D creature. Drag in the workshop to rotate.');
@@ -535,6 +552,8 @@ function updateBurrow(dt,side,up){
    ...level().tips,
   };
   const blocked=['high','wide','mud','balance','grip'].includes(f);
+  if((blocked||f==='sinking')&&f!==lastFieldHint)fieldFX.play(f==='mud'||f==='sinking'?'mud':f==='grip'?'scree':'bonk');
+  lastFieldHint=f;
   if((blocked||f==='bank'||f==='align')&&chosenRoute){clearRoute();courseHud();}
   if(blocked)goal=null;
   if(!creature.found&&(blocked||f==='sinking'||t>noticeUntil)){courseNote(notes[f]??'Try another build or take the other route.',blocked?'blocked':'hint');noticeUntil=t+(blocked?4.5:1.1);}
@@ -542,7 +561,7 @@ function updateBurrow(dt,side,up){
   courseNote('You made it across. The glow seed is just ahead.','clear');noticeUntil=t+5;
  }
  if(!old.found&&creature.found){
-  lastChomp=performance.now();goal=null;clearRoute();
+  lastChomp=performance.now();fieldFX.play('seed');goal=null;clearRoute();
   if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
   campaign.medals[stage]=creature.via??level().left;
   campaign.stage=furthest();campaign.finished=campaign.medals.every(Boolean);
@@ -554,6 +573,7 @@ function update(dt){
  frameDelta=dt;
  t+=dt;if(screen==='lab'&&!spinPointer)labHeading=wrap(labHeading+wrap(labTarget-labHeading)*Math.min(1,dt*11));zoom=lerp(zoom,close?1:0,Math.min(1,dt*5));angle+=wrap(targetAngle-angle)*Math.min(1,dt*6);
  if(race){updateTrial(dt);return;}
+ if(labReplay){updateLabReplay(dt);return;}
  if(screen!=='play')return;
  const v=Number(has('ArrowRight','d'))-Number(has('ArrowLeft','a')),w=Number(has('ArrowUp','w'))-Number(has('ArrowDown','s'));
  if(isBurrow()){updateBurrow(dt,v,w);return;}
@@ -572,13 +592,17 @@ function update(dt){
  const before=creature;creature=stepCreature(creature,dx,dz,dt,BODIES[form].speed+stretch*.7);
  walkMeters+=length(creature.x-before.x,creature.z-before.z);if(creature.z<-2.15)ridge=true;
  cycle+=dt*(7+stretch*4)*creature.power;if(t-hudTick>.10){refreshHud();hudTick=t;}
+ const trail=stepFreewalkActivities(freewalkState,{...creature,traits:roamTraits??=burrowTraits(partsLibrary,design),dt,t});
+ if(trail.justCompleted){try{db?.setItem('primordial.freewalk.v1',JSON.stringify(trail.completed));}catch{}fieldFX.play('seed');lastChomp=performance.now();}
+ if(trail.feedback!==freewalkState.feedback)$('#status').textContent=trail.feedback??messages[seeds.filter(o=>o.found).length];
+ freewalkState=trail;
  const picked=pickSeed(seeds,creature.x,creature.z);
- if(picked!==-1){lastChomp=performance.now();seeds[picked].found=true;if(wander)goal=null;const n=seeds.filter(o=>o.found).length;
+ if(picked!==-1){lastChomp=performance.now();fieldFX.play('seed');seeds[picked].found=true;if(wander)goal=null;const n=seeds.filter(o=>o.found).length;
   $('#seeds').textContent=Array.from({length:3},(_,i)=>i<n?'◆':'◇').join(' ');$('#status').textContent=messages[n];
   refreshHud();if(n===3){if(wander)wanderMode(false);$('#mode').textContent='HABITAT COMPLETE';}
  }
 }
-window.addEventListener('keydown',e=>{if(expedition.open)return;if((e.key==='Escape'||e.key.toLowerCase()==='b')&&screen!=='lab'){selectScreen('lab');return;}if(e.key.toLowerCase()==='r'&&!(e.target instanceof HTMLInputElement)){turnPreview(1);return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
+window.addEventListener('keydown',e=>{if(expedition.open||$('#evolution-lab').open)return;if(e.key==='Escape'&&labReplay){endLabReplay();return;}if((e.key==='Escape'||e.key.toLowerCase()==='b')&&screen!=='lab'){selectScreen('lab');return;}if(e.key.toLowerCase()==='r'&&!(e.target instanceof HTMLInputElement)){turnPreview(1);return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('[data-key]').forEach(b=>{
  const key=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(key);});
@@ -625,7 +649,7 @@ for(const event of ['pointercancel','lostpointercapture'])screenCanvas.addEventL
 screenCanvas.addEventListener('pointerup',e=>{
  if(race||screen!=='play'||orbitPointer?.id!==e.pointerId)return;
  const dragged=orbitPointer.dragged;orbitPointer=null;delete screenCanvas.dataset.spinning;
- if(dragged)return;
+ if(dragged||labReplay)return;
  const rect=screenCanvas.getBoundingClientRect();if(!camera)return;
  const px=(e.clientX-rect.left)/rect.width*2-1,py=1-(e.clientY-rect.top)/rect.height*2;
  const [u,v]=crt?curveInverse(px,py):[px,py];
@@ -645,7 +669,7 @@ $('#spin-prev').addEventListener('click',()=>turnPreview(-1));
 previewChomp.addEventListener('click',()=>{lastChomp=performance.now();});
 $('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play'||isBurrow())selectScreen('play','roam');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
-$('#hatch').addEventListener('click',()=>replaying?launchHabitat(stage):campaign?.finished?openJournal():launchHabitat());
+$('#hatch').addEventListener('click',()=>{fieldFX.play('hatch');if(replaying)launchHabitat(stage);else if(campaign?.finished)openJournal();else launchHabitat();});
 $('#habitat-mode').addEventListener('click',()=>{if(isBurrow())selectScreen('play','roam');else launchHabitat(stage);});
 $('#burrow-tunnel').addEventListener('click',()=>routeTo(level().left));
 $('#burrow-mud').addEventListener('click',()=>routeTo(level().right));
@@ -669,7 +693,61 @@ $('#fullscreen').addEventListener('click',async()=>{
 });
 document.addEventListener('fullscreenchange',()=>$('#fullscreen').setAttribute('aria-pressed',String(!!document.fullscreenElement)));
 function choose(attr,value){document.querySelectorAll(`[${attr}]`).forEach(x=>x.setAttribute('aria-pressed',String(Number(x.getAttribute(attr))===value)));}
-let db;try{db=window.localStorage;}catch{}let collection=readSpecimens(db),editingId='';
+let db,savedDiscoveries;try{db=window.localStorage;savedDiscoveries=JSON.parse(db.getItem('primordial.freewalk.v1'));}catch{}
+let freewalkState=newFreewalkActivities(savedDiscoveries),roamTraits=null;
+let collection=readSpecimens(db),editingId='';
+const buildHistory=makeBuildHistory(DEFAULT),fieldFX=makeFieldFX({storage:db}),fieldMarks=makeFieldMarks();
+let historyGesture=null;
+function syncHistory(){
+ $('#build-undo').disabled=!buildHistory.canUndo();$('#build-redo').disabled=!buildHistory.canRedo();
+}
+function setHistoryGesture(e){historyGesture={group:'rig-'+e.pointerId+'-'+performance.now(),time:performance.now()};}
+$('#rig-overlay').addEventListener('pointerdown',setHistoryGesture,true);
+for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,()=>{historyGesture=null;});
+$('#build-undo').addEventListener('click',()=>{showDesign(buildHistory.undo(),true,true,false);syncHistory();});
+$('#build-redo').addEventListener('click',()=>{showDesign(buildHistory.redo(),true,true,false);syncHistory();});
+function saveFieldCard(){
+ try{
+  makeSpecimenCard({design:specimen({...design,name:$('#specimen-name').value}),viewCanvas:screenCanvas,stage}).toBlob(blob=>{
+   if(!blob){$('#creator-status').textContent='Could not make the field card.';return;}
+   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='primordial-field-card.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1600);
+  },'image/png');
+ }catch{$('#creator-status').textContent='The field card could not be generated on this browser.';}
+}
+$('#gene-card').addEventListener('click',saveFieldCard);
+function syncFx(){
+ for(const [id,label,value] of [['sound-toggle','Sound',fieldFX.sound],['haptics-toggle','Haptics',fieldFX.haptics]]){
+  const b=$('#'+id);b.textContent=label+(value?' on':' off');b.setAttribute('aria-pressed',String(value));
+ }
+}
+window.addEventListener('pointerdown',()=>{if(fieldFX.sound)fieldFX.unlock();});
+window.addEventListener('keydown',()=>{if(fieldFX.sound)fieldFX.unlock();});
+$('#sound-toggle').addEventListener('click',()=>{fieldFX.setSound(!fieldFX.sound);syncFx();});
+$('#haptics-toggle').addEventListener('click',()=>{fieldFX.setHaptics(!fieldFX.haptics);syncFx();});
+syncFx();
+const scanToggle=$('#scanlines-toggle');
+function syncScanlines(){
+ const low=document.body.dataset.scanlines==='low';scanToggle.setAttribute('aria-pressed',String(low));scanToggle.textContent=low?'Scanlines low':'Scanlines normal';
+}
+try{document.body.dataset.scanlines=db.getItem('primordial.scanlines')==='low'?'low':'normal';}catch{}
+syncScanlines();
+scanToggle.addEventListener('click',()=>{document.body.dataset.scanlines=document.body.dataset.scanlines==='low'?'normal':'low';try{db.setItem('primordial.scanlines',document.body.dataset.scanlines);}catch{}syncScanlines();});
+function localDownload(name,text,type){
+ const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1600);
+}
+$('#gene-export').addEventListener('click',()=>{
+ try{localDownload('primordial-creature.json',specimenEnvelopeJSON({...design,name:$('#specimen-name').value}),'application/json');}
+ catch{$('#creator-status').textContent='Could not export this creature.';}
+});
+$('#gene-import').addEventListener('click',()=>$('#gene-file').click());
+$('#gene-file').addEventListener('change',async e=>{
+ const f=e.target.files?.[0];e.target.value='';if(!f)return;
+ try{
+  if(f.size>128000)throw new Error('Creature file is too large.');
+  let {design:d,name}=parseSpecimenEnvelope(await f.text());editingId='';showDesign({...d,name},true);
+  $('#creator-status').textContent='Imported into the workshop. Your saved creatures are unchanged.';
+ }catch(e){$('#creator-status').textContent=e.message||'Could not import this creature.';}
+});
 function updateCollection(){
  const sel=$('#saved-specimens');sel.replaceChildren();
  if(!collection.length)sel.add(new Option('No saved creatures',''));
@@ -677,7 +755,7 @@ function updateCollection(){
  if(editingId)sel.value=editingId;
  $('#load-specimen').disabled=!sel.value||!!race;
 }
-function showDesign(raw,inspect=false,remember=true){
+function showDesign(raw,inspect=false,remember=true,record=remember,group){
  design=specimen(raw);stepState=newStepState();({form,pal,stride:stretch}=design);
  torsoPicker.select(form);choose('data-pal',pal);
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
@@ -689,18 +767,21 @@ function showDesign(raw,inspect=false,remember=true){
  $('#species').textContent=design.name||names[form];$('#speciesCopy').textContent=copy[form];$('#speciesNo').textContent=String(form+1).padStart(3,'0');
  $('#specimen-name').value=design.name;
  if(inspect&&!race){if(wander)wanderMode(false);setClose(true);}
+ if(record){buildHistory.record(design,group);syncHistory();}
  if(remember)persistCampaign();
 }
-function updateDesign(patch,inspect=true){showDesign({...design,name:$('#specimen-name').value,...patch},inspect);}
+function updateDesign(patch,inspect=true,group){
+ showDesign({...design,name:$('#specimen-name').value,...patch},inspect,true,true,group);
+}
 function makerTab(value){
  for(const b of document.querySelectorAll('[data-maker-tab]'))b.setAttribute('aria-pressed',String(b.dataset.makerTab===value));
  for(const section of document.querySelectorAll('[data-maker-panel]'))section.hidden=section.dataset.makerPanel!==value;
  torsoPicker.reveal();for(const picker of Object.values(partPickers))picker.reveal();
 }
 for(const b of document.querySelectorAll('[data-maker-tab]'))b.addEventListener('click',()=>makerTab(b.dataset.makerTab));
-$('#stride').addEventListener('input',e=>updateDesign({stride:Number(e.target.value)/100}));
-for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']])$('#'+id).addEventListener('input',e=>updateDesign({[k]:Number(e.target.value)/100}));
-$('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.value)/100}));
+$('#stride').addEventListener('input',e=>updateDesign({stride:Number(e.target.value)/100},true,{group:'stride'}));
+for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']])$('#'+id).addEventListener('input',e=>updateDesign({[k]:Number(e.target.value)/100},true,{group:k}));
+$('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.value)/100},true,{group:'head-scale'}));
 const torsoRoot=$('#body-options').parentElement;
 const torsoButtons=[...torsoRoot.querySelectorAll('[data-form]')];
 const torsoPicker=bindRail(torsoRoot,{items:torsoButtons.map(b=>({id:Number(b.dataset.form),label:b.title})),pick:form=>updateDesign({form})});
@@ -742,7 +823,7 @@ for(const b of document.querySelectorAll('[data-pal]'))b.addEventListener('click
 for(const b of document.querySelectorAll('[data-part]'))b.addEventListener('click',()=>{
  const {part,value}=b.dataset;if(PARTS[part]?.includes(value))updateDesign({[part]:value});
 });
-$('#specimen-name').addEventListener('input',e=>{$('#species').textContent=specimen({name:e.target.value}).name||names[form];persistCampaign();});
+$('#specimen-name').addEventListener('input',e=>{design=specimen({...design,name:e.target.value});$('#species').textContent=design.name||names[form];buildHistory.record(design,{group:'name'});syncHistory();persistCampaign();});
 $('#saved-specimens').addEventListener('change',e=>{$('#load-specimen').disabled=!e.target.value||!!race;});
 $('#load-specimen').addEventListener('click',()=>{
  const item=collection.find(o=>o.id===$('#saved-specimens').value);
@@ -763,7 +844,7 @@ $('#shuffle-specimen').addEventListener('click',()=>{editingId='';showDesign(shu
 $('#reset-specimen').addEventListener('click',()=>{editingId='';showDesign(DEFAULT,true);makerTab('shape');$('#creator-status').textContent='Reset. Your saved creatures are unchanged.';});
 const walkBadge=document.createElement('output');walkBadge.className='walk-badge';walkBadge.hidden=true;$('.view').append(walkBadge);
 const anatomy=createRigEditor({
- enabled:!!partsLibrary,legOptions:partsLibrary?PART_IDS.legPiece.map(id=>partsLibrary.get(id)):[],getDesign:()=>design,apply:patch=>updateDesign(patch),
+ enabled:!!partsLibrary,legOptions:partsLibrary?PART_IDS.legPiece.map(id=>partsLibrary.get(id)):[],getDesign:()=>design,apply:patch=>updateDesign(patch,true,historyGesture??undefined),
  preview:()=>{labTarget=1.58;labHeading=1.58;},
  getContext:()=>{
   if(!partsLibrary||!camera)return null;
@@ -779,9 +860,56 @@ const anatomy=createRigEditor({
  },
  walk:()=>{selectScreen('play','roam');creature={x:-.90,z:0,face:Math.PI/2,power:0};creature.face=Math.PI/2;goal=null;walkBadge.hidden=false;walkTest={turn:0,count:0,status:walkBadge};},
 });
+function restoreLabReplay(){
+ if(!labReplay)return;
+ const {saved}=labReplay;labReplay=null;delete document.body.dataset.labReplay;
+ $('#specimen-replay').hidden=true;
+ // Restore the real expedition state before any normal screen change or save.
+ stage=saved.stage;creature=saved.creature;burrowPlayer=saved.burrowPlayer;burrowYaw=targetAngle=saved.yaw;
+ showDesign(saved.design,false,false,false);
+}
+function endLabReplay(){
+ selectScreen('lab');evolutionLab.open(stage);
+}
+function updateLabReplay(dt){
+ const s=labReplay;if(!s||s.paused)return;
+ const {result}=s;
+ s.clock=Math.min(result.time,s.clock+dt);
+ while(s.frame+1<result.frames.length&&result.frames[s.frame+1].at<=s.clock)s.frame++;
+ const f=result.frames[s.frame],b=result.frames[s.frame+1]??f,k=b.at===f.at?0:clamp((s.clock-f.at)/(b.at-f.at),0,1);
+ const isOver=s.clock>=result.time;
+ creature={x:lerp(f.x,b.x,k),z:lerp(f.z,b.z,k),face:f.face+wrap(b.face-f.face)*k,sink:lerp(f.sink,b.sink,k),power:isOver?0:.8,found:isOver&&result.passed};
+ cycle+=dt*creature.power*8.4;
+ if(isOver){s.paused=true;$('#replay-toggle').textContent='Restart';if(result.passed)lastChomp=performance.now();}
+ const tick=Math.round(s.clock*10);
+ if(tick!==s.lastTick||isOver){s.lastTick=tick;$('#replay-status').textContent=isOver?(result.passed?'Crossing passed':result.reason):s.clock.toFixed(1)+' / '+result.time.toFixed(1)+' s';}
+}
+function beginLabReplay(result,draft,baseline=null){
+ if(!result.frames?.length)return;
+ const saved={stage,creature,burrowPlayer,design,yaw:burrowYaw};
+ selectScreen('play','burrow');stage=result.stage;
+ document.body.dataset.course=String(stage);document.body.dataset.labReplay='on';
+ showDesign(draft,false,false,false);
+ labReplay={saved,result,baseline,clock:0,frame:0,paused:false,lastTick:-1};
+ creature={...result.frames[0],power:0,found:false};angle=targetAngle=0;
+ $('#specimen-replay').hidden=false;$('#replay-label').textContent=HABITATS[stage].name+' replay'+(baseline?' · Blue marks: parent':'');$('#replay-toggle').textContent='Pause';
+}
+$('#replay-toggle').addEventListener('click',()=>{
+ const r=labReplay;if(!r)return;
+ if(r.clock>=r.result.time){r.clock=0;r.frame=0;r.lastTick=-1;stepState=newStepState();}
+ r.paused=!r.paused;$('#replay-toggle').textContent=r.paused?'Play':'Pause';
+});
+$('#replay-end').addEventListener('click',endLabReplay);
+const evolutionLab=createEvolutionLab($('#evolution-lab'),{
+ pieces:partsLibrary,storage:db,
+ getDesign:()=>({...design,name:$('#specimen-name').value}),apply:next=>{editingId='';showDesign(next,true);},
+ replay:beginLabReplay,renderCreature:(node,d)=>drawBodyThumb(node,d.form,d),
+ openGait:()=>selectScreen('trials'),
+});
+for(const id of ['open-evolution-lab','gene-lab'])$('#'+id).addEventListener('click',()=>evolutionLab.open(stage));
 campaign=readCampaign(db);stage=furthest();
-updateCollection();showDesign(campaign?.design??DEFAULT,false,false);syncCampaignButton();
-if(!partsLibrary){$('#creator-status').textContent='Part library could not load. Reload to try again.';for(const id of ['chomp-preview','hatch','campaign-journal'])$('#'+id).disabled=true;}
+updateCollection();showDesign(campaign?.design??DEFAULT,false,false);buildHistory.reset(design);syncHistory();syncCampaignButton();
+if(!partsLibrary){$('#creator-status').textContent='Part library could not load. Reload to try again.';for(const id of ['chomp-preview','hatch','campaign-journal','open-evolution-lab','gene-lab'])$('#'+id).disabled=true;}
 try{crt=window.localStorage.getItem('primordial.crt')!=='false';}catch{}
 document.body.dataset.crt=crt?'on':'off';$('#crt-toggle').setAttribute('aria-pressed',String(crt));
 selectScreen('lab');

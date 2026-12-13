@@ -51,3 +51,19 @@ test('Reedwater and Moonroot both have two distinct solvable paths',()=>{
  assert(walk(newBurrow(),'scree',web,2).feedback.has('grip'));
  assert(walk(newBurrow(),'crosswind',low,2).feedback.has('high'));
 });
+
+test('custom rules still block the middle bank and off-center entrance on either side',()=>{
+ const layout={left:'mud',right:'tunnel',spawn:{x:.1,z:2},seed:{x:2,z:-2.75}};
+ const direction=(x)=>{
+  let p={...newBurrow(layout),x};
+  for(let i=0;i<230;i++)p=advanceBurrow(p,0,-1,1/60,2.31,low,0,layout);
+  return p;
+ };
+ assert.equal(direction(.1).feedback,'bank');
+ assert.equal(direction(COURSE.half).feedback,'align');
+ assert.ok(direction(.1).z>=COURSE.near);
+ assert.ok(direction(COURSE.half).z>=COURSE.near);
+ assert.equal(direction(COURSE.mudX).found,true);
+ const left=direction(COURSE.tunnelX);
+ assert.equal(left.found,false);
+});

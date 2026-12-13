@@ -19,7 +19,25 @@ export const HABITATS=Object.freeze([
   tips:{high:'The moonstone is lower. Bring Height and Head size down, or try a low torso.',wide:'Too broad for the moonstone arch. Try a smaller build.',grip:'The stones are too loose. Try Heavy digging claws, or add more grounded feet.'}},
 ].map(Object.freeze));
 export const routeNames=(stage)=>{const h=HABITATS[stage]??HABITATS[0];return {[h.left]:h.leftName,[h.right]:h.rightName};};
-export const newBurrow=()=>({x:0,z:3.18,face:.63*Math.PI,power:0,sink:0,found:false,via:null,feedback:null});
+const ROUTES=new Set(HABITATS.flatMap(h=>[h.left,h.right]));
+const spawnPoint=Object.freeze({x:0,z:3.18});
+const normalizedLayouts=new WeakSet();
+export function normalizeBurrowLayout(raw){
+ if(raw&&normalizedLayouts.has(raw))return raw;
+ if(!raw||typeof raw!=='object'||!ROUTES.has(raw.left)||!ROUTES.has(raw.right))return null;
+ const coord=(v,d,a,b)=>clamp(Number.isFinite(v)?v:d,a,b);
+ const point=(k,fallback,minZ,maxZ)=>Object.freeze({
+  x:coord(raw[k]?.x,fallback.x,-COURSE.half+.2,COURSE.half-.2),
+  z:coord(raw[k]?.z,fallback.z,minZ,maxZ),
+ });
+ const layout=Object.freeze({left:raw.left,right:raw.right,
+  spawn:point('spawn',spawnPoint,COURSE.near+.25,COURSE.back-.2),
+  seed:point('seed',COURSE.seed,COURSE.front+.3,COURSE.far-.25),
+ });
+ normalizedLayouts.add(layout);
+ return layout;
+}
+export const newBurrow=(layout)=>({...((layout&&normalizeBurrowLayout(layout)?.spawn)||spawnPoint),face:.63*Math.PI,power:0,sink:0,found:false,via:null,feedback:null});
 
 const footprints=new WeakMap(),profiles=new WeakMap();
 function print(part,floor){
@@ -62,28 +80,32 @@ export function burrowTraits(pieces,d){
 }
 export const laneAt=x=>x<=-COURSE.mudEdge?'tunnel':x>=COURSE.mudEdge?'mud':null;
 const onCrossing=z=>z<COURSE.near&&z>COURSE.far;
-export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0){
- const level=HABITATS[stage]??HABITATS[0];
+const wetRoute=route=>route==='mud'||route==='reeds';
+const tunnelRoute=route=>route==='tunnel'||route==='ridge'||route==='crosswind';
+export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout){
+ const layout=rawLayout&&normalizeBurrowLayout(rawLayout);
+ const level=layout||HABITATS[stage]||HABITATS[0];
  const c=COURSE,b={...p,feedback:null};
- const wet=stage!==2&&onCrossing(p.z)&&laneAt(p.x)==='mud',floats=traits[level.right];
- const d=Math.hypot(dx,dz),moving=d>.005,multiplier=wet?(floats?(stage===1?.59:.68):.55):1;
+ const routeAt=x=>{const lane=laneAt(x);return lane==='tunnel'?level.left:lane==='mud'?level.right:null;};
+ const startRoute=routeAt(p.x),wet=onCrossing(p.z)&&wetRoute(startRoute),floats=traits[startRoute];
+ const d=Math.hypot(dx,dz),moving=d>.005,multiplier=wet?(floats?(startRoute==='reeds'?.59:.68):.55):1;
  if(moving){
   const angle=Math.atan2(dx,dz),turnSpeed=.28+.72*clamp(Math.cos(wrap(angle-p.face))*Math.SQRT2,0,1);
   const dist=Math.min(d,dt*speed*multiplier*turnSpeed);
   const x=clamp(p.x+dx/d*dist,-c.half,c.half),z=clamp(p.z+dz/d*dist,c.front,c.back);
-  // Stop diagonal movement from clipping through the central bank or tunnel pillars.
+  // Stop diagonal movement from clipping through the central bank or supports.
   const valid=(x,z)=>{
    if(!onCrossing(z))return null;
-   const lane=laneAt(x);
-   if(!lane)return 'bank';
-   if(lane==='tunnel'){
-    if(!traits[level.left]){
-     if(stage===1)return traits.balanced?'wide':'balance';
-     return traits.height>(stage===2?1.01:c.height)?'high':'wide';
+   const lane=laneAt(x),route=routeAt(x);
+   if(!route)return 'bank';
+   if(tunnelRoute(route)){
+    if(!traits[route]){
+     if(route==='ridge')return traits.balanced?'wide':'balance';
+     return traits.height>(route==='crosswind'?1.01:c.height)?'high':'wide';
     }
-    const room=stage===1?Math.max(.13,.61-traits.width*.42):Math.max(.11,c.tunnelGap-traits.width/2);
-    if(Math.abs(x-c.tunnelX)>room)return 'align';
-   }else if(stage===2&&!traits.scree)return 'grip';
+    const room=route==='ridge'?Math.max(.13,.61-traits.width*.42):Math.max(.11,c.tunnelGap-traits.width/2);
+    if(Math.abs(x-(lane==='tunnel'?c.tunnelX:c.mudX))>room)return 'align';
+   }else if(route==='scree'&&!traits.scree)return 'grip';
    return null;
   };
   const blocked=valid(x,z);b.feedback=blocked;
@@ -93,23 +115,26 @@ export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0){
   b.face=turnYaw(p.face,angle,dt);
  }else b.power=Math.max(0,p.power-dt*6);
  if(moving)b.power=Math.hypot(b.x-p.x,b.z-p.z)>.001?Math.min(1,p.power+dt*7):Math.max(0,p.power-dt*7);
- const zone=stage!==2&&onCrossing(b.z)&&laneAt(b.x)==='mud';
- b.sink=zone?Math.min(.82,p.sink+dt*(floats?.03:1.50)):Math.max(0,p.sink-dt*2.7);
- if(zone&&floats)b.sink=Math.min(.14,b.sink);
- if(zone&&!floats){
+ const exitRoute=routeAt(b.x),zone=onCrossing(b.z)&&wetRoute(exitRoute),holds=traits[exitRoute];
+ b.sink=zone?Math.min(.82,p.sink+dt*(holds?.03:1.50)):Math.max(0,p.sink-dt*2.7);
+ if(zone&&holds)b.sink=Math.min(.14,b.sink);
+ if(zone&&!holds){
   b.feedback='sinking';
-  if(b.sink>=.77){const near=p.z>0;b.x=c.mudX;b.z=near?c.near+.37:c.far-.37;b.sink=0;b.power=0;b.feedback='mud';}
+  if(b.sink>=.77){const near=p.z>0;b.x=laneAt(b.x)==='tunnel'?c.tunnelX:c.mudX;b.z=near?c.near+.37:c.far-.37;b.sink=0;b.power=0;b.feedback='mud';}
  }
- if(p.z>c.far&&b.z<=c.far)b.via=laneAt(p.x)==='tunnel'?level.left:level.right;
- if(!p.found&&b.z<c.far&&Math.hypot(b.x-c.seed.x,b.z-c.seed.z)<.44)b.found=true;
+ if(p.z>c.far&&b.z<=c.far)b.via=routeAt(p.x)??level.right;
+ const goal=layout?.seed??c.seed;
+ if(!p.found&&b.z<c.far&&Math.hypot(b.x-goal.x,b.z-goal.z)<.44)b.found=true;
  return b;
 }
-export function routePoints(p,route,stage=0){
- const level=HABITATS[stage]??HABITATS[0],side=route===level.left?'tunnel':'mud';
- const c=COURSE,x=side==='tunnel'?c.tunnelX:c.mudX;
- if(p.z<c.far)return [[x,c.far-.42],[c.seed.x,c.seed.z]];
+export function routePoints(p,route,stage=0,rawLayout,laneOverride){
+ const layout=rawLayout&&normalizeBurrowLayout(rawLayout);
+ const level=layout||HABITATS[stage]||HABITATS[0];
+ const side=(laneOverride==='left'||(laneOverride!=='right'&&route===level.left))?'tunnel':'mud';
+ const c=COURSE,x=side==='tunnel'?c.tunnelX:c.mudX,goal=layout?.seed??c.seed;
+ if(p.z<c.far)return [[x,c.far-.42],[goal.x,goal.z]];
  const points=[];
  if(p.z>=c.near)points.push([x,c.near+.43]);
  else if(laneAt(p.x)!==side)points.push([p.x,c.near+.45],[x,c.near+.43]);
- return points.concat([[x,c.far-.46],[c.seed.x,c.seed.z]]);
+ return points.concat([[x,c.far-.46],[goal.x,goal.z]]);
 }

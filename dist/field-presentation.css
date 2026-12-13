@@ -1,0 +1,72 @@
+/* Local framing chrome only: these layers never darken the drawable 3D vista. */
+body:is([data-screen=play],[data-screen=trials]){
+ --field-safe-left:max(8px,env(safe-area-inset-left,0px));
+ --field-safe-right:max(8px,env(safe-area-inset-right,0px));
+ --field-safe-top:env(safe-area-inset-top,0px);
+ --field-safe-bottom:env(safe-area-inset-bottom,0px);
+ --field-hud:#1f172fde;
+ --field-ink:#f7ebda;
+}
+body[data-screen=play] .burrow-mission{
+ color:var(--field-ink);
+ background:linear-gradient(90deg,#1a132aec 0%,#211631dc 74%,#22183325);
+}
+body[data-screen=play] .burrow-route-list button{
+ color:var(--field-ink);
+ background:var(--field-hud);
+}
+body[data-screen=play] .burrow-route-list button[aria-pressed=true]{
+ background:#493d64;
+}
+body[data-screen=play] .burrow-message{
+ color:var(--field-ink);
+ background:#1f162ff3;
+}
+body[data-screen=trials] .view .scene-tag{
+ color:var(--field-ink);
+ background:#1f172feb;
+ border:1px solid #cbb0ad;
+ text-shadow:1px 1px #1b1023;
+}
+body:is([data-screen=play],[data-screen=trials]) :is(#habitat-camera,.burrow-route-list,.trial-actions) button:focus-visible{
+ outline-color:#f3ffa5;
+ outline-offset:2px;
+}
+
+/* Separate optional reduced scan lines from gameplay/lighting and a player's
+   explicit CRT off setting. This hook does not change canvas distortion. */
+body[data-crt=on][data-scanlines=low] main#console::after{
+ background:repeating-linear-gradient(0deg,#05021114 0 1px,transparent 1px 5px);
+ box-shadow:inset 0 0 14px 3px #08050c7d;
+ opacity:.55;
+}
+body[data-crt=on][data-scanlines=low] .view::after{background:none}
+@media(prefers-reduced-motion:reduce){
+ body[data-crt=on]:not([data-scanlines=normal]) main#console::after{
+  background:none;
+  box-shadow:inset 0 0 13px 4px #08050c7d;
+ }
+ body[data-crt=on]:not([data-scanlines=normal]) .view::after{background:none}
+ body:is([data-screen=play],[data-screen=trials]) .hud-meter>i>b{transition:none}
+}
+
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ body[data-screen=play] :is(.burrow-mission,.burrow-route-list){top:calc(43px + var(--field-safe-top))}
+ body[data-screen=play] .burrow-mission{left:var(--field-safe-left)}
+ body[data-screen=play] .burrow-route-list{right:var(--field-safe-right)}
+ body[data-screen=play] .burrow-message{left:var(--field-safe-left);right:var(--field-safe-right)}
+ body[data-screen=play] :is(#habitat-camera,#habitat-mode){left:var(--field-safe-left)}
+ body[data-screen=play] .view .touch{right:var(--field-safe-right)}
+ body[data-screen=trials] .view .view-top{
+  left:var(--field-safe-left);right:var(--field-safe-right);
+  top:calc(82px + var(--field-safe-top));
+ }
+}
+@media(max-height:520px) and (orientation:landscape){
+ body[data-screen=play] .burrow-mission{left:max(12px,var(--field-safe-left))}
+ body[data-screen=play] .burrow-route-list{right:max(12px,var(--field-safe-right))}
+ body[data-screen=play] .burrow-message{bottom:calc(7px + var(--field-safe-bottom))}
+ body[data-screen=play][data-habitat=burrow] #habitat-camera{left:var(--field-safe-left);bottom:calc(46px + var(--field-safe-bottom))}
+ body[data-screen=play][data-habitat=burrow] #habitat-mode{left:var(--field-safe-left);bottom:calc(7px + var(--field-safe-bottom))}
+ body[data-screen=trials] .view .view-top{left:var(--field-safe-left);right:var(--field-safe-right)}
+}
