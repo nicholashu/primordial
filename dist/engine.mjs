@@ -1,3 +1,4 @@
+import {bindRail,partPicker} from './picker.mjs';
 import {newStepState,stepFeet,worldToCreature} from './feet.mjs';
 import {createRigEditor} from './rig-ui.mjs';
 import {assemble,loadPieces,PART_IDS,partDefaults,creatureRig} from './assembly.mjs';
@@ -328,7 +329,8 @@ function showTrialLog(){
  $('#trial-log').replaceChildren(...cells);
 }
 function setRaceControls(on){
- for(const el of document.querySelectorAll('[data-form],[data-part],#body-prev,#body-next,#head-piece,#leg-piece,#tail-piece,#back-piece,#save-as-new,#head-range,#body-size,#body-height,#pigment-strength,#stride,#wander,#shuffle-specimen,#reset-specimen,#load-specimen'))el.disabled=on;
+ for(const el of document.querySelectorAll('[data-part],#save-as-new,#head-range,#body-size,#body-height,#pigment-strength,#stride,#wander,#shuffle-specimen,#reset-specimen,#load-specimen'))el.disabled=on;
+ for(const picker of [torsoPicker,...Object.values(partPickers)])picker.setDisabled(on||!partsLibrary&&picker!==torsoPicker);
  if(!on)$('#load-specimen').disabled=!$('#saved-specimens').value;
  $('#trial-step').hidden=!on||raceComplete;$('#trial-reset').hidden=!on;
  $('#trial-replay').disabled=!on||!raceComplete;
@@ -462,12 +464,12 @@ function updateCollection(){
 }
 function showDesign(raw,inspect=false){
  design=specimen(raw);stepState=newStepState();({form,pal,stride:stretch}=design);
- choose('data-form',form);choose('data-pal',pal);revealSelectedBody(false);
+ torsoPicker.select(form);choose('data-pal',pal);
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
  $('#stride').value=Math.round(stretch*100);$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';
  $('#head-range').value=Math.round(design.head*100);$('#head-val').textContent=Math.round(design.head*100)+'%';
  for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']]){const v=Math.round(design[k]*100);$('#'+id).value=v;$('#'+(k==='pigment'?'pigment':id)+'-val').textContent=v+'%';}
- for(const [id,key] of Object.entries(partFields))if(partsLibrary)$('#'+id).value=design[key];
+ for(const [key,picker] of Object.entries(partPickers))picker.select(design[key]);
  portraitId=-1;$('#body-label').textContent=names[form];
  $('#species').textContent=design.name||names[form];$('#speciesCopy').textContent=copy[form];$('#speciesNo').textContent=String(form+1).padStart(3,'0');
  $('#specimen-name').value=design.name;
@@ -477,34 +479,19 @@ function updateDesign(patch,inspect=true){showDesign({...design,name:$('#specime
 function makerTab(value){
  for(const b of document.querySelectorAll('[data-maker-tab]'))b.setAttribute('aria-pressed',String(b.dataset.makerTab===value));
  for(const section of document.querySelectorAll('[data-maker-panel]'))section.hidden=section.dataset.makerPanel!==value;
- if(value==='shape')revealSelectedBody(false);
+ torsoPicker.reveal();for(const picker of Object.values(partPickers))picker.reveal();
 }
 for(const b of document.querySelectorAll('[data-maker-tab]'))b.addEventListener('click',()=>makerTab(b.dataset.makerTab));
 $('#stride').addEventListener('input',e=>updateDesign({stride:Number(e.target.value)/100}));
 for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']])$('#'+id).addEventListener('input',e=>updateDesign({[k]:Number(e.target.value)/100}));
 $('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.value)/100}));
-const bodyRail=$('#body-options'),bodyPrev=$('#body-prev'),bodyNext=$('#body-next');
+const torsoRoot=$('#body-options').parentElement;
+const torsoButtons=[...torsoRoot.querySelectorAll('[data-form]')];
+const torsoPicker=bindRail(torsoRoot,{items:torsoButtons.map(b=>({id:Number(b.dataset.form),label:b.title})),pick:form=>updateDesign({form})});
 const partFields={'head-piece':'headPiece','leg-piece':'legPiece','tail-piece':'tailPiece','back-piece':'backPiece'};
-for(const [id,key] of Object.entries(partFields)){
- const picker=$('#'+id);
- if(!partsLibrary){picker.disabled=true;continue;}
- picker.replaceChildren(...PART_IDS[key].map(id=>new Option(partsLibrary.get(id).label,id)));
- picker.addEventListener('change',()=>updateDesign({[key]:picker.value}));
-}
-function bodyArrows(){
- if(!bodyRail)return;
- bodyPrev.disabled=!!race||bodyRail.scrollLeft<=2;
- bodyNext.disabled=!!race||bodyRail.scrollLeft+bodyRail.clientWidth>=bodyRail.scrollWidth-2;
-}
-function revealSelectedBody(smooth=false){
- if(!bodyRail?.clientWidth)return;
- const b=bodyRail.querySelector('[data-form="'+form+'"]');if(!b)return;
- const rail=bodyRail.getBoundingClientRect(),r=b.getBoundingClientRect();
- if(r.left<rail.left-1||r.right>rail.right+1){
-  bodyRail.scrollBy({left:r.left-rail.left-(rail.width-r.width)/2,behavior:smooth?'smooth':'instant'});
- }
- bodyArrows();
-}
+const partPickers=Object.fromEntries(Object.entries(partFields).map(([id,key])=>[key,partPicker($('#'+id),{
+ items:partsLibrary?PART_IDS[key].map(id=>partsLibrary.get(id)):[],pick:id=>updateDesign({[key]:id}),
+})]));
 function drawBodyThumb(node,index,recipe=null){
  const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;canvas.setAttribute('aria-hidden','true');
  const g=canvas.getContext('2d');if(!g)return;
@@ -533,21 +520,7 @@ function drawBodyThumb(node,index,recipe=null){
  }
  node.append(canvas);
 }
-bodyRail.addEventListener('scroll',bodyArrows,{passive:true});
-new ResizeObserver(bodyArrows).observe(bodyRail);
-for(const [b,delta] of [[bodyPrev,-1],[bodyNext,1]])b.addEventListener('click',()=>{
- bodyRail.scrollBy({left:delta*bodyRail.clientWidth*.77,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-});
-bodyRail.addEventListener('keydown',e=>{
- if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
- const b=e.target.closest('[data-form]');if(!b)return;
- const next=e.key==='ArrowLeft'?b.previousElementSibling:b.nextElementSibling;
- if(next){e.preventDefault();next.focus();}
-});
-for(const b of document.querySelectorAll('[data-form]')){
- const i=Number(b.dataset.form);drawBodyThumb(b.querySelector('.body-thumbnail'),i);
- b.addEventListener('click',()=>updateDesign({form:i}));
-}
+for(const b of torsoButtons)drawBodyThumb(b.querySelector('.body-thumbnail'),Number(b.dataset.form));
 
 for(const b of document.querySelectorAll('[data-pal]'))b.addEventListener('click',()=>updateDesign({pal:Number(b.dataset.pal)}));
 for(const b of document.querySelectorAll('[data-part]'))b.addEventListener('click',()=>{
@@ -574,7 +547,7 @@ $('#shuffle-specimen').addEventListener('click',()=>{editingId='';showDesign(shu
 $('#reset-specimen').addEventListener('click',()=>{editingId='';showDesign(DEFAULT,true);makerTab('shape');$('#creator-status').textContent='Reset. Your saved creatures are unchanged.';});
 const walkBadge=document.createElement('output');walkBadge.className='walk-badge';walkBadge.hidden=true;$('.view').append(walkBadge);
 const anatomy=createRigEditor({
- enabled:!!partsLibrary,legOptions:partsLibrary?PART_IDS.legPiece.map(id=>[id,partsLibrary.get(id).label]):[],getDesign:()=>design,apply:patch=>updateDesign(patch),
+ enabled:!!partsLibrary,legOptions:partsLibrary?PART_IDS.legPiece.map(id=>partsLibrary.get(id)):[],getDesign:()=>design,apply:patch=>updateDesign(patch),
  preview:()=>{labTarget=1.58;labHeading=1.58;},
  getContext:()=>{
   if(!partsLibrary||!camera)return null;

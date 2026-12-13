@@ -1,3 +1,4 @@
+import {partPicker} from './picker.mjs';
 import {clamp} from './core.mjs';
 import {normalizeRig} from './rig.mjs';
 const ns='http://www.w3.org/2000/svg', sel=id=>document.getElementById(id);
@@ -6,7 +7,8 @@ const between=(n,a,b)=>clamp(n,Math.min(a,b),Math.max(a,b));
 export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk,legOptions=[]}){
  const panel=sel('rig-panel'),overlay=sel('rig-overlay'),stage=sel('scene'),lines=sel('rig-lines');
  const openButton=sel('rig-toggle'), close=sel('rig-close'), spine=sel('rig-spine'),legs=sel('rig-leg'), add=sel('rig-add'),remove=sel('rig-delete'),duplicate=sel('rig-duplicate');
- const model=sel('rig-leg-model');model.replaceChildren(...legOptions.map(([id,name])=>new Option(name,id)));
+ const modelField=sel('rig-leg-model');
+ const model=partPicker(modelField,{items:legOptions,pick:id=>{newPart=id;if(!placement&&current)alter({part:id});else model.select(id);}});
  const mirror=sel('rig-mirror'),size=sel('rig-length'),angle=sel('rig-angle'),status=sel('rig-status');
  const graphic=document.createElementNS(ns,'path');graphic.setAttribute('fill','none');graphic.setAttribute('stroke','#caff88');graphic.setAttribute('stroke-width','2');graphic.setAttribute('stroke-dasharray','4 4');lines.append(graphic);
  const handles=new Map();
@@ -37,8 +39,10 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   size.max=tool==='spine'?'1.45':'1.35';
   size.value=item?tool==='spine'?item.radius:item.length:1;
   angle.value=item&&tool==='legs'?item.angle:0;
-  model.closest('label').hidden=tool!=='legs';
-  model.value=(!placement&&item?.part)||newPart||d.legPiece;
+  const revealing=modelField.hidden&&tool==='legs';
+  modelField.hidden=tool!=='legs';
+  model.select((!placement&&item?.part)||newPart||d.legPiece);
+  if(revealing)model.reveal();
   if(item&&tool==='legs')mirror.checked=item.mirror;
   const label=panel.querySelector('label[for="rig-length"]');
   label.textContent=tool==='spine'?'Joint width':'Leg size';
@@ -114,7 +118,6 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
  });
  size.addEventListener('input',()=>alter(tool==='spine'?{radius:Number(size.value)}:{length:Number(size.value)}));
  angle.addEventListener('input',()=>alter({angle:Number(angle.value)}));
- model.addEventListener('change',()=>{newPart=model.value;if(!placement&&current)alter({part:newPart});});
  mirror.addEventListener('change',()=>{if(tool==='legs'&&!placement&&current)alter({mirror:mirror.checked});});
  sel('rig-reset').addEventListener('click',()=>{apply({rig:normalizeRig()});current=null;placement=false;updateControl();});
  sel('rig-walk').addEventListener('click',()=>{setOpen(false);walk();});

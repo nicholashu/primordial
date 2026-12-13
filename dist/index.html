@@ -21,10 +21,10 @@
 <div class="builder-nav" role="group" aria-label="Creator sections"><button type="button" data-maker-tab="shape" aria-pressed="true">BODY</button><button type="button" data-maker-tab="details" aria-pressed="false">DETAILS</button><button type="button" data-maker-tab="colour" aria-pressed="false">COLOUR</button><button type="button" data-maker-tab="gene" aria-pressed="false">GENE</button></div>
 <div class="maker-panels"><div data-maker-panel="shape">
 <button id="rig-toggle" type="button" aria-controls="rig-panel" aria-expanded="false">Edit anatomy</button>
-<fieldset><legend class="body-caption">TORSO <span id="body-label">WOBBLET</span></legend>
+<fieldset><legend class="body-caption">TORSO <span id="body-label" class="choice-label">WOBBLET</span></legend>
 <div class="body-chooser">
 <button type="button" class="body-page" id="body-prev" aria-label="Previous torsos" aria-controls="body-options" disabled><span aria-hidden="true"></span></button>
-<div class="forms" id="body-options">
+<div class="forms choice-rail" id="body-options" role="group" aria-label="Torso choices">
 <button type="button" data-form="0" aria-pressed="false" aria-label="Bogbean" title="Bogbean"><span class="body-thumbnail" aria-hidden="true"></span></button>
 <button type="button" data-form="1" aria-pressed="false" aria-label="Moss Sprout" title="Moss Sprout"><span class="body-thumbnail" aria-hidden="true"></span></button>
 <button type="button" data-form="3" aria-pressed="true" aria-label="Wobblet" title="Wobblet"><span class="body-thumbnail" aria-hidden="true"></span></button>
@@ -40,8 +40,16 @@
 </div>
 </fieldset>
 <div class="piece-choices">
-<div><label for="head-piece">Head</label><select id="head-piece"><option value="" selected disabled>Choose head</option></select></div>
-<div><label for="leg-piece">Legs</label><select id="leg-piece"><option value="" selected disabled>Choose legs</option></select></div>
+<fieldset class="piece-choice" id="head-piece"><legend class="body-caption">Head <span class="choice-label"></span></legend>
+<div class="body-chooser"><button type="button" class="body-page" aria-label="Previous heads" aria-controls="head-piece-options" disabled><span aria-hidden="true"></span></button>
+<div class="forms choice-rail" id="head-piece-options" role="group" aria-label="Head choices"></div>
+<button type="button" class="body-page" aria-label="Next heads" aria-controls="head-piece-options" disabled><span aria-hidden="true"></span></button></div>
+</fieldset>
+<fieldset class="piece-choice" id="leg-piece"><legend class="body-caption">Legs <span class="choice-label"></span></legend>
+<div class="body-chooser"><button type="button" class="body-page" aria-label="Previous leg parts" aria-controls="leg-piece-options" disabled><span aria-hidden="true"></span></button>
+<div class="forms choice-rail" id="leg-piece-options" role="group" aria-label="Legs choices"></div>
+<button type="button" class="body-page" aria-label="Next leg parts" aria-controls="leg-piece-options" disabled><span aria-hidden="true"></span></button></div>
+</fieldset>
 </div>
 <label class="range" for="stride">LEG LENGTH <output id="strideVal">LONG</output></label><input id="stride" type="range" min="0" max="100" value="59">
 <label class="range" for="body-size">SIZE <output id="body-size-val">100%</output></label><input id="body-size" type="range" min="75" max="125" value="100">
@@ -51,8 +59,16 @@
 </div><div data-maker-panel="details" hidden>
 <fieldset><legend>ANTENNAE</legend><div class="part-options"><button data-part="crest" data-value="Lanterns" aria-pressed="true">Lanterns</button><button data-part="crest" data-value="Sprouts" aria-pressed="false">Sprouts</button><button data-part="crest" data-value="Fins" aria-pressed="false">Fins</button><button data-part="crest" data-value="Antlers" aria-pressed="false">Antlers</button><button data-part="crest" data-value="Leaves" aria-pressed="false">Leaves</button><button data-part="crest" data-value="None" aria-pressed="false">None</button></div></fieldset>
 <div class="piece-choices">
-<div><label for="tail-piece">Tail</label><select id="tail-piece"><option value="" selected disabled>Choose tail</option></select></div>
-<div><label for="back-piece">Back</label><select id="back-piece"><option value="" selected disabled>Choose back</option></select></div>
+<fieldset class="piece-choice" id="tail-piece"><legend class="body-caption">Tail <span class="choice-label"></span></legend>
+<div class="body-chooser"><button type="button" class="body-page" aria-label="Previous tails" aria-controls="tail-piece-options" disabled><span aria-hidden="true"></span></button>
+<div class="forms choice-rail" id="tail-piece-options" role="group" aria-label="Tail choices"></div>
+<button type="button" class="body-page" aria-label="Next tails" aria-controls="tail-piece-options" disabled><span aria-hidden="true"></span></button></div>
+</fieldset>
+<fieldset class="piece-choice" id="back-piece"><legend class="body-caption">Back <span class="choice-label"></span></legend>
+<div class="body-chooser"><button type="button" class="body-page" aria-label="Previous back parts" aria-controls="back-piece-options" disabled><span aria-hidden="true"></span></button>
+<div class="forms choice-rail" id="back-piece-options" role="group" aria-label="Back choices"></div>
+<button type="button" class="body-page" aria-label="Next back parts" aria-controls="back-piece-options" disabled><span aria-hidden="true"></span></button></div>
+</fieldset>
 </div>
 <label for="head-range" class="range">HEAD SIZE <output id="head-val">100%</output></label><input id="head-range" type="range" min="75" max="135" value="100">
 <fieldset><legend>MARKINGS</legend><div class="part-options"><button data-part="marks" data-value="Freckles" aria-pressed="true">Freckles</button><button data-part="marks" data-value="Stripe" aria-pressed="false">Stripe</button><button data-part="marks" data-value="Plain" aria-pressed="false">Plain</button></div></fieldset></div>
@@ -70,7 +86,11 @@
 <button id="rig-delete" type="button">Delete</button>
 <button id="rig-duplicate" type="button">Duplicate</button>
 </div>
-<label class="rig-part-row" for="rig-leg-model">Leg part <select id="rig-leg-model" aria-label="Selected or new leg part"></select></label>
+<fieldset class="piece-choice rig-part-row" id="rig-leg-model"><legend class="body-caption">Leg part <span class="choice-label"></span></legend>
+<div class="body-chooser"><button type="button" class="body-page" aria-label="Previous anatomy leg parts" aria-controls="rig-leg-model-options" disabled><span aria-hidden="true"></span></button>
+<div class="forms choice-rail" id="rig-leg-model-options" role="group" aria-label="Leg part choices"></div>
+<button type="button" class="body-page" aria-label="Next anatomy leg parts" aria-controls="rig-leg-model-options" disabled><span aria-hidden="true"></span></button></div>
+</fieldset>
 <label class="rig-mirror-row" for="rig-mirror"><input id="rig-mirror" type="checkbox" checked> Mirror legs</label>
 <div class="rig-params">
 <label class="range" for="rig-length">Size</label><input id="rig-length" type="range" min=".65" max="1.45" step=".01" value="1">
