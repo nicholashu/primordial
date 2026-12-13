@@ -571,7 +571,10 @@ function updateBurrow(dt,side,up){
 }
 function update(dt){
  frameDelta=dt;
- t+=dt;if(screen==='lab'&&!spinPointer)labHeading=wrap(labHeading+wrap(labTarget-labHeading)*Math.min(1,dt*11));zoom=lerp(zoom,close?1:0,Math.min(1,dt*5));angle+=wrap(targetAngle-angle)*Math.min(1,dt*6);
+ const reduced=reducedMouthMotion.matches;
+ t+=dt;if(screen==='lab'&&!spinPointer)labHeading=reduced?labTarget:wrap(labHeading+wrap(labTarget-labHeading)*Math.min(1,dt*11));
+ zoom=reduced?Number(close):lerp(zoom,close?1:0,Math.min(1,dt*5));
+ angle=reduced?targetAngle:angle+wrap(targetAngle-angle)*Math.min(1,dt*6);
  if(race){updateTrial(dt);return;}
  if(labReplay){updateLabReplay(dt);return;}
  if(screen!=='play')return;
@@ -756,7 +759,7 @@ function updateCollection(){
  $('#load-specimen').disabled=!sel.value||!!race;
 }
 function showDesign(raw,inspect=false,remember=true,record=remember,group){
- design=specimen(raw);stepState=newStepState();({form,pal,stride:stretch}=design);
+ design=specimen(raw);roamTraits=null;stepState=newStepState();({form,pal,stride:stretch}=design);
  torsoPicker.select(form);choose('data-pal',pal);
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
  $('#stride').value=Math.round(stretch*100);$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';
@@ -766,10 +769,18 @@ function showDesign(raw,inspect=false,remember=true,record=remember,group){
  portraitId=-1;$('#body-label').textContent=names[form];
  $('#species').textContent=design.name||names[form];$('#speciesCopy').textContent=copy[form];$('#speciesNo').textContent=String(form+1).padStart(3,'0');
  $('#specimen-name').value=design.name;
+ if($('#inspect-build').open)updateInspect();
  if(inspect&&!race){if(wander)wanderMode(false);setClose(true);}
  if(record){buildHistory.record(design,group);syncHistory();}
  if(remember)persistCampaign();
 }
+function updateInspect(){
+ if(!partsLibrary)return;
+ const traits=roamTraits??=burrowTraits(partsLibrary,design);
+ const readings={height:traits.height.toFixed(2),width:traits.width.toFixed(2),feet:traits.feet+(traits.balanced?' · balanced':' · uneven stance'),bearing:traits.bearing.toFixed(2),grip:traits.grip.toFixed(2)};
+ for(const [key,value] of Object.entries(readings))$('#inspect-'+key).textContent=value;
+}
+$('#inspect-build').addEventListener('toggle',()=>{if($('#inspect-build').open)updateInspect();});
 function updateDesign(patch,inspect=true,group){
  showDesign({...design,name:$('#specimen-name').value,...patch},inspect,true,true,group);
 }
@@ -869,7 +880,7 @@ function restoreLabReplay(){
  showDesign(saved.design,false,false,false);
 }
 function endLabReplay(){
- selectScreen('lab');evolutionLab.open(stage);
+ selectScreen('lab');evolutionLab.open();
 }
 function updateLabReplay(dt){
  const s=labReplay;if(!s||s.paused)return;

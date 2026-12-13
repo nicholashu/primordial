@@ -64,3 +64,13 @@ body[data-lab-replay=on] #burrow-hud,body[data-lab-replay=on] .touch,body[data-l
 .lab-share textarea{display:block;width:100%;margin:4px 0;max-height:90px;background:#171025;border:1px solid #8f76a5;color:#fff2e0}
 #lab-director-notes{color:#decde8;font:13px/1.35 ui-monospace,monospace;padding-inline:24px;margin:8px 0}
 #lab-director-notes li{padding-block:3px}
+
+.lab-evidence { color:#cdbce1; font-size:.69rem; line-height:1.4; }
+#lab-backup-file { min-width:0; max-width:100%; width:14rem; color:inherit; font:inherit; }
+
+#creator .workshop-inspect{grid-column:1/-1;min-width:0;padding:5px 7px;border:1px solid #745f89;border-radius:5px;color:#f6e5fd;font:12px/1.35 ui-monospace,monospace}
+.workshop-inspect summary{cursor:pointer;color:#f7ddaa}
+.workshop-inspect dl{margin:6px 0;display:grid;grid-template-columns:auto 1fr;gap:3px 8px}
+.workshop-inspect dd{margin:0;color:#ebfab7}
+#creator .workshop-inspect p{min-height:0;margin:5px 0;font-size:11px}
+:is(button,a,summary,input,select,textarea):focus-visible{outline:2px solid #e4fa9b;outline-offset:2px}

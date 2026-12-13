@@ -2,7 +2,7 @@ import {makeChallengeCode,parseChallengeCode} from './field-cards.mjs';
 import {generateVariants} from './variants.mjs';
 import {runHeadlessTrial} from './headless.mjs';
 import {runDirector} from './director.mjs';
-import {addSpecimen,addTrial,LINEAGE_LIMITS,readLineage,writeLineage} from './lineage.mjs';
+import {addSpecimen,addTrial,decodeLineage,encodeLineage,LINEAGE_LIMITS,readLineage,writeLineage} from './lineage.mjs';
 import {HABITATS} from './burrow.mjs';
 import {describeChanges} from './build-history.mjs';
 import {specimen} from './creator.mjs';
@@ -17,7 +17,7 @@ const id=()=>crypto.randomUUID?.()??Date.now().toString(36)+'-'+Math.random().to
 const same=(a,b)=>JSON.stringify(specimen(a))===JSON.stringify(specimen(b));
 export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,renderCreature,openGait}){
  const $=s=>root.querySelector(s),status=$('#lab-log'),stageSelect=$('#lab-stage'),routeSelect=$('#lab-route');
- let lineage=readLineage(storage),parentId=null,workingParent=null,list=[],last=[],busy=false,task=null,nonce=1;
+ let lineage=readLineage(storage),parentId=null,workingParent=null,list=[],last=[],busy=false,task=null,nonce=1,challengeSeed=null;
  const reportKey='primordial.director-report.v1',reportArea=$('#lab-director-notes');
  let report=[];
  try{
@@ -59,7 +59,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  }
  function scenario(){
   const stage=Number(stageSelect.value);
-  return {stage,route:routeSelect.value,seed:1};
+  return {stage,route:routeSelect.value,seed:challengeSeed??1};
  }
  function remakeRoutes(){
   const h=HABITATS[Number(stageSelect.value)];
@@ -75,6 +75,9 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;
  }
  function outcome(r){return r.passed?'Passed · '+r.time.toFixed(1)+' s':r.reason||'Did not cross';}
+ function details(result){
+  return 'Seed '+result.seed+' · Distance '+result.distance.toFixed(1)+' · '+Math.round(result.maxSink*100)+'% peak sink';
+ }
  function archive(){
   const stage=Number(stageSelect.value);
   const records=lineage.trials.filter(t=>t.result.stage===stage).slice().reverse();
@@ -82,7 +85,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
    const creature=lineage.specimens.find(s=>s.id===t.specimenId),p=lineage.specimens.find(s=>s.id===creature?.parentId);
    if(!creature)return null;
    const row=el('article',null,'lab-record'),head=el('div',null,'lab-record-main');
-   head.append(el('strong',creature.label),el('small',p?'Child of '+p.label:'Original specimen'));
+   head.append(el('strong',creature.label),el('small',p?'Child of '+p.label:'Original specimen'),el('small',details(t.result)));
    const result=el('output',outcome(t.result),t.result.passed?'lab-pass':'lab-fail');
    const parentRun=p?records.find(f=>f.specimenId===p.id&&f.result.route===t.result.route&&f.result.seed===t.result.seed):null;
    const replayBtn=button('Replay',()=>{root.close();replay(t.result,creature.design,parentRun?.result);});
@@ -108,7 +111,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
    if(res)controls.append(button('Replay',()=>{root.close();replay(res.result,c.design,baseline);}));
    article.append(fig,h,info);
    if(pills.textContent)article.append(pills);
-   if(res)article.append(el('output',outcome(res.result),res.result.passed?'lab-pass':'lab-fail'));
+   if(res)article.append(el('output',outcome(res.result),res.result.passed?'lab-pass':'lab-fail'),el('small',details(res.result),'lab-evidence'));
    article.append(controls);
    return article;
   }));
@@ -116,7 +119,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  }
  function clearResult(){last=[];showCandidates();archive();}
  function breed(){
-  capture();
+  challengeSeed=null;capture();
   const brief=$('#lab-brief').value.trim(),locks=[...root.querySelectorAll('[name=lab-lock]:checked')].map(e=>e.value);
   const variants=generateVariants(workingParent,{brief,locks,seed:nonce++});
   list=[{label:'Parent',description:'The unchanged workshop build.',design:workingParent,isParent:true},...variants];
@@ -177,7 +180,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   finally{busy=false;task=null;showCandidates();archive();}
  }
  for(const [i,h] of HABITATS.entries())stageSelect.add(new Option(h.name,i));
- stageSelect.addEventListener('change',()=>{remakeRoutes();clearResult();});
+ stageSelect.addEventListener('change',()=>{challengeSeed=null;remakeRoutes();clearResult();});
  routeSelect.addEventListener('change',clearResult);
  $('#lab-close').addEventListener('click',()=>root.close());
  $('#lab-gait').addEventListener('click',()=>{root.close();openGait();});
@@ -194,17 +197,45 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  $('#lab-code-load').addEventListener('click',()=>{
   const card=parseChallengeCode($('#lab-challenge').value.trim());
   if(!card){statusText('That challenge code is incomplete or not valid.');return;}
-  capture();stageSelect.value=String(card.stage);remakeRoutes();routeSelect.value=card.route;
+  capture();challengeSeed=card.seed;stageSelect.value=String(card.stage);remakeRoutes();routeSelect.value=card.route;
   list=[{label:'Your creature',description:'Your own workshop build.',design:workingParent,isParent:true},
    {label:'Challenge creature',description:'Imported preview. Your saves are unchanged until you test or edit it.',design:card.design}];last=[];
   showCandidates();archive();statusText('Challenge loaded. Run a comparison to verify it yourself.');
  });
+ $('#lab-backup-export').addEventListener('click',()=>{
+  const raw=encodeLineage(lineage);
+  if(raw===null){statusText('The current journal could not be encoded.');return;}
+  const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=el('a');
+  link.href=url;link.download='primordial-lineage.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  statusText('Journal exported. It may contain your specimen names.');
+ });
+ const backup=$('#lab-backup-file'),restore=$('#lab-backup-restore');
+ let pending=null;
+ backup.addEventListener('change',async()=>{
+  const f=backup.files?.[0];pending=null;restore.disabled=true;
+  if(!f||f.size>LINEAGE_LIMITS.serializedChars*4){statusText('Choose a Primordial journal within the size limit.');return;}
+  let incoming=null;try{incoming=decodeLineage(await f.text());}catch{}
+  if(backup.files?.[0]!==f)return;
+  pending=incoming;
+  if(!pending){statusText('That journal is not a valid Primordial backup. Nothing changed.');return;}
+  restore.disabled=false;
+  statusText('Backup ready: '+pending.specimens.length+' specimens and '+pending.trials.length+' replays. Restore replaces this journal only.');
+ });
+ restore.addEventListener('click',()=>{
+  if(busy||!pending)return;
+  if(!writeLineage(storage,pending)){statusText('Could not save that backup. Your current journal is unchanged.');return;}
+  lineage=pending;pending=null;backup.value='';restore.disabled=true;root.dataset.storage='saved';
+  parentId=null;workingParent=null;list=[];last=[];showCandidates();archive();
+  statusText('Journal restored. Workshop and campaign saves were not changed.');
+ });
  remakeRoutes();
- return {open(stage=0){
+ return {open(stage=null){
   if(!pieces)return;
   if(!busy){
    if(!workingParent||!same(workingParent,getDesign())){list=[];last=[];capture();}
-   stageSelect.value=String(stage);remakeRoutes();showCandidates();archive();
+   if(stage!==null&&String(stage)!==stageSelect.value){challengeSeed=null;stageSelect.value=String(stage);remakeRoutes();}
+   showCandidates();archive();
   }
   if(!root.open)root.showModal();
  }};

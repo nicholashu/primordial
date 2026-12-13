@@ -76,6 +76,23 @@ function normalize(state){
  return out;
 }
 
+// Portable backups use the same strict limits and ancestry checks as browser saves.
+export function encodeLineage(state){
+ if(!record(state)||state.version!==1||!Array.isArray(state.specimens)||!Array.isArray(state.trials))return null;
+ const clean=normalize(state);
+ if(clean.specimens.length!==state.specimens.length||clean.trials.length!==state.trials.length)return null;
+ const raw=JSON.stringify(clean);
+ return raw.length<=LINEAGE_LIMITS.serializedChars?raw:null;
+}
+
+export function decodeLineage(raw){
+ if(typeof raw!=='string'||!raw.length||raw.length>LINEAGE_LIMITS.serializedChars)return null;
+ try{
+  const parsed=JSON.parse(raw),encoded=encodeLineage(parsed);
+  return encoded===null?null:JSON.parse(encoded);
+ }catch{return null;}
+}
+
 export function readLineage(storage){
  try{
   const raw=storage.getItem(LINEAGE_KEY);
@@ -86,12 +103,8 @@ export function readLineage(storage){
 
 export function writeLineage(storage,state){
  try{
-  if(!record(state)||state.version!==1||!Array.isArray(state.specimens)||!Array.isArray(state.trials)||
-     state.specimens.length>LINEAGE_LIMITS.specimens||state.trials.length>LINEAGE_LIMITS.trials)return false;
-  const clean=normalize(state);
-  if(clean.specimens.length!==state.specimens.length||clean.trials.length!==state.trials.length)return false;
-  const raw=JSON.stringify(clean);
-  if(raw.length>LINEAGE_LIMITS.serializedChars)return false;
+  const raw=encodeLineage(state);
+  if(raw===null)return false;
   storage.setItem(LINEAGE_KEY,raw);return true;
  }catch{return false;}
 }

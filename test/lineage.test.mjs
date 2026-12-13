@@ -4,7 +4,7 @@ import {DEFAULT} from '../dist/creator.mjs';
 import {readFileSync} from 'node:fs';
 import {indexPieces} from '../dist/assembly.mjs';
 import {runHeadlessTrial} from '../dist/headless.mjs';
-import {readLineage,writeLineage,addSpecimen,addTrial,LINEAGE_KEY,LINEAGE_LIMITS} from '../dist/lineage.mjs';
+import {readLineage,writeLineage,addSpecimen,addTrial,decodeLineage,encodeLineage,LINEAGE_KEY,LINEAGE_LIMITS} from '../dist/lineage.mjs';
 
 const fresh=()=>({version:1,specimens:[],trials:[]});
 function memory(){
@@ -93,4 +93,14 @@ test('discard invalid persisted branches and their dangling trials, not independ
  const out=readLineage(storage);
  assert.deepEqual(out.specimens.map(e=>e.id),['valid','other']);
  assert.deepEqual(out.trials.map(e=>e.id),['kept']);
+});
+
+test('portable backup round-trips ancestry and replay without using browser storage',()=>{
+ let s=addSpecimen(fresh(),specimen('a'));
+ s=addSpecimen(s,specimen('b','a'));
+ s=addTrial(s,{id:'t',specimenId:'b',result:run});
+ assert.deepEqual(decodeLineage(encodeLineage(s)),s);
+ assert.equal(decodeLineage(JSON.stringify({...s,specimens:s.specimens.slice(1)})),null);
+ assert.equal(decodeLineage(' '.repeat(LINEAGE_LIMITS.serializedChars+1)),null);
+ assert.equal(decodeLineage(JSON.stringify({...s,trials:[...s.trials,...s.trials]})),null);
 });
