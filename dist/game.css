@@ -462,3 +462,65 @@ body[data-screen=lab]:not([data-rig-edit=on]) .view .chomp-preview{
 body[data-screen=lab] .view .chomp-preview:hover:not(:disabled){border-color:#d9fa75;color:#e7ff9c}
 @media (pointer:coarse){body[data-screen=lab] .view .chomp-preview{min-height:44px}}
 body[data-screen=lab] .view .chomp-preview.chomping{border-color:#d9fa75;background:#3f4e27;color:#f4ffb4}
+
+/* Flooded Burrow: a single real-time course, not an evolution scoreboard. */
+body[data-habitat=burrow] .view .game-panel,
+body[data-habitat=burrow] .view .game-map,
+body[data-habitat=burrow] .view .view-top{display:none}
+#burrow-hud[hidden],#burrow-restart[hidden],#habitat-mode[hidden]{display:none!important}
+#burrow-hud{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;color:#f5ecd9}
+.burrow-mission{
+ position:absolute;top:clamp(52px,10vh,100px);left:clamp(12px,3vw,46px);max-width:min(410px,45%);
+ padding:11px 15px;border-left:3px solid #e1ca82;background:linear-gradient(90deg,#201731f0,#221833b8 79%,#22183330);
+ text-shadow:1px 2px #1e1a35;
+}
+.burrow-mission small{display:block;color:#cbb8da;font:clamp(9px,.95vw,13px) var(--pixel)}
+.burrow-mission h2{margin:3px 0 6px;color:#ffe4a6;font:clamp(17px,3vw,43px)/1.08 var(--pixel);text-transform:uppercase}
+.burrow-mission span{display:block;font:600 clamp(11px,1.2vw,16px)/1.25 ui-monospace,monospace;color:#f3e7d7}
+.burrow-route-list{position:absolute;right:clamp(12px,2.8vw,38px);top:clamp(57px,10.5vh,106px);display:grid;gap:7px;pointer-events:auto}
+.burrow-route-list button{
+ display:grid;grid-template-columns:27px 1fr;column-gap:9px;align-items:center;
+ padding:7px 10px;min-height:49px;text-align:left;color:#edf8f5;background:#1c1939ed;
+ border:2px solid #7f879c;box-shadow:inset 0 -3px #383048;border-radius:4px;
+}
+.burrow-route-list button:last-child{color:#fff0d1;border-color:#a08666}
+.burrow-route-list button:disabled{opacity:.55;cursor:default}
+.burrow-route-list button[aria-pressed=true]{border-color:#eaed92;background:#514665;box-shadow:inset 0 -4px #332a4b}
+.burrow-route-list button span{font:clamp(12px,1.4vw,20px)/1 var(--pixel);text-transform:uppercase}
+.burrow-route-list button small{grid-column:2;color:#e5c6b9;font:600 clamp(9px,.9vw,12px)/1.2 ui-monospace,monospace}
+.burrow-route-list button[data-fit=true] small{color:#d6eda4}
+.burrow-route-list svg{grid-row:span 2;width:26px;fill:none;stroke:#9edbe3;stroke-width:2}
+.burrow-route-list button:last-child svg{stroke:#efcd91}
+.burrow-message{
+ position:absolute;display:flex;align-items:center;gap:9px;pointer-events:auto;
+ left:50%;bottom:clamp(11px,3.8vh,45px);width:min(690px,74%);transform:translateX(-50%);
+ padding:8px 9px 8px 13px;background:#1c162eea;border:2px solid #a88cb6;border-radius:5px;
+}
+.burrow-message[data-kind=blocked]{border-color:#e5a77e}
+.burrow-message[data-kind=win],.burrow-message[data-kind=clear]{border-color:#cbe780}
+.burrow-message p{margin:0;flex:1;color:#fbecd7;font:600 clamp(11px,1.15vw,16px)/1.33 ui-monospace,monospace}
+.burrow-message button,#habitat-mode{
+ padding:5px 9px;min-height:38px;border:2px solid #9e8bb6;border-radius:4px;color:#fff1d1;
+ background:#352647;box-shadow:inset 0 -3px #20172d;font:clamp(10px,1.12vw,16px)/1.05 var(--pixel);text-transform:uppercase;
+}
+#burrow-edit{background:#d4ec84;color:#22182b;border-color:#ebf7b0;box-shadow:inset 0 -3px #a4b25b}
+#habitat-mode{position:absolute;z-index:6;left:clamp(11px,2.7vw,36px);bottom:clamp(11px,3.8vh,45px)}
+body[data-habitat=roam] #habitat-mode{bottom:auto;top:7.1vh;left:auto;right:3%}
+@media(max-width:780px) and (orientation:portrait){
+ .burrow-mission{top:43px;left:8px;padding:6px 9px;max-width:54%}
+ .burrow-route-list{top:43px;right:8px;gap:4px}
+ .burrow-route-list button{min-height:44px;padding:4px 5px;grid-template-columns:19px 1fr;gap:1px 4px;}
+ .burrow-route-list svg{width:18px}
+ .burrow-message{left:8px;right:8px;bottom:8px;transform:none;width:auto;padding:6px 7px;gap:5px}
+ .burrow-message p{font-size:11px}
+ .burrow-message button{min-height:43px;padding:4px 6px}
+ #habitat-mode{left:8px;bottom:82px;min-height:40px}
+ body[data-habitat=burrow] .view .touch{bottom:91px;left:auto}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .burrow-mission,.burrow-route-list{top:35px}
+ .burrow-route-list button{min-height:37px;padding:3px 7px}
+ .burrow-message{bottom:7px;padding:4px 6px;width:min(565px,64%)}
+ .burrow-message button,#habitat-mode{min-height:34px}
+ #habitat-mode{bottom:7px}
+}

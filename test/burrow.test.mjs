@@ -1,0 +1,42 @@
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {COURSE,newBurrow,burrowTraits,advanceBurrow,routePoints} from '../dist/burrow.mjs';
+import {specimen,DEFAULT} from '../dist/creator.mjs';
+import {indexPieces} from '../dist/assembly.mjs';
+const read=x=>JSON.parse(readFileSync(new URL('../dist/parts-'+x+'.json',import.meta.url)));
+const catalog=indexPieces(read('torsos'),read('appendages'));
+const normal=burrowTraits(catalog,DEFAULT);
+const low=burrowTraits(catalog,specimen({...DEFAULT,height:.75}));
+const web=burrowTraits(catalog,specimen({...DEFAULT,legPiece:'legs-web'}));
+const squatlyWebbed=burrowTraits(catalog,specimen({...DEFAULT,height:.75,legPiece:'legs-web'}));
+const walk=(start,route,traits)=>{
+ let p=start,feedback=new Set(),points=routePoints(p,route);
+ for(let i=0;i<1600&&points.length&&!p.found;i++){
+  const [x,z]=points[0],dx=x-p.x,dz=z-p.z;
+  if(Math.hypot(dx,dz)<.05){points.shift();continue;}
+  p=advanceBurrow(p,dx,dz,.016,2.31,traits);
+  if(p.feedback)feedback.add(p.feedback);
+  if(['high','wide','bank','mud'].includes(p.feedback))break;
+ }
+ return {p,feedback};
+};
+test('stock Wobblet needs a change; low body fits tunnel; wide feet float but do not fit the same tunnel',()=>{
+ assert.deepEqual([normal.tunnel,normal.mud],[false,false]);
+ assert.deepEqual([low.tunnel,low.mud],[true,false]);
+ assert.deepEqual([web.tunnel,web.mud],[false,true]);
+ assert.deepEqual([squatlyWebbed.tunnel,squatlyWebbed.mud],[false,true]);
+});
+test('both routes can be finished, and either failed attempt can be retried from its bank',()=>{
+ const a=walk(newBurrow(),'tunnel',normal);assert(a.feedback.has('high'));assert(a.p.z>=COURSE.near);
+ const b=walk(a.p,'tunnel',low);assert(b.p.found);assert.equal(b.p.via,'tunnel');
+ const c=walk(newBurrow(),'mud',normal);assert(c.feedback.has('sinking'));assert(c.feedback.has('mud'));assert(c.p.z>=COURSE.near);
+ const d=walk(c.p,'mud',web);assert(d.p.found);assert.equal(d.p.via,'mud');
+});
+test('a straight line or the outside edge cannot skip the crossings',()=>{
+ for(const x of [0,-COURSE.half,COURSE.half]){
+  let p={...newBurrow(),x};
+  for(let i=0;i<180;i++)p=advanceBurrow(p,0,-1,.016,2.31,normal);
+  assert(!p.found);assert(p.z>=COURSE.near||p.sink>0);assert(p.x>=-COURSE.half&&p.x<=COURSE.half);
+ }
+});

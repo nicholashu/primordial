@@ -15,6 +15,15 @@
 <div class="game-panel game-evolution"><b>EVOLUTION</b><strong id="hud-progress">0 / 6</strong><div class="hud-meter"><i><b id="hud-evolution"></b></i></div></div>
 <div class="game-map" aria-label="Creature position"><span>N</span><div id="map-dot"></div></div>
 <div class="view-bottom"><span id="status">Find the three glow seeds.</span><output id="seeds" aria-label="Glow seeds collected">◇ ◇ ◇</output></div>
+<section id="burrow-hud" aria-labelledby="burrow-title" hidden>
+<div class="burrow-mission"><small>HABITAT 01</small><h2 id="burrow-title">Flooded Burrow</h2><span id="burrow-seed">Find the glow seed on the far bank.</span></div>
+<div class="burrow-route-list" aria-label="Choose a route">
+<button id="burrow-tunnel" type="button"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 18V12a12 10 0 0 1 24 0v6h-6v-6a6 5 0 0 0-12 0v6z"/></svg><span>Root tunnel</span><small id="burrow-tunnel-hint">Low and narrow</small></button>
+<button id="burrow-mud" type="button"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 4h24M5 10h17M2 16h24"/></svg><span>Mud crossing</span><small id="burrow-mud-hint">Needs wide feet</small></button>
+</div>
+<div class="burrow-message" id="burrow-message"><p id="burrow-status" role="status">Pick a route or steer with the arrow keys.</p><button id="burrow-edit" type="button">Edit creature</button><button id="burrow-restart" type="button" hidden>Retry course</button></div>
+</section>
+<button id="habitat-mode" type="button" hidden>Free roam</button>
 <div class="touch" aria-label="Movement controls"><button data-key="ArrowUp" aria-label="Move up">▲</button><button data-key="ArrowLeft" aria-label="Move left">◀</button><button data-key="ArrowDown" aria-label="Move down">▼</button><button data-key="ArrowRight" aria-label="Move right">▶</button></div>
 </section>
 <aside id="creator" aria-label="Manual character creator"><div class="specimen">SPECIMEN / <span id="speciesNo">001</span></div><h2 id="species">Bogbean</h2><p id="speciesCopy">A curious little amphibian built for a soft landing.</p>
