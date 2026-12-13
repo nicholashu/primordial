@@ -2,7 +2,7 @@ import {makeRoamWorld} from './roam-world.mjs';
 import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,writeCampaign} from './campaign-save.mjs';
 import {COURSE,HABITATS,newBurrow,burrowTraits,advanceBurrow,routePoints,routeNames} from './burrow.mjs';
-import {makeBurrowScenery} from './burrow-art.mjs';
+import {BASIN_LIP,makeBurrowScenery} from './burrow-art.mjs';
 import {mouthAmount} from './mouth.mjs';
 import {bindRail,partPicker} from './picker.mjs';
 import {newStepState,stepFeet,worldToCreature} from './feet.mjs';
@@ -123,15 +123,20 @@ for(const sectionId of ['#quick-colours','#full-colours']){
 const drawTools={tri,quad,stalk,disc,orb};
 const burrowArt=HABITATS.map((_,i)=>makeBurrowScenery(drawTools,i));
 const roamWorld=makeRoamWorld(drawTools);
+const campaignWorld=[
+ {shore:BASIN_LIP,hue:[.30,.37,.54],rotation:.09},
+ {shore:BASIN_LIP,hue:[.31,.50,.51],rotation:1.08},
+ {shore:BASIN_LIP,hue:[.53,.39,.58],rotation:-.69},
+].map(options=>makeRoamWorld(drawTools,options));
 const trialWorld=makeTrialWorld(drawTools,TRACK.map(s=>({...s,at:s.at-TRACK_END/2,end:s.end-TRACK_END/2})));
 const portraitLayout=matchMedia('(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait)');
 
 const courseMeshes=[];
 function drawCourse(){
  // The environment stays in world space. Bake its lighting once for either renderer.
- if(!courseMeshes[stage]){burrowArt[stage].backdrop();courseMeshes[stage]=verts.slice();}
+ if(!courseMeshes[stage]){campaignWorld[stage].backdrop();burrowArt[stage].backdrop();courseMeshes[stage]=verts.slice();}
  else{const bake=courseMeshes[stage];for(let i=0;i<bake.length;i++)verts[i]=bake[i];}
- burrowArt[stage].effects(t,creature.found);
+ campaignWorld[stage].effects(t);burrowArt[stage].effects(t,creature.found);
 }
 const LAB_POSE=1.34;
 let orbitPointer=null,burrowYaw=0;
@@ -231,12 +236,14 @@ const copy=BODIES.map(b=>b.tip);
 function cameraState(){
  const lab=screen==='lab',play=screen==='play',portrait=portraitLayout.matches;
  if(isBurrow()){
-  const aspect=canvas.width/canvas.height;
-  const x=creature.x*(portrait?.26:.16),z=creature.z*.22;
-  const origin=[x,-.22,z-.49],r=9.54;
-  const eye=[origin[0]+Math.sin(angle)*r,8.15,origin[2]+Math.cos(angle)*r];
+  const aspect=canvas.width/canvas.height,r=portrait?6.32:6.04,follow=.92;
+  // Same near-ground, orbitable framing as Free Walk. Yaw stays where the
+  // player left it so movement never fights an automatically rotating camera.
+  const x=creature.x*follow,z=creature.z*follow;
+  const origin=[x-.38*Math.sin(angle),1.16,z-.38*Math.cos(angle)];
+  const eye=[x+Math.sin(angle)*r,portrait?2.86:2.74,z+Math.cos(angle)*r];
   const forward=unit(sub(origin,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
-  const focal=Math.min(2.53,aspect*2.65);
+  const focal=2.20*clamp(aspect/.90,.45,1);
   return {eye,forward,right,up,scale:[focal/aspect,focal]};
  }
  const aspect=canvas.width/canvas.height;
@@ -373,7 +380,7 @@ function softwareDraw(){
  ctx.lineJoin='round';ctx.lineWidth=.66;
  for(const {q,col} of pro){const style='rgb('+col.join(',')+')';ctx.strokeStyle=ctx.fillStyle=style;ctx.beginPath();ctx.moveTo(...q[0]);ctx.lineTo(...q[1]);ctx.lineTo(...q[2]);ctx.closePath();ctx.fill();ctx.stroke();}
 }
-const sceneFog=()=>screen==='trials'?[.53,.40,.47]:screen==='play'&&!isBurrow()?[.43,.48,.63]:[.60,.53,.45];
+const sceneFog=()=>screen==='trials'?[.53,.40,.47]:isBurrow()?[[.43,.47,.62],[.40,.55,.60],[.54,.45,.66]][stage]:screen==='play'?[.43,.48,.63]:[.60,.53,.45];
 function render(){
  camera=cameraState();
  anatomy.redraw();
@@ -430,6 +437,7 @@ function selectScreen(next,wantedHabitat='burrow'){
  screen=next;lastChomp=-Infinity;document.body.dataset.screen=screen;
  if(next==='play'){habitat=wantedHabitat;creature=habitat==='burrow'?burrowPlayer:roamPlayer;}
  document.body.dataset.habitat=next==='play'?habitat:'';
+ document.body.dataset.course=next==='play'&&habitat==='burrow'?String(stage):'';
  screenCanvas.setAttribute('aria-label',next==='play'?'Live habitat. Drag to orbit the camera, tap terrain to move.':'Live 3D creature. Drag in the workshop to rotate.');
  $('#burrow-hud').hidden=!isBurrow();$('#habitat-mode').hidden=next!=='play';
  $('#habitat-camera').hidden=next!=='play';
@@ -632,6 +640,7 @@ $('#view').addEventListener('click',()=>setClose(!close));
 $('#camera').addEventListener('click',()=>turnPreview(1));
 $('#orbit-left').addEventListener('click',()=>turnPreview(-1));
 $('#orbit-right').addEventListener('click',()=>turnPreview(1));
+$('#orbit-home').addEventListener('click',()=>{targetAngle=isBurrow()?0:.17;});
 $('#spin-prev').addEventListener('click',()=>turnPreview(-1));
 previewChomp.addEventListener('click',()=>{lastChomp=performance.now();});
 $('#spin-next').addEventListener('click',()=>turnPreview(1));
@@ -775,7 +784,6 @@ updateCollection();showDesign(campaign?.design??DEFAULT,false,false);syncCampaig
 if(!partsLibrary){$('#creator-status').textContent='Part library could not load. Reload to try again.';for(const id of ['chomp-preview','hatch','campaign-journal'])$('#'+id).disabled=true;}
 try{crt=window.localStorage.getItem('primordial.crt')!=='false';}catch{}
 document.body.dataset.crt=crt?'on':'off';$('#crt-toggle').setAttribute('aria-pressed',String(crt));
-const valleyPlate=new Image();valleyPlate.onload=()=>{document.body.dataset.valley='on';};valleyPlate.src='./violet-flats.webp';
 selectScreen('lab');
 showEmpty();
 $('#trial-start').addEventListener('click',beginTrial);

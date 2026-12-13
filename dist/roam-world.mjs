@@ -3,24 +3,27 @@ const rgb=n=>[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];
 const colors=(...hex)=>hex.map(rgb);
 const vector=(a,r,y)=>[r*Math.cos(a),y,r*Math.sin(a)];
 
-export function makeRoamWorld({tri,quad,stalk,disc,orb}){
+export function makeRoamWorld({tri,quad,stalk,disc,orb},{shore=4.26,hue=null,rotation=0}={}){
+ const raw=colors;
+ const shaded=(...hex)=>raw(...hex).map(c=>hue?c.map((v,i)=>v*.72+hue[i]*.28):c);
+ const around=(a,r,y)=>vector(a+rotation,r,y);
  const commands=[];
  const add=(draw,...args)=>commands.push([draw,args]);
- const water=colors(0x343b66,0x38395f,0x3d3d68,0x383c64,0x444168,0x35385c);
- const face=colors(0x555279,0x454564,0x606086,0x535571,0x666086,0x403e5b);
- const far=colors(0x534768,0x5a4e71,0x615675,0x655c7c,0x695b80);
- const shelf=colors(0x63577f,0x825e89,0x665c8b,0x775b7b);
- const reeds=colors(0x6e707d,0x9f8586,0xb098a6,0x736981);
- const light=colors(0xd1b3cf,0xe1a8bd,0xb6a6e4,0xe9bdab);
- const glint=colors(0x625681,0x5b5680,0x514e77,0x76628a,0x79749c);
+ const water=shaded(0x343b66,0x38395f,0x3d3d68,0x383c64,0x444168,0x35385c);
+ const face=shaded(0x555279,0x454564,0x606086,0x535571,0x666086,0x403e5b);
+ const far=shaded(0x534768,0x5a4e71,0x615675,0x655c7c,0x695b80);
+ const shelf=shaded(0x63577f,0x825e89,0x665c8b,0x775b7b);
+ const reeds=shaded(0x6e707d,0x9f8586,0xb098a6,0x736981);
+ const light=shaded(0xd1b3cf,0xe1a8bd,0xb6a6e4,0xe9bdab);
+ const glint=shaded(0x625681,0x5b5680,0x514e77,0x76628a,0x79749c);
  let seed=0xbb742fac;
  const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  // Small tiles let the software renderer clip/sort the lake without painting
  // a single far-to-near plane over the landscape.
- const rings=[4.26,4.63,5.08,6.3,8.05,10.5,13.2,17,21.5,27,33,39];
+ const rings=[shore,shore+.36,shore+.80,shore+2.04,shore+3.79,shore+6.24,shore+8.94,shore+12.74,shore+17.24,shore+22.74,shore+28.74,shore+34.74];
  const waterLattice=rings.map((r,i)=>Array.from({length:54},(_,j)=>{
   const a=j/54*TAU;
-  return vector(a,r+(i>0&&i<rings.length-1?(rng()-.5)*.52:0),-.34);
+  return around(a,r+(i>0&&i<rings.length-1?(rng()-.5)*.52:0),-.34);
  }));
  for(let k=0;k<waterLattice.length-1;k++)for(let i=0;i<54;i++){
   const j=(i+1)%54,a=waterLattice[k][i],b=waterLattice[k][j],u=waterLattice[k+1][j],v=waterLattice[k+1][i];
@@ -28,7 +31,8 @@ export function makeRoamWorld({tri,quad,stalk,disc,orb}){
  }
  // Stratified cliffs have individually shaped ledges, shoulders and crowns.
  // Building them radially keeps all dry scenery outside the island.
- const rock=(radius,a,wide,depth,h,kind=0)=>{
+ const rock=(radius,bearing,wide,depth,h,kind=0)=>{
+  const a=bearing+rotation;
   const ox=Math.cos(a)*radius,oz=Math.sin(a)*radius;
   const spin=-a+Math.PI*.5+(rng()-.5)*.43,c=Math.cos(spin),s=Math.sin(spin);
   const point=(x,y,z)=>[ox+x*c+z*s,y,oz-x*s+z*c];
@@ -70,7 +74,7 @@ export function makeRoamWorld({tri,quad,stalk,disc,orb}){
  for(let i=0;i<27;i++){
   const a=(i+(rng()-.5)*.62)/27*TAU,r=7.4+rng()*2.3,w=.23+rng()*.58;
   rock(r,a,w,w*.74,.03+rng()*.30,2);
-  const [x,,z]=vector(a,r,0);
+  const [x,,z]=around(a,r,0);
   if(i%4!==0)for(let k=0;k<3;k++){
    const xx=x+(rng()-.5)*w,zz=z+(rng()-.5)*w,h=.12+rng()*.32;
    add(stalk,[xx,-.18,zz],[xx+(rng()-.5)*.17,h,zz+.075],.018,.007,reeds[k%reeds.length],3);
@@ -79,11 +83,11 @@ export function makeRoamWorld({tri,quad,stalk,disc,orb}){
  }
  // A thin, slightly broken sheet falls toward the island; the viewing angle
  // changes its apparent shape just like real geometry.
- const fallA=-1.89;
+ const fallA=-1.89+rotation;
  const fall=(w,y,r)=>{
   const [x,,z]=vector(fallA,r,y);return [x+w*Math.sin(fallA),y,z-w*Math.cos(fallA)];
  };
- const waterfall=colors(0x6e73ad,0x8a8aba,0x9ea2d0,0x9895c5,0xaab2de,0x7f7eaf);
+ const waterfall=shaded(0x6e73ad,0x8a8aba,0x9ea2d0,0x9895c5,0xaab2de,0x7f7eaf);
  for(let i=0;i<9;i++){
   const w=-.64+i*.148,ww=w+.162,h=2.46+Math.sin(i/8*Math.PI)*.25;
   add(quad,fall(w,h,14.05),fall(ww,h+.02,14.05),fall(ww*.94,1.1,13.79),fall(w*.94,1.14,13.76),waterfall[i%6],false);
@@ -91,13 +95,14 @@ export function makeRoamWorld({tri,quad,stalk,disc,orb}){
  }
  const splashes=Array.from({length:18},()=>[rng()-.5,rng()*TAU,12.45+rng()*.8]);
  const wave=Array.from({length:68},(_,i)=>{
-  const a=rng()*TAU,r=4.8+rng()*15,[x,,z]=vector(a,r,0);return [x,z,.11+rng()*.53,rng()*TAU,i%glint.length];
+  const a=rng()*TAU,r=shore+.55+rng()*15,[x,,z]=around(a,r,0);return [x,z,.11+rng()*.53,rng()*TAU,i%glint.length];
  });
  const firefly=Array.from({length:16},(_,i)=>{
-  const a=i/16*TAU+rng()*.24,r=5.43+rng()*4.6,[x,,z]=vector(a,r,0);return [x,z,.21+rng()*.54,rng()*TAU];
+  const a=i/16*TAU+rng()*.24,r=Math.max(5.43,shore+.67)+rng()*4.6,[x,,z]=around(a,r,0);return [x,z,.21+rng()*.54,rng()*TAU];
  });
  // World-space moon on the opposite side of the cascade; not a screen overlay.
- add(orb,12.3,8.4,-25.3,1.02,1.02,1.02,rgb(0xdbb3d4),0,0,12,7);
+ const moon=around(Math.atan2(-25.3,12.3),Math.hypot(12.3,25.3),8.4);
+ add(orb,...moon,1.02,1.02,1.02,rgb(0xdbb3d4),0,0,12,7);
  return {
   backdrop(){ for(const [draw,args] of commands)draw(...args); },
   effects(t){

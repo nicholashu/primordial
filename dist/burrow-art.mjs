@@ -1,5 +1,6 @@
 import {COURSE as c} from './burrow.mjs';
 const tau=Math.PI*2;
+export const BASIN_LIP=6.37;
 const rgb=n=>[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];
 const tones=a=>a.map(rgb);
 // Cache the set between frames; water glints and the seed are the only moving props.
@@ -25,13 +26,19 @@ export function makeBurrowScenery(draw,stageIndex=0){
   ...terrain[0],...terrain.slice(1).map(row=>row[18]),...terrain.at(-1).slice(0,-1).reverse(),...terrain.slice(1,-1).reverse().map(row=>row[0]),
  ];
  const water=tones(marsh?[0x1d4f60,0x225b6e,0x2a6c7e,0x235971,0x368194]:moon?[0x3a3655,0x4b4365,0x584b70,0x514369,0x69587d]:[0x34405c,0x3e4d67,0x4b5c72,0x43526a,0x596e83]);
- // Narrow strips rather than a plane under the whole course: correct ordering in the 2D fallback, too.
+ // Ring of little shoreline facets connects the course to the surrounding
+ // lake without sorting an enormous water plane in front of the creature.
+ const shore=(p,t)=>{
+  const [x,,z]=p,r=Math.hypot(x,z),scale=1.018+(Math.max(1.018,(BASIN_LIP+.065)/r)-1.018)*t;
+  return [x*scale,-.24-.10*t,z*scale];
+ };
  for(let i=0;i<perimeter.length;i++){
   const a=perimeter[i],b=perimeter[(i+1)%perimeter.length];
-  const down=([x,,z])=>[x*1.021,-.24,z*1.015],out=([x,,z])=>[x*1.15,-.25,z*1.12];
-  const da=down(a),db=down(b);
-  push(quad,da,out(a),out(b),db,water[i%water.length],false);
-  push(quad,a,da,db,b,rim[i%rim.length],false);
+  push(quad,a,shore(a,0),shore(b,0),b,rim[i%rim.length],false);
+  for(let j=0;j<3;j++){
+   const u=j/3,v=(j+1)/3;
+   push(quad,shore(a,u),shore(a,v),shore(b,v),shore(b,u),water[(i+2*j)%water.length],false);
+  }
  }
  for(let j=0;j<22;j++)for(let i=0;i<18;i++){
   const a=terrain[j][i],b=terrain[j+1][i],h=terrain[j+1][i+1],d=terrain[j][i+1];
