@@ -3,13 +3,14 @@ const tau=Math.PI*2;
 const rgb=n=>[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];
 const tones=a=>a.map(rgb);
 // Cache the set between frames; water glints and the seed are the only moving props.
-export function makeBurrowScenery(draw){
+export function makeBurrowScenery(draw,stageIndex=0){
+ const marsh=stageIndex===1,moon=stageIndex===2;
  const {tri,quad,stalk,disc,orb}=draw,commands=[];
- const ground=tones([0x6b7755,0x747e57,0x7c8158,0x83865d,0x667250,0x909061]);
- const wet=tones([0x39474a,0x516766,0x475958,0x554858,0x66566b,0x374e52]);
- const root=tones([0x574255,0x624658,0x775461,0x87626d,0x513f55,0x6e5965]);
- const rim=tones([0x3b324c,0x56455d,0x62516c,0x79607a,0x4a405c]);
- const grass=tones([0x889c66,0x9aaa68,0xc4b972,0x666e55,0xa38a57]);
+ const ground=tones(marsh?[0x335d62,0x396b6d,0x437776,0x498279,0x30575e,0x568982]:moon?[0x615065,0x67596e,0x726078,0x7b657e,0x584c63,0x866e81]:[0x6b7755,0x747e57,0x7c8158,0x83865d,0x667250,0x909061]);
+ const wet=tones(marsh?[0x426b64,0x59958a,0x437c73,0x536963,0x687c67,0x3e736e]:moon?[0x4d4c62,0x696479,0x5b596f,0x66576d,0x75637b,0x514f64]:[0x39474a,0x516766,0x475958,0x554858,0x66566b,0x374e52]);
+ const root=tones(marsh?[0x42694d,0x567b55,0x789661,0xa6ae6c,0x365547,0x6d8962]:moon?[0x4b4c64,0x60647a,0x798198,0x9694a7,0x383c53,0x6f748a]:[0x574255,0x624658,0x775461,0x87626d,0x513f55,0x6e5965]);
+ const rim=tones(marsh?[0x26515b,0x376c73,0x4a7980,0x64969a,0x315e65]:moon?[0x39394f,0x4d4f67,0x64637c,0x83768d,0x47455f]:[0x3b324c,0x56455d,0x62516c,0x79607a,0x4a405c]);
+ const grass=tones(marsh?[0x7ab58a,0x81c1a8,0xbddc91,0x527d73,0x83b8a3]:moon?[0x9d7d8e,0xad8b9d,0xd3a5ac,0x655872,0x986d86]:[0x889c66,0x9aaa68,0xc4b972,0x666e55,0xa38a57]);
  const push=(f,...a)=>commands.push([f,a]);
  let state=89923;
  const rnd=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/4294967296;
@@ -23,7 +24,7 @@ export function makeBurrowScenery(draw){
  const perimeter=[
   ...terrain[0],...terrain.slice(1).map(row=>row[18]),...terrain.at(-1).slice(0,-1).reverse(),...terrain.slice(1,-1).reverse().map(row=>row[0]),
  ];
- const water=tones([0x34405c,0x3e4d67,0x4b5c72,0x43526a,0x596e83]);
+ const water=tones(marsh?[0x1d4f60,0x225b6e,0x2a6c7e,0x235971,0x368194]:moon?[0x3a3655,0x4b4365,0x584b70,0x514369,0x69587d]:[0x34405c,0x3e4d67,0x4b5c72,0x43526a,0x596e83]);
  // Narrow strips rather than a plane under the whole course: correct ordering in the 2D fallback, too.
  for(let i=0;i<perimeter.length;i++){
   const a=perimeter[i],b=perimeter[(i+1)%perimeter.length];
@@ -77,6 +78,7 @@ export function makeBurrowScenery(draw){
   [x+1.04,1.39+rise,z],[x+.67,1.71+rise,z],[x+.13,1.82+rise,z],
   [x-.47,1.72+rise,z],[x-1.04,1.37+rise,z],[x-1.17,.76+rise,z],
  ];
+ if(!marsh){
  const roots=[arched(c.near-.22),arched(.42,.12),arched(-.55,.09),arched(c.far+.16,-.04)];
  for(let j=0;j<roots.length-1;j++)for(let i=0;i<roots[j].length;i++){
   const k=(i+1)%roots[j].length,a=roots[j][i],b=roots[j][k],u=roots[j+1][k],v=roots[j+1][i];
@@ -88,10 +90,48 @@ export function makeBurrowScenery(draw){
   if(u===v)push(tri,opening[a],opening[b],opening[u],root[2]);
   else push(quad,opening[a],opening[b],opening[u],opening[v],root[(a+1)%root.length]);
  }
- for(let i=0;i<12;i++){
+ if(!moon)for(let i=0;i<12;i++){
   const t=.13+i*.155,k=.27+rnd()*.2,y=c.height+.39+Math.sin(t*1.55)*.19;
   push(stalk,[x-.76,.85,t-.82],[x-.37,y,t-.79],.045,.018,root[3],4);
   push(disc,x+(rnd()-.5)*1.25,y-.029,t-.82,k,k*.61,grass[i%grass.length],7);
+ }
+ }
+ if(marsh){
+  // The ridge has a flat, pale limestone cap. All plinths are cosmetic:
+  // the character still follows the original ground plane and lane limits.
+  const cap=tones([0xacd1ad,0xd0d9a8,0xa7c89f,0xbed8b4,0x9aba9d]);
+  const slab=(z,w,k,i)=>{
+   const pts=[[-.91,0],[-.72,-1],[.63,-1],[1,-.36],[.86,.73],[.37,1],[-.72,.88]]
+    .map(([a,b])=>[x+a*w,.027,z+b*k]);
+   for(let j=0;j<pts.length;j++){
+    const a=pts[j],b=pts[(j+1)%pts.length];
+    push(quad,[a[0]*1.008,-.075,a[2]],[b[0]*1.008,-.075,b[2]],b,a,rim[j%rim.length]);
+    push(tri,a,b,[x,.032,z],cap[(j+i)%cap.length],false);
+   }
+  };
+  for(let i=0;i<10;i++)slab(c.far+.14+i*.319,.69+(rnd()-.5)*.15,.19+rnd()*.045,i);
+  // Keep reed beds at the lane edges so neither route nor the seed is obscured.
+  for(let i=0;i<48;i++){
+   const xx=[-3.1,-.9,.75,3.32][i%4]+(rnd()-.5)*.25,z=c.far-.24+rnd()*3.66;
+   const h=.38+rnd()*.79,dx=(rnd()-.5)*.22,dz=(rnd()-.5)*.11;
+   push(stalk,[xx,.02,z],[xx+dx,h,z+dz],.021,.011,grass[i%grass.length],4);
+   push(tri,[xx-.035,h*.40,z],[xx+.037,h*.52,z],[xx+dx-.28,h*.68,z+.06],grass[1],false);
+   if(i%3===0)push(orb,xx+dx,h-.035,z+dz,.027,.081,.026,rgb(0xbb9e64),0,0,5,3);
+  }
+ }
+ if(moon){
+  // Broken slate shelves and scree, shallow enough to keep the walk surface readable.
+  const stone=tones([0x868294,0x77748b,0xaaa0a8,0x696a83,0x928598]);
+  for(let i=0;i<12;i++){
+   const xx=c.mudX+(rnd()-.5)*.70,z=c.far+.12+i*.265,w=.29+rnd()*.19,k=.11+rnd()*.045;
+   const a=[xx-w,.038,z-k*.48],b=[xx+w*.63,.045,z-k],d=[xx+w,.065,z+k*.41],e=[xx-w*.59,.047,z+k];
+   push(quad,a,b,d,e,stone[i%stone.length],false);
+   push(quad,[e[0],.012,e[2]],[d[0],.012,d[2]],d,e,rim[1],false);
+  }
+  for(let i=0;i<29;i++){
+   const xx=c.mudX+(i%2?-1:1)*(.47+rnd()*.58),z=c.far+rnd()*(c.near-c.far),r=.026+rnd()*.088;
+   push(orb,xx,.039+r*.18,z,r,r*.59,r*.75,stone[i%stone.length],rnd()*tau,0,5,3);
+  }
  }
  // Gravel, mushrooms and reed beds make the level feel like a little habitat.
  for(let i=0;i<63;i++){
@@ -105,6 +145,15 @@ export function makeBurrowScenery(draw){
   }else for(let j=0;j<4;j++){
    const t=j*1.5+i,dx=Math.cos(t)*h*.55,dz=Math.sin(t)*h*.55;
    push(tri,[x-dz*.22,.007,z+dx*.22],[x+dz*.22,.007,z-dx*.22],[x+dx,h,z+dz],grass[(i+j)%grass.length],false);
+  }
+ }
+ if(moon){
+  // Pale moonstone behind the stage, kept off the traversable section.
+  push(orb,-2.94,3.39,-5.67,.34,.34,.30,rgb(0xe5c6cd),0,0,10,5);
+  for(let i=0;i<17;i++){
+   const xx=-3.58+rnd()*7.16,z=-4.78+rnd()*2.43, h=.14+rnd()*.43;
+   if(Math.abs(xx)<2.76)continue;
+   push(tri,[xx-.05,.014,z],[xx+.12,.014,z+.13],[xx+.17,h,z-.03],grass[i%grass.length],false);
   }
  }
  for(const [x,z,r] of [[-3.5,3.80,.49],[3.4,3.81,.5],[-2.7,-3.62,.73],[2.8,-3.45,.66],[-3.5,-2.4,.49],[3.52,-1.9,.48],[-2.7,4.71,.47],[2.37,4.62,.38]])rock(x,z,r,r*.76,r*.8);
@@ -122,9 +171,9 @@ export function makeBurrowScenery(draw){
   push(orb,sx+Math.cos(a)*k,.07,sz+Math.sin(a)*k*.79,.102,.10,.087,i%3?rim[2]:rim[3],a,0,5,3);
  }
  const ripples=Array.from({length:24},()=>[1.05+rnd()*2.19,c.far+.12+rnd()*2.93,.09+rnd()*.19,rnd()*tau]);
- return (t,found)=>{
-  for(const [f,a] of commands)f(...a);
-  for(const [x,z,k,p] of ripples){const f=Math.sin(t*1.8+p);if(f<.10)continue;const zz=z+.02*f;
+ const backdrop=()=>{for(const [f,a] of commands)f(...a);};
+ const effects=(t,found)=>{
+  if(!moon)for(const [x,z,k,p] of ripples){const f=Math.sin(t*1.8+p);if(f<.10)continue;const zz=z+.02*f;
    quad([x-k,.033,zz],[x+k,.033,zz],[x+k*.63,.033,zz+.022],[x-k*.66,.033,zz+.022],wet[f>.72?1:2],false);}
   if(!found){
    const y=.66+.09*Math.sin(t*2.5);
@@ -135,4 +184,5 @@ export function makeBurrowScenery(draw){
     orb(sx+Math.cos(a)*.38,y+(i%3-1)*.11,sz+Math.sin(a)*.35,.029,.04,.025,rgb(0xffed9a),0,0,4,3);}
   }
  };
+ return {backdrop,effects};
 }

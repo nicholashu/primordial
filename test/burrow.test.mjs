@@ -10,14 +10,14 @@ const normal=burrowTraits(catalog,DEFAULT);
 const low=burrowTraits(catalog,specimen({...DEFAULT,height:.75}));
 const web=burrowTraits(catalog,specimen({...DEFAULT,legPiece:'legs-web'}));
 const squatlyWebbed=burrowTraits(catalog,specimen({...DEFAULT,height:.75,legPiece:'legs-web'}));
-const walk=(start,route,traits)=>{
- let p=start,feedback=new Set(),points=routePoints(p,route);
+const walk=(start,route,traits,stage=0)=>{
+ let p=start,feedback=new Set(),points=routePoints(p,route,stage);
  for(let i=0;i<1600&&points.length&&!p.found;i++){
   const [x,z]=points[0],dx=x-p.x,dz=z-p.z;
   if(Math.hypot(dx,dz)<.05){points.shift();continue;}
-  p=advanceBurrow(p,dx,dz,.016,2.31,traits);
+  p=advanceBurrow(p,dx,dz,.016,2.31,traits,stage);
   if(p.feedback)feedback.add(p.feedback);
-  if(['high','wide','bank','mud'].includes(p.feedback))break;
+  if(['high','wide','bank','mud','grip','balance'].includes(p.feedback))break;
  }
  return {p,feedback};
 };
@@ -39,4 +39,15 @@ test('a straight line or the outside edge cannot skip the crossings',()=>{
   for(let i=0;i<180;i++)p=advanceBurrow(p,0,-1,.016,2.31,normal);
   assert(!p.found);assert(p.z>=COURSE.near||p.sink>0);assert(p.x>=-COURSE.half&&p.x<=COURSE.half);
  }
+});
+test('Reedwater and Moonroot both have two distinct solvable paths',()=>{
+ const narrow=burrowTraits(catalog,specimen({...DEFAULT,size:.75}));
+ const claws=burrowTraits(catalog,specimen({...DEFAULT,legPiece:'legs-digger'}));
+ const extraLow=burrowTraits(catalog,specimen({...DEFAULT,height:.75,head:.75,stride:0}));
+ for(const [stage,route,traits] of [[1,'ridge',narrow],[1,'reeds',web],[2,'crosswind',extraLow],[2,'scree',claws]]){
+  const {p}=walk(newBurrow(),route,traits,stage);
+  assert.equal(p.found,true,route);assert.equal(p.via,route);
+ }
+ assert(walk(newBurrow(),'scree',web,2).feedback.has('grip'));
+ assert(walk(newBurrow(),'crosswind',low,2).feedback.has('high'));
 });

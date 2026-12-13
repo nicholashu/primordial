@@ -175,6 +175,9 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
   const cycle=Math.sin(phase+i*Math.PI+(l.side>0?Math.PI:0));
   const step=cycle*power*(.20+design.stride*.16), rise=Math.max(0,cycle)*power*.16;
   const displacement=actual?[actual[0]-l.foot[0],actual[1],actual[2]-l.foot[2]]:[0,rise,step];
+  // A contact that reaches past the authored leg should never turn into a rubber limb.
+  const offset=Math.hypot(displacement[0],displacement[2]),limit=clamp(l.reach*.63,.24,.43);
+  if(offset>limit){displacement[0]*=limit/offset;displacement[2]*=limit/offset;}
   m(l.part,v=>{
    const [x,y,z]=legLocal(v,l,l.side),a=1-y;
    return [H[0]+x+displacement[0]*a,H[1]*y+displacement[1]*a,H[2]+z+displacement[2]*a];

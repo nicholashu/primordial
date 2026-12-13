@@ -524,3 +524,80 @@ body[data-habitat=roam] #habitat-mode{bottom:auto;top:7.1vh;left:auto;right:3%}
  .burrow-message button,#habitat-mode{min-height:34px}
  #habitat-mode{bottom:7px}
 }
+
+/* Looking around and steering are separate, including on touch screens. */
+#habitat-camera[hidden]{display:none!important}
+#habitat-camera{
+ position:absolute;z-index:7;display:flex;gap:4px;
+ bottom:calc(clamp(11px,3.8vh,45px) + 48px);left:clamp(11px,2.7vw,36px);
+}
+#habitat-camera button{
+ display:grid;place-items:center;min-width:44px;min-height:44px;
+ border:2px solid #a08bb4;border-radius:4px;background:#241730e9;color:#f8e4c5;
+ box-shadow:inset 0 -3px #473455;padding:0;
+}
+#habitat-camera button:hover,#habitat-camera button:focus-visible{color:#f5fbaa;border-color:#def291}
+#habitat-camera svg{width:23px;height:23px;pointer-events:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body[data-screen=play] #scene{cursor:grab}
+body[data-screen=play] #scene[data-spinning=true]{cursor:grabbing}
+body[data-habitat=roam] #habitat-camera{left:auto;bottom:auto;right:3%;top:calc(7.1vh + 43px)}
+@media(max-width:780px) and (orientation:portrait){
+ #habitat-camera{bottom:129px;left:8px}
+ body[data-habitat=roam] #habitat-camera{top:auto;right:auto;bottom:82px;left:8px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #habitat-camera{bottom:46px;left:8px}
+}
+
+/* Expedition journal and safe, tappable campaign controls. */
+#burrow-restart,#expedition-workshop{background:#e4ee94;color:#21192d;border-color:#f5f8b2;box-shadow:inset 0 -3px #aeb564}
+#expedition-journal{
+ width:min(530px,calc(100vw - 22px));max-height:calc(100dvh - 22px);overflow:auto;margin:auto;
+ padding:0;border:3px solid #bd9dcc;border-radius:9px;
+ background:#231a35;color:#f9ebd2;box-shadow:0 14px 64px #110a22d4,inset 0 0 0 4px #3d2d52;
+}
+#expedition-journal::backdrop{background:#0e081bce}
+.journal-frame{padding:clamp(12px,4vw,28px)}
+.journal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#deb3ea;font:12px var(--pixel)}
+#expedition-title{padding:8px 0;margin:0;color:#f7e0a4;text-transform:uppercase;font:clamp(22px,5.4vw,39px)/1.04 var(--pixel)}
+#expedition-journal p,#expedition-entries small{color:#e5d9ef;font:500 13px/1.4 ui-monospace,monospace}
+#expedition-entries{display:grid;gap:4px;margin:12px 0;padding:0;list-style:none}
+#expedition-entries li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:6px 3px 6px 0;border-bottom:1px solid #695178}
+#expedition-entries strong{font:clamp(14px,3.5vw,22px) var(--pixel);color:#faedc6}
+#expedition-entries small{grid-row:2;grid-column:1}
+#expedition-entries button{grid-column:2;grid-row:1/span 2}
+#expedition-journal button{
+ border:2px solid #997cb5;border-radius:4px;min-height:44px;padding:4px 9px;font:12px var(--pixel);text-transform:uppercase;
+ color:#fff1d1;background:#3a2a50;
+}
+#expedition-journal button:disabled{opacity:.45;cursor:default}
+#expedition-workshop{margin-top:13px}
+#expedition-journal #expedition-workshop{background:#e4ee94;color:#21192d;border-color:#f5f8b2}
+@media(max-width:780px) and (orientation:portrait){
+ .burrow-message{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+ .burrow-message[data-kind=win]{display:grid;grid-template-columns:1fr 1fr}
+ .burrow-message[data-kind=win] p{grid-column:1/-1}
+ #habitat-mode{bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+ #habitat-camera{bottom:calc(129px + env(safe-area-inset-bottom,0px))}
+ body[data-habitat=burrow] .view .touch{bottom:calc(94px + env(safe-area-inset-bottom,0px))}
+ body[data-habitat=burrow]:has(.burrow-message[data-kind=win]) #habitat-mode{bottom:calc(106px + env(safe-area-inset-bottom,0px))}
+ body[data-habitat=burrow]:has(.burrow-message[data-kind=win]) #habitat-camera{bottom:calc(154px + env(safe-area-inset-bottom,0px))}
+ body[data-habitat=burrow]:has(.burrow-message[data-kind=win]) .view .touch{bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+}
+.game-dock #hatch:disabled{opacity:.5;cursor:default;box-shadow:none}
+@media(max-width:420px) and (orientation:portrait){
+ body[data-screen=play] .console-head .brand h1{font-size:clamp(16px,5.2vw,20px);letter-spacing:.01em}
+ body[data-screen=play] .console-head .brand .logo{font-size:clamp(13px,4vw,17px)}
+}
+@media(max-width:420px) and (orientation:portrait){
+ .burrow-mission{max-width:calc(49% - 12px);padding-inline:7px}
+ .burrow-route-list{width:calc(50% - 8px)}
+ .burrow-route-list button span{white-space:normal}
+}
+@media(max-width:780px) and (max-height:520px) and (orientation:landscape){
+ body[data-screen=play] .console-head .console-nav{top:6px;right:88px}
+ .burrow-mission,.burrow-route-list{top:44px}
+}
+@media(max-height:520px) and (orientation:landscape) and (pointer:coarse){
+ body[data-habitat=burrow] .view .touch{bottom:calc(59px + env(safe-area-inset-bottom,0px))}
+}

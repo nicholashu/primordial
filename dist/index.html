@@ -16,13 +16,17 @@
 <div class="game-map" aria-label="Creature position"><span>N</span><div id="map-dot"></div></div>
 <div class="view-bottom"><span id="status">Find the three glow seeds.</span><output id="seeds" aria-label="Glow seeds collected">◇ ◇ ◇</output></div>
 <section id="burrow-hud" aria-labelledby="burrow-title" hidden>
-<div class="burrow-mission"><small>HABITAT 01</small><h2 id="burrow-title">Flooded Burrow</h2><span id="burrow-seed">Find the glow seed on the far bank.</span></div>
+<div class="burrow-mission"><small id="burrow-stage">HABITAT 01 / 03</small><h2 id="burrow-title">Flooded Burrow</h2><span id="burrow-seed">Find the glow seed on the far bank.</span></div>
 <div class="burrow-route-list" aria-label="Choose a route">
-<button id="burrow-tunnel" type="button"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 18V12a12 10 0 0 1 24 0v6h-6v-6a6 5 0 0 0-12 0v6z"/></svg><span>Root tunnel</span><small id="burrow-tunnel-hint">Low and narrow</small></button>
-<button id="burrow-mud" type="button"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 4h24M5 10h17M2 16h24"/></svg><span>Mud crossing</span><small id="burrow-mud-hint">Needs wide feet</small></button>
+<button id="burrow-tunnel" type="button"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 18V12a12 10 0 0 1 24 0v6h-6v-6a6 5 0 0 0-12 0v6z"/></svg><span id="burrow-left-name">Root tunnel</span><small id="burrow-tunnel-hint">Low and narrow</small></button>
+<button id="burrow-mud" type="button"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 4h24M5 10h17M2 16h24"/></svg><span id="burrow-right-name">Mud crossing</span><small id="burrow-mud-hint">Needs wide feet</small></button>
 </div>
-<div class="burrow-message" id="burrow-message"><p id="burrow-status" role="status">Pick a route or steer with the arrow keys.</p><button id="burrow-edit" type="button">Edit creature</button><button id="burrow-restart" type="button" hidden>Retry course</button></div>
+<div class="burrow-message" id="burrow-message"><p id="burrow-status" role="status">Pick a route or steer with the arrow keys.</p><button id="burrow-edit" type="button">Edit creature</button><button id="burrow-restart" type="button" hidden>Next habitat</button></div>
 </section>
+<div id="habitat-camera" role="group" aria-label="Habitat camera" hidden>
+<button id="orbit-left" type="button" aria-label="Orbit camera left" title="Orbit camera left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h9a5 5 0 0 1 5 5v4"/></svg></button>
+<button id="orbit-right" type="button" aria-label="Orbit camera right" title="Orbit camera right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 6 6-6 6m6-6h-9a5 5 0 0 0-5 5v4"/></svg></button>
+</div>
 <button id="habitat-mode" type="button" hidden>Free roam</button>
 <div class="touch" aria-label="Movement controls"><button data-key="ArrowUp" aria-label="Move up">▲</button><button data-key="ArrowLeft" aria-label="Move left">◀</button><button data-key="ArrowDown" aria-label="Move down">▼</button><button data-key="ArrowRight" aria-label="Move right">▶</button></div>
 </section>
@@ -82,7 +86,7 @@
 <label for="head-range" class="range">HEAD SIZE <output id="head-val">100%</output></label><input id="head-range" type="range" min="75" max="135" value="100">
 <fieldset><legend>MARKINGS</legend><div class="part-options"><button data-part="marks" data-value="Freckles" aria-pressed="true">Freckles</button><button data-part="marks" data-value="Stripe" aria-pressed="false">Stripe</button><button data-part="marks" data-value="Plain" aria-pressed="false">Plain</button></div></fieldset></div>
 <div data-maker-panel="colour" hidden><div id="full-colours"></div><label for="pigment-strength" class="range tint-note">PIGMENT <output id="pigment-val">55%</output></label><input id="pigment-strength" type="range" min="0" max="100" value="55"></div>
-<div data-maker-panel="gene" hidden><div class="specimen-save"><label for="specimen-name">NAME</label><div><input id="specimen-name" maxlength="28" placeholder="Name your creature"></div><label for="saved-specimens">LOCAL COLLECTION</label><div><select id="saved-specimens" aria-label="Saved creatures"><option value="">No saved creatures</option></select><button id="load-specimen" type="button" disabled>Load</button></div><div class="specimen-actions"><button id="save-as-new" type="button">Save as new</button><button id="reset-specimen" type="button">Reset draft</button></div></div></div></div>
+<div data-maker-panel="gene" hidden><div class="specimen-save"><label for="specimen-name">NAME</label><div><input id="specimen-name" maxlength="28" placeholder="Name your creature"></div><label for="saved-specimens">LOCAL COLLECTION</label><div><select id="saved-specimens" aria-label="Saved creatures"><option value="">No saved creatures</option></select><button id="load-specimen" type="button" disabled>Load</button></div><div class="specimen-actions"><button id="save-as-new" type="button">Save as new</button><button id="reset-specimen" type="button">Reset draft</button><button id="campaign-journal" type="button">Trail journal</button></div></div></div></div>
 <div class="specimen-readout"><span id="creator-status" role="status">Draft / local collection</span><button id="wander" type="button" aria-pressed="false">Auto-walk</button></div>
 <section id="rig-panel" aria-labelledby="rig-title">
 <div class="rig-heading"><h2 id="rig-title">ANATOMY</h2><button id="rig-close" type="button">Done</button></div>
@@ -109,7 +113,7 @@
 <div class="rig-footer"><button id="rig-reset" type="button">Reset anatomy</button><button id="rig-walk" type="button">Walk test</button></div>
 </section>
 </aside></div>
-<div class="game-dock"><button id="shuffle-specimen" type="button">⚄ RANDOM</button><div class="dock-main"><button id="save-specimen" type="button">SAVE</button><button id="hatch" type="button" class="primary">▶ HATCH</button></div></div>
+<div class="game-dock"><button id="shuffle-specimen" type="button">⚄ RANDOM</button><div class="dock-main"><button id="save-specimen" type="button">SAVE</button><button id="hatch" type="button" class="primary" disabled>▶ HATCH</button></div></div>
 <div class="game-control-legend"><span><b>A</b> SELECT</span><span><b>B</b> BACK</span><span><b>R</b> ROTATE</span></div>
 <section id="evolution" aria-labelledby="trial-title">
 <div class="trial-top"><div><div class="eyebrow">FIELD NOTES / 02</div><h2 id="trial-title">The tidewalk trials</h2><p>Choose a body above. Six generations try the same course; each starts from the best gait so far.</p></div>
@@ -118,4 +122,14 @@
 <div class="trial-track" aria-hidden="true"><span>Sand</span><span>Mud</span><span>Shells</span><i id="trial-marker"></i></div>
 <div id="trial-log" class="trial-log" aria-label="Six generation results"></div>
 <p id="trial-note" role="status" aria-live="polite">Try your creature as it is, then change its leg length and run again. Distance, slipping and balance all count.</p>
-</section><footer aria-label="Controls"><span><b>MOVE</b> WASD / arrows <small>·</small> click or tap the habitat</span><span><b>GOAL</b> Collect three glow seeds</span></footer></main><script type="module" src="./engine.mjs"></script></body></html>
+</section><footer aria-label="Controls"><span><b>MOVE</b> WASD / arrows <small>·</small> click or tap the habitat</span><span><b>GOAL</b> Collect three glow seeds</span></footer><dialog id="expedition-journal" aria-labelledby="expedition-title">
+<div class="journal-frame">
+  <div class="journal-top"><span id="expedition-count">EXPEDITION · 0 / 3</span><button id="expedition-close" type="button" aria-label="Close trail journal">Close</button></div>
+  <h2 id="expedition-title">Trail journal</h2>
+  <p id="expedition-copy">Three habitats. Bring a creature that can find a way through each.</p>
+  <ol id="expedition-entries"></ol>
+  <p id="expedition-saving" role="status">Progress is saved in this browser.</p>
+  <button id="expedition-workshop" type="button">Back to workshop</button>
+</div>
+</dialog>
+</main><script type="module" src="./engine.mjs"></script></body></html>
