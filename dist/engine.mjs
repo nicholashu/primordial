@@ -1,4 +1,4 @@
-import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap} from './core.mjs';
+import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap,dragTurn} from './core.mjs';
 import {TRACK,TRACK_END,evolve} from './gait.mjs';
 import {curveInverse,drawCurve} from './crt.mjs';
 import {DEFAULT,FORMS,PARTS,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
@@ -11,7 +11,7 @@ noiseTile.width=noiseTile.height=43;
  for(let y=0;y<43;y++)for(let x=0;x<43;x++){
   k=(Math.imul(k,1664525)+1013904223)>>>0;
   const l=k>>>24;
-  n.fillStyle=l%4===0?'rgba(35,18,74,.20)':l%4===1?'rgba(253,173,100,.18)':l%4===2?'rgba(173,122,186,.11)':'rgba(255,243,200,.08)';
+  n.fillStyle=l%4===0?'rgba(35,18,74,.13)':l%4===1?'rgba(253,173,100,.12)':l%4===2?'rgba(173,122,186,.075)':'rgba(255,243,200,.055)';
   n.fillRect(x,y,1,1);
  }
 }
@@ -23,27 +23,49 @@ const canvas=document.createElement('canvas');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true});
 const $=s=>document.querySelector(s);
 const ctx=gl?null:canvas.getContext('2d',{alpha:true});
-let buffer,program; const u={};
+let buffer,program,creaturePaint; const u={};
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 if(gl){
 program=gl.createProgram();
 gl.attachShader(program,shader(gl.VERTEX_SHADER,`
-attribute vec3 p; attribute vec3 c; varying vec3 col; varying float depth;
+attribute vec3 p; attribute vec3 c; varying vec3 col; varying float depth; varying vec3 point;
 uniform vec3 eye,right,up,forward; uniform vec2 scale,pixels;
 void main(){vec3 q=p-eye; float z=dot(q,forward); vec2 xy=vec2(dot(q,right),dot(q,up))*scale;
 if(z>.2){xy=(floor(xy/z*pixels+.5)/pixels)*z;}
-gl_Position=vec4(xy,1.002*z-.19,z);col=c;depth=z;}`));
+gl_Position=vec4(xy,1.002*z-.19,z);col=c;depth=z;point=p;}`));
 gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
-precision mediump float; varying vec3 col; varying float depth;
-void main(){vec2 p=mod(gl_FragCoord.xy,2.0); float d=(p.x+2.0*p.y-1.5)*.010;
-vec3 fog=vec3(.60,.53,.45);vec3 pix=mix(col,fog, smoothstep(10.,28.,depth)*.63);
+precision mediump float; varying vec3 col; varying float depth; varying vec3 point;
+uniform float painted,marks,bodyLevel;
+uniform vec4 pose;
+uniform vec2 modelSize;
+uniform vec3 marking;
+float grain(vec3 q){return fract(sin(dot(q,vec3(17.17,63.35,81.43)))*3637.63);}
+void main(){vec2 p=mod(gl_FragCoord.xy,2.0); float d=(p.x+2.0*p.y-1.5)*.009;
+vec3 localCol=col;
+if(painted>.5){
+ vec2 xz=point.xz-pose.xy;
+ vec3 v=vec3((xz.x*pose.z-xz.y*pose.w)/modelSize.x,point.y/modelSize.y,(xz.x*pose.w+xz.y*pose.z)/modelSize.x);
+ vec3 q=(floor(v*43.)+.50)/43.;
+ float n=grain(floor(v*53.));
+ float field=sin(q.x*10.+sin(q.z*7.))*0.47+cos(q.z*10.+q.y*11.)*0.40+sin(q.y*12.-q.x*11.+q.z*4.)*.31;
+ float top=step(bodyLevel-.24,q.y);
+ float back=1.-step(.60,q.z);
+ float paint=step(.20,field+.19*(n-.5))*top*mix(.36,1.,back);
+ // Small irregular pigment islands, with a two-tone rim. Keep dark pupil pixels clean.
+ float rim=step(.12,field+.19*(n-.5))*top*mix(.36,1.,back);
+ float skinMask=smoothstep(.30,.59,col.r);
+ float shade=clamp(max(col.r,col.g)*1.06,.56,1.04);
+ localCol=mix(localCol,marking*shade,(.69*paint+.15*rim)*marks*skinMask);
+ localCol+=(n-.52)*.055*skinMask;
+}
+vec3 fog=vec3(.60,.53,.45);vec3 pix=mix(localCol,fog,smoothstep(10.,28.,depth)*.63);
 gl_FragColor=vec4(clamp(pix+d,0.,1.),1.);}`));
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
 buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
 const pa=gl.getAttribLocation(program,'p'),ca=gl.getAttribLocation(program,'c');
 gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,24,0);
 gl.enableVertexAttribArray(ca);gl.vertexAttribPointer(ca,3,gl.FLOAT,false,24,12);
-for(const k of ['eye','right','up','forward','scale','pixels'])u[k]=gl.getUniformLocation(program,k);
+for(const k of ['eye','right','up','forward','scale','pixels','painted','marks','bodyLevel','pose','modelSize','marking'])u[k]=gl.getUniformLocation(program,k);
 }
 const rgb=(i)=>[(i>>16&255)/255,(i>>8&255)/255,(i&255)/255];
 const unit=a=>{let d=length(...a)||1;return a.map(v=>v/d)};
@@ -105,8 +127,10 @@ const palettes=paletteDefs.map(p=>p.slice(0,4).map(rgb));
 for(const sectionId of ['#quick-colours','#full-colours']){
  const field=document.createElement('fieldset'), legend=document.createElement('legend'),row=document.createElement('div');
  legend.textContent='COLOUR';row.className='swatches';field.append(legend,row);
- paletteDefs.forEach((item,i)=>{const b=document.createElement('button');b.type='button';b.className='sw';b.dataset.pal=String(i);b.style.setProperty('--sw',item[5]);b.title=item[4];b.setAttribute('aria-label',item[4]);b.setAttribute('aria-pressed',String(i===4));row.append(b);});$(sectionId).append(field);
+ [4,2,5,1,7,0,3,6].forEach((i)=>{const item=paletteDefs[i];const b=document.createElement('button');b.type='button';b.className='sw';b.dataset.pal=String(i);b.style.setProperty('--sw',i===4?'#9a6bd0':item[5]);b.title=item[4];b.setAttribute('aria-label',item[4]);b.setAttribute('aria-pressed',String(i===4));row.append(b);});$(sectionId).append(field);
 }
+const LAB_POSE=1.34;
+let labHeading=LAB_POSE,labTarget=LAB_POSE,spinPointer=null;
 let form=3,pal=4,stretch=.59,wander=false,goal=null,t=0,cycle=0,angle=.28,targetAngle=.28,zoom=1,close=true;
 let design=specimen(DEFAULT),screen='lab',crt=true;
 let creature={x:0,z:.1,face:.17,power:0};
@@ -116,13 +140,13 @@ const trackX=x=>x-TRACK_END/2;const keys=new Set();let camera;
 const names=FORMS;
 const copy=['A curious little amphibian built for a soft landing.','An upright explorer with a little more bounce.','Low to the ground, fast on its little feet.','A big-eyed little quadruped from the Violet Flats.'];
 function cameraState(){
- const lab=screen==='lab',play=screen==='play';
- const r=lab?(innerWidth<781?4.8:4.45):play?5.25:lerp(9.65,4.1,zoom),h=lab?2.03:play?1.98:lerp(6.15,2.50,zoom);
+ const lab=screen==='lab',play=screen==='play',portrait=matchMedia('(max-width:780px) and (orientation:portrait)').matches;
+ const r=lab?(portrait?5.17:4.82):play?5.25:lerp(9.65,4.1,zoom),h=lab?2.17:play?1.98:lerp(6.15,2.50,zoom);
  const follow=play?.79:zoom;
- const origin=lab?[innerWidth<781?0:1.12,.91,0]:[creature.x*follow,play?1.27:lerp(.28,.8,zoom),creature.z*follow];
- const eye=[(lab?0:origin[0])+Math.sin(angle)*r+(lab&&innerWidth>=781?.89:0),h,origin[2]+Math.cos(angle)*r],forward=unit(sub(origin,eye));
+ const origin=lab?[portrait?0:1.26,portrait?.94:1.04,0]:[creature.x*follow,play?1.27:lerp(.28,.8,zoom),creature.z*follow];
+ const eye=[(lab?0:origin[0])+Math.sin(angle)*r+(lab&&!portrait?.81:0),h,origin[2]+Math.cos(angle)*r],forward=unit(sub(origin,eye));
  const right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
- const aspect=canvas.width/canvas.height;const baseFocal=lab?2.56:play?2.35:lerp(2.53,2.22,zoom);
+ const aspect=canvas.width/canvas.height;const baseFocal=lab?(portrait?2.27:2.51):play?2.35:lerp(2.53,2.22,zoom);
  const focal=baseFocal*(play?clamp(aspect/.87,.52,1):1);return {eye,forward,right,up,scale:[focal/aspect,focal]};
 }
 function environment(){
@@ -196,18 +220,18 @@ function drawVista(){
  }
 }
 function drawStage(){
- const n=32,R=[2.12,2.0,1.67,1.51],Y=[-.64,-.38,-.066,.012];
+ const n=24,R=[2.12,2.05,1.93,1.78],Y=[-.327,-.225,-.036,.012];
  for(let j=0;j<n;j++){
   const a=j*TAU/n,b=(j+1)*TAU/n;
-  const p=(i,t)=>[R[i]*Math.cos(t),Y[i],R[i]*Math.sin(t)*.86];
+  const p=(i,t)=>[R[i]*Math.cos(t),Y[i],R[i]*Math.sin(t)*.51];
   quad(p(0,a),p(0,b),p(1,b),p(1,a),rgb(j%2?0x513f68:0x3d3154));
   quad(p(1,a),p(1,b),p(2,b),p(2,a),rgb(j%2?0x786087:0x624d72));
   quad(p(2,a),p(2,b),p(3,b),p(3,a),rgb(j%2?0xd291bd:0xb57aa7),false);
   tri([0,.014,0],p(3,b),p(3,a),rgb(j%2?0x726186:0x665779),false);
-  if(j%5===0){const v=(t,y)=>[1.91*Math.cos(t),y,1.91*Math.sin(t)*.86];quad(v(a+.025,-.285),v(b-.025,-.285),v(b-.025,-.408),v(a+.025,-.408),rgb(j%2?0xf58fcd:0x85e3d7),false);}
+  if(j>=3&&j<=6){const v=(t,y)=>[2.135*Math.cos(t),y,2.135*Math.sin(t)*.51];quad(v(a+.018,-.245),v(b-.018,-.245),v(b-.018,-.309),v(a+.018,-.309),rgb(j===5?0x82f8e6:0x4bcabb),false);}
  }
- disc(0,.022,0,1.24,1.01,rgb(0x776388),48);
- disc(0,.026,0,1.07,.84,rgb(0x685778),48);
+ disc(0,.022,0,1.24,.665,rgb(0x776388),48);
+ disc(0,.026,0,1.07,.59,rgb(0x685778),48);
 }
 // A sculpted silhouette, built from continuous lofts rather than stacked primitives.
 // Local axes: +Z faces forward, +Y is up. Four body plans share the face and skin.
@@ -219,7 +243,7 @@ const bodySculpts=[
 ];
 function drawCreature(){
  const inLab=screen==='lab';
- const {x,z,face,power}=inLab?{x:0,z:0,face:1.03,power:0}:creature;
+ const {x,z,face,power}=inLab?{x:0,z:0,face:labHeading,power:0}:creature;
  const frame=bodySculpts[form];
  const [raw,cream,ink,petal]=palettes[pal], coat=mixed(cream,raw,.31+design.pigment*.66);
  const opal=pal===4?rgb(0x9e56bf):mixed(raw,ink,.56);
@@ -230,10 +254,8 @@ function drawCreature(){
  const leg=(.44+stretch*.43)*frame.leg,bus=leg+.24+Math.abs(step)*power*.055+breath;
  const hy=bus+.305*frame.neck,hz=.72*B;
  const focal=([a,b,c])=>position(a*sz,b*ht,c*sz,x,0,z,face,race?raceTilt:0);
- const skin=(a,b,c,f)=>{
-  const m=Math.sin(12*a+4*b+9*c)*.47+Math.cos(18*c-9*b+7*a)*.30+Math.sin(19*b+6*c)*.23;
-  return mixed(f,opal,Math.max(0,m+.30)*.30);
- };
+ const squared=(v,p)=>Math.sign(v)*Math.pow(Math.abs(v),p);
+ creaturePaint={pose:[x,z,Math.cos(face),Math.sin(face)],size:[sz,ht],shade:opal,marks:design.marks==='Freckles'?1:0,bus};
  const bead=(a,b,c,rx,ry,rz,col,tilt=0,n=12,l=7)=>{
   const q=focal([a,b,c]);orb(...q,rx*sz,ry*ht,rz*sz,col,face,tilt,n,l);
  };
@@ -254,7 +276,6 @@ function drawCreature(){
    if((i+j)%2){emit(a,b,d);emit(b,c,d);}else{emit(a,b,c);emit(a,c,d);}
   }
  };
- const tissue=(p,r)=>skin(...p,mixed(coat,cream,clamp((r[1]-p[1])*.94+.13,0,.51)));
  disc(x,.032,z,.68*sz,.73*sz,rgb(inLab?0x47334d:0x444529),18);
  for(const side of [-1,1])for(let k=0;k<frame.legs/2;k++){
   const l=frame.legs===2?.06:k===0?.31:k===1?-.46:-.10;
@@ -266,15 +287,17 @@ function drawCreature(){
    [a,bus-.075,l*B,.155,.190],
    [a+splay*.28,leg*.72+lift*.22,lz-.017+strideZ*.20,.159,.174],
    [a+splay*.76,leg*.46+lift*.64,lz-.112+strideZ*.61,.116,.132],
-   [a+splay,.18+lift,lz-.074+strideZ,.111,.134],
-   [a+splay,.076+lift,lz+.038+strideZ,.146,.192],
-   [a+splay,.036+lift,lz+.042+strideZ,.105,.151],
-   [a+splay,.035+lift,lz+.042+strideZ,.001,.001],
+   [a+splay,.239+lift,lz-.030+strideZ,.118,.140],
+   [a+splay,.164+lift,lz-.009+strideZ,.143,.156],
+   [a+splay,.052+lift,lz-.009+strideZ,.145,.158],
+   [a+splay,.035+lift,lz-.009+strideZ,.141,.153],
+   [a+splay,.035+lift,lz-.009+strideZ,.001,.001],
   ];
-  loft(rows,10,(r,v)=>[r[0]+Math.cos(v)*r[3],r[1],r[2]+Math.sin(v)*r[4]],(p,r,i,j)=>{
-   const f=clamp(1-(p[1]-lift)/.37,0,.93);
-   return skin(...p,mixed(coat,tip,Math.pow(f,.77)*.94));
-  });
+  loft(rows,8,(r,v,j)=>{
+   // Rings at 22.5-degree increments create four planar faces and chamfered edges.
+   const bevel=j>=4?.23:.66;
+   return [r[0]+squared(Math.cos(v),bevel)*r[3],r[1],r[2]+squared(Math.sin(v),bevel)*r[4]];
+  },(p,r,i,j)=>j>=5?mixed(tip,coat,j===5&&i%3===0?.17:0):coat);
  }
  // Tail, pear-shaped torso, upward neck, broad brow and shallow muzzle are one surface.
  const tail=design.tail;
@@ -289,30 +312,30 @@ function drawCreature(){
    [.22*B,bus+.044,.331*W,.264],
    [.39*B,bus+.132*frame.neck,.288*W,.235],
    [.56*B,hy-.04,.328*M*frame.face,.275*M],
-   [hz,hy,.412*M*frame.face,.322*M],
-   [hz+.19*M,hy-.028*M,.405*M*frame.face,.298*M],
-   [hz+.35*M,hy-.101*M,.354*M*frame.face,.220*M],
-   [hz+.49*M,hy-.139*M,.267*M*frame.face,.154*M],
-   [hz+.565*M,hy-.136*M,.129*M,.092*M],
-   [hz+.587*M,hy-.14*M,.002,.002],
+   [hz,hy,.401*M*frame.face,.314*M],
+   [hz+.18*M,hy-.018*M,.389*M*frame.face,.271*M],
+   [hz+.34*M,hy-.096*M,.354*M*frame.face,.224*M],
+   [hz+.49*M,hy-.146*M,.277*M*frame.face,.159*M],
+   [hz+.55*M,hy-.162*M,.238*M*frame.face,.120*M],
+   [hz+.555*M,hy-.162*M,.002,.002],
  ];
- loft(trunk,18,(r,v)=>[r[2]*Math.cos(v),r[1]+r[3]*Math.sin(v),r[0]],(p,r)=>{
+ loft(trunk,16,(r,v,j)=>{
+  const faceRing=j>=10;
+  const sn=Math.sin(v);
+  return [r[2]*squared(Math.cos(v),faceRing?.55:.88),r[1]+r[3]*(faceRing?clamp(squared(sn,.65),-.86,.90):sn),r[0]+(faceRing?-sn*.031*M:0)];
+ },(p,r)=>{
   const [a,b,c]=p;
   let col=mixed(coat,cream,clamp((r[1]-b)*1.18+.16,0,.65));
   const top=clamp((b-r[1]+.065)*2.5,0,1);
   if(design.marks==='Stripe'){
    col=mixed(col,opal,top*clamp(1-Math.abs(a+.055)*8,0,1)*.86);
-  }else if(design.marks==='Freckles'){
-   const spots=[[-.29,.31,-.53,.35],[-.36,.25,-.10,.31],[.28,.29,-.26,.38],[-.22,.26,.35,.22],[.1,.47,.81,.19]];
-   let stain=0;
-   for(const [u,v,w,radius] of spots){
-    const d=Math.hypot((a-u)*1.02,(b-bus-v)*.83,(c-w)*.68);
-    stain=Math.max(stain,clamp((radius-d)*8,0,.88));
-   }
-   col=mixed(col,opal,stain);
   }
-  if(c>hz+.33*M)col=mixed(col,cream,.48);
-  return skin(a,b,c,col);
+  if(!gl&&design.marks==='Freckles'&&b>bus-.24){
+   const f=Math.sin(a*10+Math.sin(c*7))*.47+Math.cos(c*10+b*11)*.40+Math.sin(b*12-a*11+c*4)*.31;
+   if(f>.20)col=mixed(col,opal,c>.60?.31:.76);
+  }
+  if(c>hz+.33*M)col=mixed(col,b<hy-.117*M?mixed(coat,ink,.18):cream,b<hy-.117*M?.42:.40);
+  return col;
  });
  if(tail==='Fin'){
   const start=focal([0,bus-.02,tailZ*B+.23]),end=focal([0,bus+.02,tailZ*B+.01]);
@@ -337,7 +360,7 @@ function drawCreature(){
   if(s!==0&&design.marks==='Freckles')for(let i=0;i<2;i++)hs(s*(.318+i*.026),-.101-i*.058,.367-i*.052,.031-i*.007,.019,.028,mixed(tip,cream,.26),8,5);
  }
  for(const s of [-1,1])hs(s*.079,-.114,.576,.020,.013,.015,mixed(coat,ink,.52),9,5);
- const mouth=[[-.248,-.173,.516],[-.172,-.223,.552],[-.087,-.245,.569],[0,-.253,.571],[.087,-.245,.569],[.172,-.223,.552],[.248,-.173,.516]];
+ const mouth=[[-.245,-.187,.527],[-.166,-.235,.563],[-.083,-.247,.577],[0,-.247,.578],[.083,-.247,.577],[.166,-.235,.563],[.245,-.187,.527]];
  const hpoint=([a,b,c])=>[a*M,hy+b*M,hz+c*M];
  for(let i=0;i<mouth.length-1;i++)line(hpoint(mouth[i]),hpoint(mouth[i+1]),.012*M,.012*M,mixed(coat,ink,.68),6);
  // Two soft swept fins on the default silhouette, with raised and tinted centre seams.
@@ -350,8 +373,9 @@ function drawCreature(){
   const sway=.017*Math.sin(t*2+s);
   if(design.crest==='Fins'||design.crest==='Leaves'){
    const f=design.crest==='Fins'?1:.71;
-   const a=hpoint([s*.195,.199,-.130]),m=hpoint([s*.31,.470*f+sway,-.46*f]),b=hpoint([s*.57,.685*f+sway,-.88*f]);
-   foil(a,m,b,.122*M);
+   const far=s===1?.038:0;
+   const a=hpoint([s*.195,.199,-.130]),m=hpoint([s*.28,.46*f+sway+far,-.52*f]),b=hpoint([s*.32,.63*f+sway+far,-1.02*f]);
+   foil(a,m,b,.156*M);
   }else if(design.crest==='Sprouts'||design.crest==='Antlers'){
    const a=hpoint([s*.183,.240,-.103]),m=hpoint([s*.28,.47+sway,-.19]),b=hpoint([s*.42,.68+sway,-.22]);
    line(a,m,.052*M,.039*M,tip);line(m,b,.040*M,.024*M,warm);
@@ -388,13 +412,17 @@ function softwareDraw(){
 }
 function render(){
  camera=cameraState();
- verts.length=0;if(screen==='lab')drawStage();else environment();drawCreature();
+ verts.length=0;if(screen==='lab')drawStage();else environment();const scenery=verts.length/6;drawCreature();
  if(!gl){softwareDraw();displayScene();return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const {eye,right,up,forward,scale}=camera;
  for(const [key,val] of Object.entries({eye,right,up,forward}))gl.uniform3fv(u[key],val);
  gl.uniform2fv(u.scale,scale);gl.uniform2f(u.pixels,canvas.width*.54,canvas.height*.54);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,verts.length/6);displayScene();
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
+ gl.uniform1f(u.painted,0);gl.drawArrays(gl.TRIANGLES,0,scenery);
+ const p=creaturePaint;gl.uniform1f(u.painted,1);gl.uniform1f(u.marks,p.marks);
+ gl.uniform1f(u.bodyLevel,p.bus);gl.uniform4fv(u.pose,p.pose);gl.uniform2fv(u.modelSize,p.size);gl.uniform3fv(u.marking,p.shade);
+ gl.drawArrays(gl.TRIANGLES,scenery,verts.length/6-scenery);displayScene();
 }
 function resize(){
  const b=screenCanvas.getBoundingClientRect(),w=Math.round(clamp(b.width*.78,280,650)),h=Math.round(w*b.height/Math.max(1,b.width));
@@ -421,7 +449,7 @@ function selectScreen(next){
  if(wander)wanderMode(false);
  screen=next;document.body.dataset.screen=screen;
  for(const b of document.querySelectorAll('[data-screen-link]'))b.setAttribute('aria-pressed',String(b.dataset.screenLink===screen));
- if(screen==='lab'){setClose(true);targetAngle=.31;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
+ if(screen==='lab'){setClose(true);targetAngle=.28;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
  if(screen==='play'){setClose(false);targetAngle=.17;if(walkMeters===0)creature.face=.94;$('#mode').textContent='HABITAT 01';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}
  if(screen==='trials'){$('#mode').textContent='TIDEWALK TRIALS';$('#status').textContent='Select Run evolution to begin.';}
  refreshHud();resize();window.scrollTo(0,0);
@@ -487,7 +515,7 @@ function updateTrial(dt){
  $('#trial-note').textContent='Generation '+race.winner.gen+' scored '+Math.round(race.winner.score)+' (+'+change+' vs. the starting gait). '+(race.winner.finish?'It finished the course in '+race.winner.time.toFixed(1)+' s.':'It reached '+race.winner.distance.toFixed(2)+' m.');
 }
 function update(dt){
- t+=dt;zoom=lerp(zoom,close?1:0,Math.min(1,dt*5));angle+=wrap(targetAngle-angle)*Math.min(1,dt*6);
+ t+=dt;if(screen==='lab'&&!spinPointer)labHeading=wrap(labHeading+wrap(labTarget-labHeading)*Math.min(1,dt*11));zoom=lerp(zoom,close?1:0,Math.min(1,dt*5));angle+=wrap(targetAngle-angle)*Math.min(1,dt*6);
  if(race){updateTrial(dt);return;}
  if(screen!=='play')return;
  const v=Number(has('ArrowRight','d'))-Number(has('ArrowLeft','a')),w=Number(has('ArrowUp','w'))-Number(has('ArrowDown','s'));
@@ -506,12 +534,33 @@ function update(dt){
   refreshHud();if(n===3){if(wander)wanderMode(false);$('#mode').textContent='HABITAT COMPLETE';}
  }
 }
-window.addEventListener('keydown',e=>{if((e.key==='Escape'||e.key.toLowerCase()==='b')&&screen!=='lab'){selectScreen('lab');return;}if(e.key.toLowerCase()==='r'&&!(e.target instanceof HTMLInputElement)){targetAngle+=Math.PI/4;return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
+window.addEventListener('keydown',e=>{if((e.key==='Escape'||e.key.toLowerCase()==='b')&&screen!=='lab'){selectScreen('lab');return;}if(e.key.toLowerCase()==='r'&&!(e.target instanceof HTMLInputElement)){turnPreview(1);return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('[data-key]').forEach(b=>{
  const key=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(key);});
  for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(key));
 });
+function turnPreview(direction){
+ if(screen==='lab')labTarget=wrap(labTarget+direction*Math.PI/4);
+ else targetAngle+=direction*Math.PI/4;
+}
+screenCanvas.addEventListener('pointerdown',e=>{
+ if(screen!=='lab'||e.button!==0||!e.isPrimary||spinPointer)return;
+ const bounds=screenCanvas.getBoundingClientRect();
+ spinPointer={id:e.pointerId,x:e.clientX,angle:labHeading,width:bounds.width};
+ screenCanvas.setPointerCapture(e.pointerId);
+ screenCanvas.dataset.spinning='true';
+ e.preventDefault();
+});
+screenCanvas.addEventListener('pointermove',e=>{
+ if(screen!=='lab'||spinPointer?.id!==e.pointerId)return;
+ labTarget=labHeading=dragTurn(spinPointer.angle,e.clientX-spinPointer.x,spinPointer.width);
+});
+function endSpin(e){
+ if(spinPointer?.id!==e.pointerId)return;
+ spinPointer=null;delete screenCanvas.dataset.spinning;
+}
+for(const event of ['pointerup','pointercancel','lostpointercapture'])screenCanvas.addEventListener(event,endSpin);
 screenCanvas.addEventListener('pointerup',e=>{
  if(race||screen!=='play')return;
  const rect=screenCanvas.getBoundingClientRect();if(!camera)return;
@@ -523,7 +572,9 @@ screenCanvas.addEventListener('pointerup',e=>{
  if(wander)wanderMode(false);if(close)setClose(false);goal=limitToIsland(camera.eye[0]+dir[0]*at,camera.eye[2]+dir[2]*at);
 });
 $('#view').addEventListener('click',()=>setClose(!close));
-$('#camera').addEventListener('click',()=>{targetAngle+=Math.PI/4;});
+$('#camera').addEventListener('click',()=>turnPreview(1));
+$('#spin-prev').addEventListener('click',()=>turnPreview(-1));
+$('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play')selectScreen('play');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
 $('#hatch').addEventListener('click',()=>{selectScreen('play');});
 for(const b of document.querySelectorAll('[data-screen-link]'))b.addEventListener('click',()=>selectScreen(b.dataset.screenLink));

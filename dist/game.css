@@ -131,3 +131,68 @@ body[data-screen=play] .game-hud-controls{display:flex;gap:4px;position:absolute
 .game-hud-controls button{font:9px var(--pixel);border:1px solid #b698b7;color:#eeead8;background:#251d3cbd;min-height:25px;padding:3px 6px}
 @media(max-width:780px) and (orientation:portrait){header.console-head{padding-top:10px}body[data-screen=lab] .brand h1{font-size:clamp(23px,6vw,37px)}#creator .eye-options button::before{width:23%}.game-dock #hatch{font-size:14px}.game-hud-controls{display:none!important}}
 @media(max-width:780px) and (orientation:portrait){body[data-screen=play] .touch{display:grid}}
+
+/* Artwork composition: subdued CRT over a clean image; sculpt stays on the plinth as it turns. */
+main#console::after{background:radial-gradient(ellipse at center,#0000 62%,#12092017 76%,#07060a77 91%,#020205ed 100%),repeating-linear-gradient(0deg,#05021312 0 1px,transparent 1px 4px)}
+.view::after,body[data-screen=play][data-valley=on] .view::after{background:radial-gradient(ellipse,#0000 61%,#0a061629 100%);opacity:.62}
+body[data-screen=lab] #scene{cursor:grab;touch-action:none}
+body[data-screen=lab] #scene[data-spinning=true]{cursor:grabbing}
+body[data-screen=lab] .view .lab-props{background-image:url('./workshop-concept.webp');background-size:100% 100%}
+body[data-screen=lab] .view .lab-props::after{background:linear-gradient(90deg,#0000 52%,#140b2330 78%)}
+body[data-screen=lab] .view-top .camera-controls{display:none}
+.stage-controls{display:none}
+body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;right:45.8%;top:73.2%;display:flex;justify-content:space-between;pointer-events:none}
+.stage-controls button{display:grid;place-items:center;width:46px;height:44px;padding:0;background:#20182d33;border:1px solid transparent;color:#fff0da;pointer-events:auto}
+.stage-controls button:hover{border-color:#d4a6d4;background:#39294a}
+.stage-controls button span{width:16px;height:16px;border:solid currentColor;border-width:0 0 5px 5px;transform:rotate(45deg);filter:drop-shadow(2px 2px #44374b)}
+.stage-controls button:last-child span{transform:rotate(225deg)}
+#creator .forms button b,#creator .eye-options button span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+#creator .forms button:before{width:75%;height:67%;margin:0 auto}
+#creator .eye-options button::before{width:min(62%,60px);margin:auto}
+#creator .eye-options button:nth-child(2)::before{background:linear-gradient(90deg,transparent 42%,#141025 45% 53%,transparent 56%),radial-gradient(circle at 33% 28%,#f8e9ee 0 9%,transparent 11%),radial-gradient(circle,#ac91ce 19%,#865fa9 55%,#6d507e 69%,transparent 71%)}
+@media(min-width:781px), (orientation:landscape){
+ body[data-screen=lab] header.console-head{padding-top:2.5dvh}
+ body[data-screen=lab] .brand{gap:.65vw;transform:rotate(-3deg)}
+ body[data-screen=lab] .brand h1{font-size:clamp(24px,4.6vw,72px)}
+ body[data-screen=lab] .brand .eyebrow{font-size:clamp(10px,2.05vw,29px)}
+ body[data-screen=lab] #creator{top:8%;right:1.3%;width:38.2%;bottom:17.8%;padding-inline:3.1%;border-color:#76618f!important;border-width:5px!important}
+ #creator .builder-nav{margin:0 calc(-8.2% - 7px) 12px;min-height:6.25dvh}
+ #creator .builder-nav button{min-height:6.25dvh}
+ #creator .forms,#creator .eye-options{padding-inline:4%;position:relative}
+ #creator .forms::before,#creator .forms::after,#creator .eye-options::before,#creator .eye-options::after{position:absolute;top:40%;content:"";width:0;height:0;border-block:11px solid transparent;border-right:11px solid #a790b9;left:0}
+ #creator .forms::after,#creator .eye-options::after{left:auto;right:0;transform:rotate(180deg)}
+ #creator .forms button,#creator .eye-options button{min-height:clamp(44px,8.7dvh,101px)}
+ #creator fieldset{margin:1.28dvh 0 .96dvh;padding-bottom:1.25dvh}
+ #creator .range{margin-top:1.32dvh}
+ #creator input[type=range]{height:clamp(12px,1.6dvh,19px);margin-top:.2dvh;margin-bottom:1.75dvh}
+ #creator input[type=range]::-webkit-slider-thumb{width:clamp(13px,1.5vw,24px);height:clamp(19px,2.8dvh,33px)}
+ #creator .swatches{gap:0;margin:0 4%}
+ #creator .sw{height:clamp(27px,5.1dvh,59px)}
+ #creator #quick-colours fieldset{border:0;padding-bottom:3px}
+ #creator .specimen-readout{min-height:22px}
+ .game-dock{right:1.9%;bottom:7.6%;align-items:stretch}
+ .game-dock .dock-main{gap:1.6vw}
+ .game-dock #shuffle-specimen{min-width:20.5vw}
+ .game-dock #save-specimen{min-width:12.3vw}
+ .game-dock #hatch{min-width:20.3vw}
+}
+@media(max-width:780px) and (orientation:portrait){
+ body[data-screen=lab] .view .lab-props{background-size:cover;background-position:33% center!important}
+ body[data-screen=lab] .stage-controls{top:auto;bottom:12%;left:5%;right:5%}
+ .stage-controls button{background:#1f172b88;border-color:#655074}
+ #creator .forms button:before{height:62%}
+ #creator .eye-options button::before{width:27%}
+}
+@media(max-height:600px) and (orientation:landscape){
+ body[data-screen=lab] #creator{padding-inline:1.7%}
+ #creator .builder-nav{margin-inline:-6%}
+ #creator input[type=range]{min-height:9px;height:9px;margin-bottom:4px}
+ #creator .forms button,#creator .eye-options button{min-height:34px}
+ #creator .sw{min-height:0;height:22px}
+}
+@media(max-width:780px) and (orientation:portrait){
+ body[data-screen=lab] .layout .view{inset:0 0 53%;height:auto!important;min-height:0}
+ #creator .eye-options button{min-height:43px}
+ #creator .eye-options button::before{width:min(28%,32px)}
+ #creator .specimen-readout{padding-top:0;min-height:19px}
+}

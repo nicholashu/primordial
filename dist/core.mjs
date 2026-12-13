@@ -17,3 +17,8 @@ export function stepCreature(p,dx,dz,dt,speed){
 export function pickSeed(seeds,x,z){
   return seeds.findIndex(s=>!s.found&&length(x-s.x,z-s.z)<.38);
 }
+
+export function dragTurn(startAngle,offsetX,viewportWidth){
+  if(![startAngle,offsetX,viewportWidth].every(Number.isFinite)||viewportWidth<=0)return startAngle;
+  return wrap(startAngle+offsetX*TAU/clamp(viewportWidth*.76,210,610));
+}
