@@ -1069,6 +1069,8 @@ $('#build-undo').addEventListener('click',()=>{showDesign(buildHistory.undo(),tr
 $('#build-redo').addEventListener('click',()=>{showDesign(buildHistory.redo(),true,true,false);syncHistory();});
 const cardPreview=$('#gene-card-preview'),cardDistance=$('#gene-card-distance');
 let cardPose=FIELD_CARD_CAMERA,cardFrame=0,cardPointer=null;
+const fieldCardFont=document.fonts?.load('24px Primordial').catch(()=>null);
+fieldCardFont?.then(()=>redrawFieldCard());
 function makeFieldCardPreview(){
  const recipe=specimen({...design,name:$('#specimen-name').value});
  return makeSpecimenCard({design:recipe,viewCanvas:fieldCardPortrait(recipe,cardPose),stage});
@@ -1084,7 +1086,7 @@ function redrawFieldCard(){
   }catch{
    const out=cardPreview.getContext('2d');
    out.fillStyle='#221c35';out.fillRect(0,0,cardPreview.width,cardPreview.height);
-   out.fillStyle='#f0ddfb';out.font='28px monospace';out.fillText('Preview unavailable',45,80);
+   out.fillStyle='#f0ddfb';out.font='28px Primordial,ui-monospace,monospace';out.fillText('Preview unavailable',45,80);
   }
  });
 }
@@ -1119,8 +1121,9 @@ cardPreview.addEventListener('pointermove',e=>{
  setFieldCardPose({...cardPose,yaw:dragTurn(p.yaw,dx,p.width)});
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])cardPreview.addEventListener(event,e=>{if(cardPointer?.id===e.pointerId)cardPointer=null;});
-function saveFieldCard(){
+async function saveFieldCard(){
  try{
+  await fieldCardFont;
   makeFieldCardPreview().toBlob(blob=>{
    if(!blob){$('#creator-status').textContent='Could not make the field card.';return;}
    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='primordial-field-card.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1600);

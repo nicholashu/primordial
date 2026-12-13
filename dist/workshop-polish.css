@@ -14,16 +14,16 @@ body[data-crt=on][data-scanlines=low]:is([data-screen=play],[data-screen=trials]
  background:repeating-linear-gradient(0deg,#100f2009 0 1px,transparent 1px 6px);opacity:1;
 }
 #creator .gene-page{display:grid;gap:9px;padding:6px 1px 2px;min-width:0}
-#creator .gene-page p{margin:4px 0 0;color:#d7c9e1;font:13px/1.35 system-ui,sans-serif}
-#creator .gene-page label{display:block;margin:0 0 3px;font:600 13px/1.2 system-ui,sans-serif;color:#eddbf7}
-#creator .gene-page :is(input,select,button){min-width:0;min-height:40px;max-width:100%;font:600 13px/1.2 system-ui,sans-serif}
+#creator .gene-page p{margin:4px 0 0;color:#d7c9e1;font:13px/1.35 var(--pixel)}
+#creator .gene-page label{display:block;margin:0 0 3px;font:600 13px/1.2 var(--pixel);color:#eddbf7}
+#creator .gene-page :is(input,select,button){min-width:0;min-height:40px;max-width:100%;font:600 13px/1.2 var(--pixel)}
 #creator .gene-page input:not([hidden]),#creator .gene-page select{width:100%;box-sizing:border-box}
 #creator .gene-page>div{margin:0}
 #creator .gene-featured,#creator .gene-actions,#creator .gene-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #creator .gene-featured button:first-child{background:#ddeb99;color:#22182b;border-color:#e6f1b5}
 #creator .gene-page details{margin:0;border-color:#715d86}
 #creator .gene-section{border:1px solid #715d86;border-radius:5px;background:#211b2f}
-#creator .gene-section>summary{cursor:pointer;padding:8px 10px;font:600 14px/1.25 system-ui,sans-serif;color:#f5e1ff;min-height:21px;list-style:none}
+#creator .gene-section>summary{cursor:pointer;padding:8px 10px;font:600 14px/1.25 var(--pixel);color:#f5e1ff;min-height:21px;list-style:none}
 #creator .gene-section>summary::after{content:'+';float:right;color:#ddeb99}
 #creator .gene-section[open]>summary::after{content:'−'}
 #creator .gene-details{padding:0 8px 8px}
@@ -34,21 +34,21 @@ body[data-crt=on][data-scanlines=low]:is([data-screen=play],[data-screen=trials]
 #evolution-lab .lab-shell{padding:clamp(12px,2vw,22px)}
 #evolution-lab .lab-top{align-items:start;gap:8px}
 #evolution-lab .lab-top h2{font-size:clamp(24px,4vw,39px);line-height:1.05}
-#evolution-lab :is(.lab-top p,.lab-step p,.lab-advanced>p,.lab-journal-filter label){color:#dbcae5;font:14px/1.45 system-ui,sans-serif}
+#evolution-lab :is(.lab-top p,.lab-step p,.lab-advanced>p,.lab-journal-filter label){color:#dbcae5;font:14px/1.45 var(--pixel)}
 #evolution-lab .lab-kicker{display:none}
-#evolution-lab button{font:600 13px/1.25 system-ui,sans-serif;min-height:44px}
+#evolution-lab button{font:600 13px/1.25 var(--pixel);min-height:44px}
 #evolution-lab :is(button,summary,select,input):focus-visible,#creator .gene-page :is(button,summary,select,input):focus-visible{outline:2px solid #e6efa4;outline-offset:2px}
 #evolution-lab .lab-pages{display:flex;gap:8px;border-bottom:1px solid #715d86;margin-top:16px;padding-bottom:7px}
 #evolution-lab .lab-pages button{min-width:min(126px,45%);padding:5px 11px}
 #evolution-lab .lab-pages button[aria-pressed=true]{background:#ddeb99;border-color:#ecf0b9;color:#22182b}
-#evolution-lab .lab-status{margin:10px 0 13px;min-height:1.4em;color:#eed4f5;font:14px/1.45 system-ui,sans-serif}
+#evolution-lab .lab-status{margin:10px 0 13px;min-height:1.4em;color:#eed4f5;font:14px/1.45 var(--pixel)}
 #evolution-lab .lab-workflow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
 #evolution-lab .lab-step{display:grid;align-content:start;justify-items:start;min-width:0;gap:8px;padding:14px;border:1px solid #735f87;border-radius:7px;background:#2d213c}
-#evolution-lab .lab-step h3{margin:0;color:#fff0fa;font:700 18px/1.2 system-ui,sans-serif}
+#evolution-lab .lab-step h3{margin:0;color:#fff0fa;font:700 18px/1.2 var(--pixel)}
 #evolution-lab .lab-step p{margin:0}
 #evolution-lab .lab-fields{display:grid;width:100%;margin:0;min-width:0;grid-template-columns:minmax(0,1fr);gap:8px}
 #evolution-lab .lab-route-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
-#evolution-lab .lab-fields label,#evolution-lab .lab-locks{font:600 13px/1.3 system-ui,sans-serif;color:#f2dffb}
+#evolution-lab .lab-fields label,#evolution-lab .lab-locks{font:600 13px/1.3 var(--pixel);color:#f2dffb}
 #evolution-lab .lab-locks{margin:0;gap:4px 9px;padding:3px 0;min-width:0}
 #evolution-lab .lab-advanced{margin:13px 0}
 #evolution-lab .lab-advanced .lab-fields{max-width:330px}
@@ -71,7 +71,7 @@ body[data-crt=on]:is([data-scanlines],[data-motion]):is([data-screen=play],[data
 @media(max-width:560px){
  #evolution-lab .lab-record{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px 0;gap:6px}
  #evolution-lab .lab-record :is(.lab-record-main,output,.lab-replay-manage){grid-column:1/-1;min-width:0}
- #evolution-lab .lab-record :is(output,small){font:13px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+ #evolution-lab .lab-record :is(output,small){font:13px/1.35 var(--pixel);overflow-wrap:anywhere}
 }
 
 #creator .gene-card-studio{display:grid;gap:6px;min-width:0;border:1px solid #816c99;border-radius:6px;padding:7px;background:#20192e}

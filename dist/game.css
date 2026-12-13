@@ -1,5 +1,4 @@
-@font-face{font-family:Primordial;src:url("./primordial-pixel.woff") format("woff");font-display:swap}
-:root{--pixel:Primordial,ui-monospace,monospace;--game-gold:#ffdf76;--game-violet:#a994bd;--game-green:#e0fa76;--glass:#121023e5;--cut:polygon(9px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 12px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
+:root{--game-gold:#ffdf76;--game-violet:#a994bd;--game-green:#e0fa76;--glass:#121023e5;--cut:polygon(9px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 12px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
 body{background:#070709;overflow-x:hidden}main#console{width:100%;height:100dvh;min-height:0;max-width:none;margin:0;padding:0;border:4px solid #050508;border-radius:clamp(21px,4.5vw,76px);box-shadow:inset 0 0 25px #000;background:#06060b}
 main#console::after{border:none;z-index:19;border-radius:inherit;background:radial-gradient(ellipse at center,#0000 59%,#11072025 72%,#07060a90 89%,#020205fa 100%),repeating-linear-gradient(0deg,#03021233 0 1px,transparent 1px 4px);box-shadow:inset 0 0 11px 5px #020206ad;opacity:1}
 body[data-crt=off] main#console::after{background:none;box-shadow:none}
@@ -47,7 +46,7 @@ body[data-screen=lab] #creator{position:absolute;top:9.5%;bottom:16%;right:3.3%;
 #creator .part-options button,#creator .specimen-save button{font:clamp(8px,1.05vw,17px) var(--pixel);min-height:36px}#creator .eye-options button{min-height:clamp(50px,8dvh,90px)}
 #creator .specimen-readout{display:flex;gap:4px;align-items:center;justify-content:space-between;margin-top:auto;padding-top:4px;color:#ad9bb9;font:9px var(--pixel)}
 #creator .specimen-readout button{font:9px var(--pixel);min-height:23px;white-space:nowrap}
-.specimen-save label{display:block;margin-bottom:4px}.specimen-save>div{margin-bottom:11px}.specimen-save input,.specimen-save select{min-height:31px;font:15px ui-monospace,monospace}
+.specimen-save label{display:block;margin-bottom:4px}.specimen-save>div{margin-bottom:11px}.specimen-save input,.specimen-save select{min-height:31px;font:15px var(--pixel)}
 .game-dock{position:absolute;z-index:11;left:2.6%;right:3.6%;bottom:7.4%;display:flex;align-items:end;justify-content:space-between;gap:12px}
 .game-dock .dock-main{display:flex;gap:12px;align-items:end}
 .game-dock button{min-height:clamp(43px,7.2dvh,79px);padding:3px 19px;font:clamp(13px,2.3vw,34px) var(--pixel);border:4px solid #857399;border-radius:10px;color:#fff0da;background:linear-gradient(#463454,#241e40);text-shadow:1px 2px #36263c;box-shadow:inset 0 0 0 2px #514063,3px 4px #140f22;white-space:nowrap}
@@ -449,7 +448,7 @@ body[data-habitat=burrow] .view .view-top{display:none}
 }
 .burrow-mission small{display:block;color:#cbb8da;font:clamp(9px,.95vw,13px) var(--pixel)}
 .burrow-mission h2{margin:3px 0 6px;color:#ffe4a6;font:clamp(17px,3vw,43px)/1.08 var(--pixel);text-transform:uppercase}
-.burrow-mission span{display:block;font:600 clamp(11px,1.2vw,16px)/1.25 ui-monospace,monospace;color:#f3e7d7}
+.burrow-mission span{display:block;font:600 clamp(11px,1.2vw,16px)/1.25 var(--pixel);color:#f3e7d7}
 .burrow-route-list{position:absolute;right:clamp(12px,2.8vw,38px);top:clamp(57px,10.5vh,106px);display:grid;gap:7px;pointer-events:auto}
 .burrow-route-list button{
  display:grid;grid-template-columns:27px 1fr;column-gap:9px;align-items:center;
@@ -460,7 +459,7 @@ body[data-habitat=burrow] .view .view-top{display:none}
 .burrow-route-list button:disabled{opacity:.55;cursor:default}
 .burrow-route-list button[aria-pressed=true]{border-color:#eaed92;background:#514665;box-shadow:inset 0 -4px #332a4b}
 .burrow-route-list button span{font:clamp(12px,1.4vw,20px)/1 var(--pixel);text-transform:uppercase}
-.burrow-route-list button small{grid-column:2;color:#e5c6b9;font:600 clamp(9px,.9vw,12px)/1.2 ui-monospace,monospace}
+.burrow-route-list button small{grid-column:2;color:#e5c6b9;font:600 clamp(9px,.9vw,12px)/1.2 var(--pixel)}
 .burrow-route-list button[data-fit=true] small{color:#d6eda4}
 .burrow-route-list svg{grid-row:span 2;width:26px;fill:none;stroke:#9edbe3;stroke-width:2}
 .burrow-route-list button:last-child svg{stroke:#efcd91}
@@ -471,7 +470,7 @@ body[data-habitat=burrow] .view .view-top{display:none}
 }
 .burrow-message[data-kind=blocked]{border-color:#e5a77e}
 .burrow-message[data-kind=win],.burrow-message[data-kind=clear]{border-color:#cbe780}
-.burrow-message p{margin:0;flex:1;color:#fbecd7;font:600 clamp(11px,1.15vw,16px)/1.33 ui-monospace,monospace}
+.burrow-message p{margin:0;flex:1;color:#fbecd7;font:600 clamp(11px,1.15vw,16px)/1.33 var(--pixel)}
 .burrow-message button,#habitat-mode{
  padding:5px 9px;min-height:38px;border:2px solid #9e8bb6;border-radius:4px;color:#fff1d1;
  background:#352647;box-shadow:inset 0 -3px #20172d;font:clamp(10px,1.12vw,16px)/1.05 var(--pixel);text-transform:uppercase;

@@ -61,8 +61,8 @@ function shield(ctx,x,y,w,h,r=16){
  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.lineTo(x+w,y+r);ctx.lineTo(x+w,y+h-r);
  ctx.lineTo(x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.lineTo(x,y+h-r);ctx.lineTo(x,y+r);ctx.closePath();
 }
-function word(ctx,text,x,y,{size=24,weight=700,color=ink.light,width=Infinity}={}){
- ctx.fillStyle=color;ctx.font=weight+' '+size+'px monospace';ctx.textBaseline='alphabetic';
+function word(ctx,text,x,y,{size=24,color=ink.light,width=Infinity}={}){
+ ctx.fillStyle=color;ctx.font=size+'px Primordial,ui-monospace,monospace';ctx.textBaseline='alphabetic';
  const letters=Array.from(text),originalLength=letters.length;
  while(letters.length&&ctx.measureText(letters.join('')+(letters.length<originalLength?'…':'')).width>width)letters.pop();
  ctx.fillText(letters.join('')+(letters.length<originalLength?'…':''),x,y);
@@ -101,7 +101,7 @@ export function makeSpecimenCard({design,viewCanvas,lineage,stage}={}){
  for(let y=38;y<HEIGHT;y+=7){ctx.fillStyle='rgba(0,0,0,.09)';ctx.fillRect(38,y,WIDTH-76,1);}
  shield(ctx,22,22,1036,676,22);ctx.lineWidth=4;ctx.strokeStyle=ink.line;ctx.stroke();
  ctx.fillStyle=ink.line;ctx.fillRect(46,100,988,2);ctx.fillRect(46,634,988,2);
- word(ctx,'EXPEDITION FIELD CARD',48,77,{size:34,weight:900,color:ink.amber,width:693});
+ word(ctx,'EXPEDITION FIELD CARD',48,77,{size:34,color:ink.amber,width:693});
  shield(ctx,47,123,616,478,18);ctx.fillStyle='#100e21';ctx.fill();
  ctx.save();
  shield(ctx,52,128,606,468,14);ctx.clip();ctx.imageSmoothingEnabled=false;

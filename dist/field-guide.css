@@ -25,7 +25,7 @@
 #guide-status{margin:8px 0 5px;color:#ceb6d8;font:12px var(--pixel)}
 #guide-title{margin:0;color:#f5dcab;text-transform:uppercase;font:clamp(21px,5.6vw,36px)/1.06 var(--pixel)}
 #guide-title:focus-visible{outline:2px solid #efd392;outline-offset:4px}
-#guide-copy p{margin:12px 0;color:#f8ebd7;font:normal clamp(14px,3.4vw,17px)/1.4 system-ui,sans-serif}
+#guide-copy p{margin:12px 0;color:#f8ebd7;font:normal clamp(14px,3.4vw,17px)/1.4 var(--pixel)}
 #guide-copy strong{color:#e8f09d}
 #field-guide button{
  min-height:44px;min-width:63px;padding:3px 9px;border:2px solid #a887ba;border-radius:4px;

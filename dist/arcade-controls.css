@@ -18,7 +18,7 @@
  background:var(--cabinet-command);
  box-shadow:inset 0 0 0 1px #514063,2px 2px var(--cabinet-floor);
  text-shadow:1px 1px #221329;
- font:12px/1.12 var(--pixel),monospace;
+ font:12px/1.12 var(--pixel);
  text-transform:uppercase;
  letter-spacing:.015em;
 }
@@ -45,16 +45,16 @@
 }
 #console :is(#jump-trail,.burrow-route-list) button small,#console .game-modes-grid small{
  text-shadow:none;text-transform:none;letter-spacing:0;
- font:500 11px/1.25 system-ui,sans-serif;
+ font:500 11px/1.25 var(--pixel);
 }
-#console :is(#jump-trail strong,#terrain-range summary){font:13px/1.14 var(--pixel),monospace;text-transform:uppercase}
+#console :is(#jump-trail strong,#terrain-range summary){font:13px/1.14 var(--pixel);text-transform:uppercase}
 #console #jump-trail{background:#281c36f7;border:2px solid #a38ab3;border-radius:4px;box-shadow:inset 0 0 0 1px #493754,0 2px #181022}
 #console #terrain-range{border-top:2px solid #705a85}
 #console #jump-trail .terrain-sites button{font-size:11px;padding:3px 1px}
 #console #jump-trail .terrain-sites button[aria-pressed=true]{color:#291c2d;background:linear-gradient(#ffebae,#d5b67f);border-color:#fff1c7}
 #console .burrow-route-list button{font-size:13px;text-align:left}
 #console .burrow-route-list button small{display:block}
-#console #evolution-lab .lab-card-actions button{font-family:var(--pixel),monospace}
+#console #evolution-lab .lab-card-actions button{font-family:var(--pixel)}
 #console #creator .gene-page button{min-height:44px;overflow-wrap:normal;font-size:12px;padding-inline:5px}
 #console #creator .gene-card-controls button{font-size:11px}
 #console #habitat-camera .habitat-actions{display:flex;gap:4px;margin-inline-start:4px;align-items:stretch}
@@ -101,7 +101,7 @@ body[data-lab-replay=on] #console #habitat-camera .habitat-actions{display:none}
  background:var(--cabinet-command);
  box-shadow:inset 0 0 0 1px #514063,2px 2px var(--cabinet-floor);
  text-shadow:1px 1px #36263c;
- font:12px/1.18 var(--pixel),monospace;
+ font:12px/1.18 var(--pixel);
  text-transform:uppercase;
 }
 #console #creator :is(.part-options,.trail-pigments,.choice-rail,#rig-panel) button[aria-pressed=true]{

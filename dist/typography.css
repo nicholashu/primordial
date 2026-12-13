@@ -1,0 +1,10 @@
+@font-face{
+ font-family:Primordial;
+ src:url("./primordial-pixel.woff") format("woff");
+ font-style:normal;
+ font-weight:100 900;
+ font-display:swap;
+}
+:root{--pixel:Primordial,ui-monospace,monospace;font-family:var(--pixel);font-synthesis:none}
+body,button,input,select,textarea,option,optgroup{font-family:inherit}
+::file-selector-button{font:inherit}

@@ -78,3 +78,15 @@ test('card omits trophy for other saved designs and displays fallback without a 
  assert(words.includes('NO VERIFIED CLEAR ON THIS CARD'));
  assert(!calls.some(e=>e[0]==='image'));
 });
+
+test('the game shares its pixel font across the workshop, journals, course builder and PNG canvas',async()=>{
+ const {readFileSync,readdirSync}=await import('node:fs');
+ const dist=new URL('../dist/',import.meta.url),read=file=>readFileSync(new URL(file,dist),'utf8');
+ for(const page of ['index.html','course-builder.html'])assert.match(read(page),/href="\.\/typography\.css"/);
+ assert.match(read('typography.css'),/--pixel:Primordial,ui-monospace,monospace/);
+ for(const file of readdirSync(dist).filter(f=>f.endsWith('.css')&&f!=='typography.css')){
+  assert.doesNotMatch(read(file),/\bfont(?:-family)?\s*:[^;}]*\b(?:system-ui|Georgia|ui-monospace|monospace|sans-serif)\b/i,file);
+ }
+ assert.match(read('field-cards.mjs'),/ctx\.font=size\+'px Primordial,/);
+ assert.match(read('engine.mjs'),/await fieldCardFont/);
+});
