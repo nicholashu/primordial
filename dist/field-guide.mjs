@@ -5,7 +5,7 @@ export const GUIDE_ENTRIES=Object.freeze([
   copy:[
    'Choose a torso, head, and legs in Body. Try a different tail or back in Details. Drag the creature to see it from another angle.',
    'The Anatomy tab lets you bend the spine and place legs. None of this needs to be perfect before your first outing.',
-   'Give it a name in Gene and choose Save to keep this design in your local collection.',
+   'Give it a name in Field Kit and choose Save to keep this design in your local collection.',
   ],
  }),
  Object.freeze({
@@ -28,7 +28,7 @@ export const GUIDE_ENTRIES=Object.freeze([
  }),
  Object.freeze({
   title:'Compare in Evolution Lab',
-  action:'Open Evolution Lab from the Workshop or Gene.',
+  action:'Open Evolution Lab from the Workshop or Field Kit.',
   copy:[
    'Select a habitat and route, then breed variants or run a comparison. The same local simulation tests each creature, and you can replay the result.',
    'The expedition saves unlocks, route clears, and the current creature in this browser, not your exact position. Named creatures and saved Lab lineage and trials are separate browser-local collections.',

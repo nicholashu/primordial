@@ -17,5 +17,5 @@ test('Playground lives beside Journal, not in the specimen readout',()=>{
  const h=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
  assert.match(h,/<div class="dock-main"><button id="wander"[^>]*>Playground<\/button><button id="hatch"/);
  assert.doesNotMatch(h,/Auto-walk|game-control-legend/);
- assert.match(h,/<header class="console-head"><button id="save-specimen"/);
+ assert.match(h,/<div class="console-tools">[^\n]*id="fullscreen"[^\n]*id="save-specimen"[^\n]*<\/div><\/header>/);
 });

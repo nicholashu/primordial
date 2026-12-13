@@ -42,10 +42,10 @@ test('opens from workshop, moves chapters, and restores focus on completion and 
  ids['guide-close'].emit('click');assert(revisit.didFocus);
  assert.equal(attachGuide({getElementById:()=>null}),null);
 });
-test('guide markup is labeled, separately loaded, and has two reachable entry points',()=>{
+test('guide markup is labeled, separately loaded, and has one clear Field Kit entry point',()=>{
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
  assert.match(html,/<dialog id="field-guide" aria-labelledby="guide-title" aria-describedby="guide-status">/);
  assert.match(html,/<link rel="stylesheet" href="\.\/field-guide\.css">/);
  assert.match(html,/<script type="module" src="\.\/field-guide\.mjs"><\/script>/);
- assert.equal([...html.matchAll(/data-field-guide-open="[03]"/g)].length,2);
+ assert.equal([...html.matchAll(/data-field-guide-open="[03]"/g)].length,1);
 });
