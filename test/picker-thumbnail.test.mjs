@@ -35,3 +35,14 @@ test('eye picker uses the creature meshes, displays a single eye for Cyclops, an
  assert.doesNotMatch(body,/colours|eye-options/);
  assert.equal((html.match(/id="full-colours"/g)??[]).length,1);
 });
+
+test('Antennae use a visual part rail with every authored crest available',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {PARTS}=await import('../dist/creator.mjs');
+ const read=f=>readFileSync(new URL('../dist/'+f,import.meta.url),'utf8');
+ const parts=JSON.parse(read('parts-appendages.json'));
+ assert(PARTS.crest.every(label=>parts.some(part=>part.id==='crest-'+label.toLowerCase())));
+ assert.match(read('index.html'),/id="crest-piece-options" role="group" aria-label="Antenna choices"/);
+ assert.doesNotMatch(read('index.html'),/data-part="crest"/);
+ assert.match(read('engine.mjs'),/'crest-piece':'crest'/);
+});

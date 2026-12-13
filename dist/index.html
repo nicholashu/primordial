@@ -85,7 +85,11 @@
 <button type="button" class="body-page" aria-label="Next eyes" aria-controls="eye-piece-options" disabled><span aria-hidden="true"></span></button></div>
 </fieldset>
 </div><div data-maker-panel="details" hidden>
-<fieldset><legend>ANTENNAE</legend><div class="part-options"><button data-part="crest" data-value="Lanterns" aria-pressed="true">Lanterns</button><button data-part="crest" data-value="Sprouts" aria-pressed="false">Sprouts</button><button data-part="crest" data-value="Fins" aria-pressed="false">Fins</button><button data-part="crest" data-value="Antlers" aria-pressed="false">Antlers</button><button data-part="crest" data-value="Leaves" aria-pressed="false">Leaves</button><button data-part="crest" data-value="None" aria-pressed="false">None</button></div></fieldset>
+<fieldset class="piece-choice" id="crest-piece"><legend class="body-caption">Antennae <span class="choice-label"></span></legend>
+<div class="body-chooser"><button type="button" class="body-page" aria-label="Previous antennae" aria-controls="crest-piece-options" disabled><span aria-hidden="true"></span></button>
+<div class="forms choice-rail" id="crest-piece-options" role="group" aria-label="Antenna choices"></div>
+<button type="button" class="body-page" aria-label="Next antennae" aria-controls="crest-piece-options" disabled><span aria-hidden="true"></span></button></div>
+</fieldset>
 <div class="piece-choices">
 <fieldset class="piece-choice" id="tail-piece"><legend class="body-caption">Tail <span class="choice-label"></span></legend>
 <div class="body-chooser"><button type="button" class="body-page" aria-label="Previous tails" aria-controls="tail-piece-options" disabled><span aria-hidden="true"></span></button>
@@ -153,11 +157,12 @@
 <label class="range" for="rig-length">Size</label><input id="rig-length" type="range" min=".65" max="1.45" step=".01" value="1">
 <div id="rig-leg-angle"><label class="range" for="rig-angle">Leg angle <span id="rig-angle-value" aria-hidden="true">0°</span></label><input id="rig-angle" type="range" min="-.8" max=".8" step=".02" value="0"></div>
 </div>
-<p id="rig-status" role="status" hidden></p>
-<div class="rig-footer"><details id="rig-more"><summary>More edits</summary><div class="rig-more-actions">
- <button id="rig-duplicate" type="button">Duplicate</button><button id="rig-delete" type="button">Delete</button>
- <button id="rig-reset-one" type="button">Reset selected</button><button id="rig-reset" type="button">Reset anatomy</button>
-</div></details><button id="rig-walk" type="button">Walk test</button></div>
+<div class="rig-footer"><div class="rig-icon-row" role="group" aria-label="Anatomy edit actions">
+ <button id="rig-duplicate" type="button" aria-label="Duplicate selected" title="Duplicate selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12H2V2h10v3M6 6h12v12H6zM9 12h6m-3-3v6"/></svg></button>
+ <button id="rig-delete" type="button" aria-label="Delete selected" title="Delete selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M7 5V2h6v3M5 5l1 13h8l1-13M8 8v7m4-7v7"/></svg></button>
+ <button id="rig-reset-one" type="button" aria-label="Reset selected" title="Reset selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9V3m0 6h6M3 9a7 7 0 1 1 2 7"/><rect x="9" y="8" width="4" height="4"/></svg></button>
+ <button id="rig-reset" type="button" aria-label="Reset anatomy" title="Reset anatomy"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9V3m0 6h6M3 9a7 7 0 1 1 2 7M8 13l3-6 3 3"/></svg></button>
+</div><button id="rig-walk" type="button">Walk test</button></div>
 </section>
 </aside></div>
 <div class="game-dock"><button id="shuffle-specimen" type="button">⚄ RANDOM</button><div class="dock-main"><button id="wander" type="button" aria-pressed="false" title="Take this creature to the playground">Playground</button><button id="hatch" type="button" class="primary" disabled>▶ HATCH</button></div></div>

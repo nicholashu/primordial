@@ -919,7 +919,6 @@ screenCanvas.addEventListener('pointerdown',e=>{
   screenCanvas.setPointerCapture(e.pointerId);return;
  }
  if(screen!=='lab'||spinPointer)return;
- if(anatomy.stagePointer(e)){e.preventDefault();return;}
  const bounds=screenCanvas.getBoundingClientRect();
  spinPointer={id:e.pointerId,x:e.clientX,angle:labHeading,width:bounds.width};
  screenCanvas.setPointerCapture(e.pointerId);
@@ -1218,9 +1217,9 @@ $('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.
 const torsoRoot=$('#body-options').parentElement;
 const torsoButtons=[...torsoRoot.querySelectorAll('[data-form]')];
 const torsoPicker=bindRail(torsoRoot,{items:torsoButtons.map(b=>({id:Number(b.dataset.form),label:b.title})),pick:form=>updateDesign({form})});
-const partFields={'head-piece':'headPiece','leg-piece':'legPiece','tail-piece':'tailPiece','back-piece':'backPiece','eye-piece':'eyes'};
+const partFields={'head-piece':'headPiece','leg-piece':'legPiece','tail-piece':'tailPiece','back-piece':'backPiece','eye-piece':'eyes','crest-piece':'crest'};
 const partPickers=Object.fromEntries(Object.entries(partFields).map(([id,key])=>[key,partPicker($('#'+id),{
- items:partsLibrary?(key==='eyes'?eyeRailItems(partsLibrary,PARTS.eyes):PART_IDS[key].map(id=>partsLibrary.get(id))):[],pick:id=>updateDesign({[key]:id}),
+ items:partsLibrary?(key==='eyes'?eyeRailItems(partsLibrary,PARTS.eyes):key==='crest'?PARTS.crest.map(label=>({...partsLibrary.get('crest-'+label.toLowerCase()),id:label,label})):PART_IDS[key].map(id=>partsLibrary.get(id))):[],pick:id=>updateDesign({[key]:id}),
 })]));
 function drawBodyThumb(node,index,recipe=null){
  const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;canvas.setAttribute('aria-hidden','true');
@@ -1269,7 +1268,7 @@ function storeCurrent(asNew){
  const id=(!asNew&&editingId)||(crypto.randomUUID?.()||Date.now().toString(36));
  try{
   collection=saveSpecimen(db,collection,{...design,name:$('#specimen-name').value},id);
-  editingId=id;showDesign(collection[0].design,false);updateCollection();$('#creator-status').textContent='Saved '+collection[0].design.name+' on this browser.';if(anatomy.active())$('#rig-status').textContent=$('#creator-status').textContent;
+  editingId=id;showDesign(collection[0].design,false);updateCollection();$('#creator-status').textContent='Saved '+collection[0].design.name+' on this browser.';
  }catch{$('#creator-status').textContent='This browser blocked local saving.';}
 }
 $('#save-specimen').addEventListener('click',()=>storeCurrent(false));

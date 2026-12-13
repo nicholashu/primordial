@@ -88,9 +88,30 @@ test('leg angle changes mirrored foot direction and actual rendered geometry',as
  assert.notDeepEqual(emit(a),emit(b));
 });
 
-test('Anatomy uses tabs to exit and only shows a prompt during leg placement',()=>{
+test('Anatomy uses tabs to exit and adds legs immediately',()=>{
  const read=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
  assert.doesNotMatch(read('index.html'),/id="rig-close"/);
- assert.match(read('index.html'),/id="rig-status" role="status" hidden/);
- assert.match(read('rig-ui.mjs'),/status.hidden=!placement/);
+ assert.doesNotMatch(read('rig-ui.mjs'),/Tap torso|stagePointer|placement=/);
+ assert.match(read('rig-ui.mjs'),/append\(nextLegMount/);
+});
+
+test('Anatomy edit actions are visible labelled icon buttons with pixel joint numbers',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const read=p=>readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
+ const panel=read('index.html').split('id="rig-panel"')[1].split('</section>')[0];
+ assert.doesNotMatch(panel,/<details|More edits/);
+ for(const id of ['rig-duplicate','rig-delete','rig-reset-one','rig-reset']){
+  assert.match(panel,new RegExp('id="'+id+'" type="button" aria-label="[^"]+" title="[^"]+"><svg'));
+ }
+ assert.match(read('arcade-controls.css'),/\.rig-handle,#console #rig-angle-value\{font:normal 16px\/1 var\(--pixel\)/);
+});
+
+test('instant leg placement avoids existing attachments and respects the chosen mirroring',async()=>{
+ const {nextLegMount}=await import('../dist/rig-ui.mjs');
+ assert.equal(nextLegMount([]),.5);
+ const legs=[{u:.25,side:-1,mirror:true},{u:.75,side:-1,mirror:true}];
+ assert.equal(nextLegMount(legs),.5);
+ legs.push({u:.5,side:1,mirror:false});
+ assert.equal(nextLegMount(legs,{mirror:false}),.5);
+ assert.notEqual(nextLegMount(legs,{mirror:true}),.5);
 });

@@ -10,15 +10,26 @@ export function applyRigLegPart(design,part){
 export function resetAnatomyItemPatch(tool,defaultPart){
  return tool==='legs'?{length:1,angle:0,part:defaultPart}:{dy:0,radius:1};
 }
+// Add between existing attachments, favoring the body interior over either end.
+export function nextLegMount(rows,{side=-1,mirror=true}={}){
+ const lo=.12,hi=.88;
+ const points=[lo,...rows.filter(l=>mirror||l.mirror||l.side===side).map(l=>clamp(l.u,lo,hi)),hi].sort((a,b)=>a-b);
+ let best=.5,gap=-1;
+ for(let i=1;i<points.length;i++){
+  const span=points[i]-points[i-1],u=(points[i]+points[i-1])*.5;
+  if(span>gap+1e-6||Math.abs(span-gap)<=1e-6&&Math.abs(u-.5)<Math.abs(best-.5)){gap=span;best=u;}
+ }
+ return best;
+}
 export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk,onExit,legOptions=[]}){
- const panel=sel('rig-panel'),overlay=sel('rig-overlay'),stage=sel('scene'),lines=sel('rig-lines');
+ const panel=sel('rig-panel'),overlay=sel('rig-overlay'),lines=sel('rig-lines');
  const openButton=sel('rig-toggle'), spine=sel('rig-spine'),legs=sel('rig-leg'), add=sel('rig-add'),remove=sel('rig-delete'),duplicate=sel('rig-duplicate');
- const more=sel('rig-more'),modelField=sel('rig-leg-model'),applyAll=sel('rig-apply-all'),resetOne=sel('rig-reset-one');
- const model=partPicker(modelField,{items:legOptions,pick:id=>{newPart=id;if(!placement&&current)alter({part:id});else model.select(id);}});
- const mirror=sel('rig-mirror'),size=sel('rig-length'),angle=sel('rig-angle'),angleValue=sel('rig-angle-value'),status=sel('rig-status');
+ const modelField=sel('rig-leg-model'),applyAll=sel('rig-apply-all'),resetOne=sel('rig-reset-one');
+ const model=partPicker(modelField,{items:legOptions,pick:id=>{newPart=id;if(current)alter({part:id});else model.select(id);}});
+ const mirror=sel('rig-mirror'),size=sel('rig-length'),angle=sel('rig-angle'),angleValue=sel('rig-angle-value');
  const graphic=document.createElementNS(ns,'path');graphic.setAttribute('fill','none');graphic.setAttribute('stroke','#caff88');graphic.setAttribute('stroke-width','2');graphic.setAttribute('stroke-dasharray','4 4');lines.append(graphic);
  const handles=new Map();
- let active=false,tool='spine',current=null,placement=false,drag=null,origin=null,didDrop=false,newPart=null;
+ let active=false,tool='spine',current=null,drag=null,newPart=null;
  openButton.disabled=!enabled;
  const exactLegs=(d,c)=>{
   if(d.rig.legs!==null)return d.rig.legs;
@@ -38,9 +49,9 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   const c=getContext();if(!active||!c)return;
   const d=getDesign(),items=rows(d,c),item=items.find(r=>r.id===current);
   spine.setAttribute('aria-pressed',String(tool==='spine'));legs.setAttribute('aria-pressed',String(tool==='legs'));
-  add.textContent=placement?'Tap torso':tool==='legs'?'Add legs':'Add joint';
-  add.disabled=items.length>=8&&!placement;remove.disabled=!item||(tool==='spine'&&items.length<=3);
-  resetOne.disabled=!item;applyAll.disabled=placement||!items.length;
+  add.textContent=tool==='legs'?'Add legs':'Add joint';
+  add.disabled=items.length>=8;remove.disabled=!item||(tool==='spine'&&items.length<=3);
+  resetOne.disabled=!item;applyAll.disabled=!items.length;
  duplicate.disabled=!item||items.length>=8;angle.disabled=!item||tool==='spine';
   size.disabled=!item;mirror.disabled=tool==='spine';
   mirror.closest('label').hidden=tool==='spine';sel('rig-leg-angle').hidden=tool==='spine';
@@ -53,22 +64,20 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   angle.setAttribute('aria-valuetext',angle.disabled?'Select a leg':degrees+' degrees');
   const revealing=modelField.hidden&&tool==='legs';
   modelField.hidden=tool!=='legs';
-  model.select((!placement&&item?.part)||newPart||d.legPiece);
+  model.select(item?.part||newPart||d.legPiece);
   if(revealing)model.reveal();
   if(item&&tool==='legs')mirror.checked=item.mirror;
   const label=panel.querySelector('label[for="rig-length"]');
   label.textContent=tool==='spine'?'Joint width':'Leg size';
-  status.hidden=!placement;
-  status.textContent=placement?'Tap the torso to place the new legs.':'';
  }
  function switchTool(next){
-  tool=next;more.open=false;
+  tool=next;
   const c=getContext();current=c?rows(getDesign(),c)[0]?.id??null:null;
-  placement=false;drag=null;updateControl();
+  drag=null;updateControl();
  }
  function setOpen(on){
-  active=!!on&&enabled;more.open=false;document.body.dataset.rigEdit=active?'on':'off';
-  openButton.setAttribute('aria-pressed',String(active));placement=false;drag=null;
+  active=!!on&&enabled;document.body.dataset.rigEdit=active?'on':'off';
+  openButton.setAttribute('aria-pressed',String(active));drag=null;
   if(active){preview();current=getDesign().rig.spine[Math.floor(getDesign().rig.spine.length/2)]?.id;tool='spine';updateControl();}
  }
  function save(list,id=current){
@@ -85,39 +94,21 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   const a=rows(d,c);if(a.length>=8)return;
   const id=createId(tool);
   const n=tool==='spine'?{id,u,dy:0,radius:1}:{id,u,mirror:mirror.checked,side:-1,part:newPart||d.legPiece,length:1,angle:0};
-  placement=false;save([...a,n],id);
- }
- function addAtScreen(x,y){
-  const c=getContext();if(!c)return;
-  let best=0,dist=Infinity;
-  for(let i=0;i<=50;i++){
-   const u=i/50,p=c.project(c.rig.move(c.rig.env.center(u)));
-   if(!p)continue;
-   const d=(p[0]-x)**2+(p[1]-y)**2;if(d<dist){best=u;dist=d;}
-  }
-  append(clamp(best,.06,.94));
+  save([...a,n],id);
  }
  function onAdd(){
-  if(didDrop){didDrop=false;return;}
-  if(tool==='legs'){newPart=model.value||getDesign().legPiece;placement=!placement;updateControl();return;}
-  const c=getContext(),a=rows(getDesign(),c);
+  const c=getContext(),d=getDesign();if(!active||!c)return;
+  const a=rows(d,c);
+  if(tool==='legs'){
+   newPart=model.value||d.legPiece;
+   append(nextLegMount(a,{mirror:mirror.checked}));return;
+  }
   let best=0,start=.2;
   for(let i=1;i<a.length;i++){const gap=a[i].u-a[i-1].u;if(gap>best){best=gap;start=(a[i].u+a[i-1].u)/2;}}
   append(start);
  }
  spine.addEventListener('click',()=>switchTool('spine'));legs.addEventListener('click',()=>switchTool('legs'));
  add.addEventListener('click',onAdd);
- add.addEventListener('pointerdown',e=>{if(tool==='legs')origin={x:e.clientX,y:e.clientY,id:e.pointerId};});
- window.addEventListener('pointerup',e=>{
-  if(origin?.id!==e.pointerId)return;
-  const o=origin;origin=null;
-  if(!active||tool!=='legs'||Math.hypot(e.clientX-o.x,e.clientY-o.y)<18)return;
-  newPart=model.value||getDesign().legPiece;
-  const r=stage.getBoundingClientRect();
-  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
-  didDrop=e.target===add;addAtScreen(e.clientX-r.left,e.clientY-r.top);
- });
- window.addEventListener('pointercancel',()=>{origin=null;});
  remove.addEventListener('click',()=>{
   const c=getContext();if(!c)return;const a=rows(getDesign(),c);
   if(tool==='spine'&&a.length<=3)return;save(a.filter(r=>r.id!==current),null);
@@ -129,9 +120,9 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
  });
  size.addEventListener('input',()=>alter(tool==='spine'?{radius:Number(size.value)}:{length:Number(size.value)}));
  angle.addEventListener('input',()=>alter({angle:Number(angle.value)}));
- mirror.addEventListener('change',()=>{if(tool==='legs'&&!placement&&current)alter({mirror:mirror.checked});});
+ mirror.addEventListener('change',()=>{if(tool==='legs'&&current)alter({mirror:mirror.checked});});
  applyAll.addEventListener('click',()=>{
-  if(!active||tool!=='legs'||placement)return;
+  if(!active||tool!=='legs')return;
   const p=model.value||getDesign().legPiece;newPart=p;
   apply(applyRigLegPart(getDesign(),p));updateControl();
  });
@@ -139,14 +130,14 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   if(!active||!current)return;
   alter(resetAnatomyItemPatch(tool,getDesign().legPiece));
  });
- sel('rig-reset').addEventListener('click',()=>{apply({rig:normalizeRig()});current=null;placement=false;updateControl();});
+ sel('rig-reset').addEventListener('click',()=>{apply({rig:normalizeRig()});current=null;updateControl();});
  sel('rig-walk').addEventListener('click',()=>{onExit();walk();});
  const make=(item)=>{
   const b=document.createElement('button');b.type='button';b.className='rig-handle';b.dataset.handleId=item.id;
   b.addEventListener('pointerdown',e=>{
    if(e.button!==0)return;
    const ctx=getContext(),it=rows(getDesign(),ctx).find(x=>x.id===b.dataset.handleId);if(!it)return;
-   current=it.id;placement=false;updateControl();
+   current=it.id;updateControl();
    const p=ctx.rig.env.center(it.u),a=ctx.project(p),q=ctx.project([p[0],p[1]+.1,p[2]]),u=ctx.project([p[0],p[1],p[2]+.10]);
    if(!a||!q||!u)return;
    drag={id:e.pointerId,it,x:e.clientX,y:e.clientY,U:[(u[0]-a[0])*10*(ctx.rig.env.maxZ-ctx.rig.env.minZ),(u[1]-a[1])*10*(ctx.rig.env.maxZ-ctx.rig.env.minZ)],V:[(q[0]-a[0])*10,(q[1]-a[1])*10]};
@@ -167,7 +158,7 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
    }
   });
   for(const e of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(e,e=>{if(drag?.id===e.pointerId)drag=null;});
-  b.addEventListener('click',()=>{current=b.dataset.handleId;placement=false;updateControl();});
+  b.addEventListener('click',()=>{current=b.dataset.handleId;updateControl();});
   b.addEventListener('keydown',e=>{
    const c=getContext(),item=rows(getDesign(),c).find(x=>x.id===b.dataset.handleId);
    if(!item||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
@@ -216,8 +207,5 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   }
   graphic.setAttribute('d',path);
  }
- return {setOpen,redraw,active:()=>active,stagePointer(e){
-  if(!active||!placement||tool!=='legs')return false;
-  const r=stage.getBoundingClientRect();addAtScreen(e.clientX-r.left,e.clientY-r.top);return true;
- }};
+ return {setOpen,redraw,active:()=>active};
 }
