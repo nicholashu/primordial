@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {COURSE,newBurrow,burrowTraits,advanceBurrow,routePoints,crossingSurface} from '../dist/burrow.mjs';
+import {COURSE,newBurrow,burrowTraits,advanceBurrow,routePoints,crossingSurface,FOOTHOLDS} from '../dist/burrow.mjs';
 import {specimen,DEFAULT} from '../dist/creator.mjs';
 import {indexPieces} from '../dist/assembly.mjs';
 const read=x=>JSON.parse(readFileSync(new URL('../dist/parts-'+x+'.json',import.meta.url)));
@@ -76,7 +76,12 @@ test('crouch reduces clearance, remains lowered under a roof, and does not impro
  assert.equal(upright.feedback,'high');
  assert.ok(lowered.crouched&&lowered.z<COURSE.near-.4);
  let under=step(lowered,0);assert.equal(under.crouched,true);
- for(let i=0;i<165;i++)under=step(under,0);
+ const points=routePoints(under,'tunnel');
+ for(let i=0;i<360&&points.length;i++){
+  const [x,z]=points[0],dx=x-under.x,dz=z-under.z;
+  if(Math.hypot(dx,dz)<.05){points.shift();continue;}
+  under=advanceBurrow(under,dx,dz,1/60,2.31,normal,0,undefined,{crouch:false});
+ }
  assert.equal(under.crouched,undefined);assert.ok(under.z<COURSE.far);
  let lowRoof=bank;for(let i=0;i<30;i++)lowRoof=step(lowRoof,2,normal,true);
  assert.equal(lowRoof.feedback,'high');
@@ -91,4 +96,28 @@ test('contact material uses the actual terrain rather than the side or visual th
  assert.equal(crossingSurface(COURSE.tunnelX,COURSE.near+.1,0,layout),null);
  assert.equal(crossingSurface(0,0,0,layout),null);
  assert.equal(crossingSurface(COURSE.mudX,0,2),'scree');
+});
+
+
+test('straight travel hits both stock bends; room opens when the creature follows the visible path',()=>{
+ for(const [stage,route,traits] of [[0,'tunnel',low],[1,'ridge',burrowTraits(catalog,specimen({...DEFAULT,size:.75}))]]){
+  const bank={...newBurrow(),x:COURSE.tunnelX,z:COURSE.near+.15,face:Math.PI};
+  let blocked=bank;
+  for(let i=0;i<240&&!['bend','wide'].includes(blocked.feedback);i++)blocked=advanceBurrow(blocked,0,-1,1/60,2.31,traits,stage);
+  assert.ok(['bend','wide'].includes(blocked.feedback),stage);
+  assert.ok(blocked.z>COURSE.far&&blocked.z<COURSE.near,stage);
+  assert.equal(walk(bank,route,traits,stage).p.found,true,stage);
+ }
+});
+test('a real foothold allows rescue there and can be left to retreat to shore',()=>{
+ const [x,z]=FOOTHOLDS[0], dry={...newBurrow(),x:COURSE.mudX+x,z,face:Math.PI,sink:.04};
+ let p=advanceBurrow(dry,0,0,1/60,2.31,normal);
+ assert.equal(p.restStone,0);
+ const marked=p;
+ for(let i=0;i<180&&p.feedback!=='stone-reset';i++)p=advanceBurrow(p,.6,0,1/60,2.31,normal);
+ assert.equal(p.feedback,'stone-reset');
+ assert.equal(p.x,dry.x);assert.equal(p.z,dry.z);assert.equal(p.sink,0);assert.equal(p.found,false);
+ p=marked;
+ for(let i=0;i<160&&p.z<COURSE.near+.18;i++)p=advanceBurrow(p,0,.6,1/60,2.31,normal);
+ assert.ok(p.z>=COURSE.near);assert.equal(p.restStone,undefined);assert.equal(p.found,false);
 });

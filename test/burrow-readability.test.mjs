@@ -28,3 +28,10 @@ test('only wet routes draw the intended three dry footholds at the same position
  assert.deepEqual(unique(find(1,{left:'reeds',right:'scree'},COURSE.tunnelX)),points(COURSE.tunnelX));
  assert.equal(find(1,{left:'reeds',right:'scree'},COURSE.mudX).length,0);
 });
+test('winding root and stone routes have visible landmarks at their gameplay centre',()=>{
+ const [root,ridge]=[backdrop(0),backdrop(1)];
+ const markers=root.quad.flat().filter(([,y,z])=>y>.9&&y<1.5&&Math.abs(z-.34)<.001);
+ assert.ok(markers.some(([x])=>Math.abs(x-(COURSE.tunnelX+.48))<.001));
+ const stone=ridge.tri.flat().filter(([,y,z])=>y===.032&&z<-.46&&z>-.95);
+ assert.ok(stone.some(([x])=>x>COURSE.tunnelX+.30));
+});

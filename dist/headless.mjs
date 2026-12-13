@@ -1,4 +1,4 @@
-import {HABITATS,normalizeBurrowLayout,newBurrow,advanceBurrow,burrowTraits,routePoints} from './burrow.mjs';
+import {HABITATS,HABITAT_PROFILE,normalizeBurrowLayout,newBurrow,advanceBurrow,burrowTraits,routePoints} from './burrow.mjs';
 import {specimen} from './creator.mjs';
 import {movementSpeedMultiplier,movementWaypoints,normalizeMovementPolicy} from './movement-policy.mjs';
 
@@ -6,12 +6,13 @@ import {movementSpeedMultiplier,movementWaypoints,normalizeMovementPolicy} from 
 // exactly, without depending on device refresh or browser throttling.
 export const HEADLESS_DT=1/60;
 const SAMPLE_EVERY=3;
-const STOP=new Set(['high','wide','mud','balance','grip','bank','align']);
+const STOP=new Set(['high','wide','mud','balance','grip','bank','align','bend','stone-reset']);
 const NOTE={
  high:'The creature was too tall for this route.',wide:'The creature was too wide for this route.',
  mud:'The creature sank and was returned to dry ground.',balance:'The ridge needs feet on both sides.',
  grip:'The creature could not grip the loose stones.',bank:'The central bank blocked the route.',
- align:'The creature did not line up with the entrance.',
+ align:'The creature did not line up with the entrance.',bend:'The creature drifted outside the bend.',
+ 'stone-reset':'The creature sank and returned to its last foothold.',
 };
 const sample=(at,{x,z,face,sink,crouched})=>({at,x,z,face,sink,...(crouched?{crouched:true}:{})});
 
@@ -33,6 +34,7 @@ export function runHeadlessTrial(pieces,design,options={}){
  const frames=[sample(0,p)],events=[];
  const emit=(type,code)=>events.push({at:steps*HEADLESS_DT,type,code,x:p.x,z:p.z});
  const result=(passed=false)=>({stage:habitat?stage:null,route,seed,passed,reason,steps,time:steps*HEADLESS_DT,distance,maxSink,events,frames,
+  ...(!layout&&habitat&&stage<2?{courseProfile:HABITAT_PROFILE}:{}),
   ...(opt.movementPolicy!==undefined&&policy?{movementPolicy:policy}:{})});
  if(!level||(opt.layout!==undefined&&!layout)||!(route===level.left||route===level.right)||(lane&&route!==level[lane])){
   reason='Choose a valid route for this habitat.';emit('rejected','route');return result();
@@ -61,7 +63,7 @@ export function runHeadlessTrial(pieces,design,options={}){
   p=advanceBurrow(previous,pace===0?0:dx,pace===0?0:dz,HEADLESS_DT,speed*pace,traits,stage,layout,controls);
   steps++;
   // Report traversed movement, not the automatic teleport back to shore.
-  if(p.feedback!=='mud')distance+=Math.hypot(p.x-previous.x,p.z-previous.z);
+  if(p.feedback!=='mud'&&p.feedback!=='stone-reset')distance+=Math.hypot(p.x-previous.x,p.z-previous.z);
   maxSink=Math.max(maxSink,p.sink);
   if(steps%SAMPLE_EVERY===0)frames.push(sample(steps*HEADLESS_DT,p));
   if(p.feedback==='sinking'&&!seenSinking){seenSinking=true;emit('warning','sinking');}

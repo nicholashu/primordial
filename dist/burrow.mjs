@@ -86,6 +86,25 @@ const tunnelRoute=route=>route==='tunnel'||route==='ridge'||route==='crosswind';
 export const CROUCH_SCALE=.83;
 const CENTER=Object.freeze({tunnel:COURSE.tunnelX,mud:COURSE.mudX});
 export const FOOTHOLDS=Object.freeze([[.38,.75],[-.38,0],[.38,-.75]].map(Object.freeze));
+// Stock profiles are shared by rendered scenery, physics and guided trials.
+export const HABITAT_PROFILE='winding-lanes-v1';
+export const STOCK_LEFT_LINES=Object.freeze([
+ [[0,1.52],[0,.87],[.48,.34],[.48,-.29],[-.11,-1.05],[0,-1.66]],
+ [[0,1.52],[0,1.30],[-.34,.83],[-.34,.25],[.39,-.44],[.39,-1.05],[0,-1.66]],
+ null,
+].map(path=>path&&Object.freeze(path.map(Object.freeze))));
+export function stockLeftCenter(stage,z){
+ const path=STOCK_LEFT_LINES[stage];
+ if(!path)return COURSE.tunnelX;
+ for(let i=1;i<path.length;i++){
+  const [a,za]=path[i-1],[b,zb]=path[i];
+  if(z>=zb)return COURSE.tunnelX+a+(b-a)*clamp((za-z)/(za-zb),0,1);
+ }
+ return COURSE.tunnelX;
+}
+export function stockTurnRoom(stage,z){
+ return (stage===1?.18:.23)*smoothstep(.0,.62,Math.min(z-COURSE.far,COURSE.near-z));
+}
 export function softGroundFirmness(x,z){
  const lane=laneAt(x);if(!lane||!onCrossing(z))return 1;
  const edge=smoothstep(1.04,1.63,Math.abs(z))*.74;
@@ -137,14 +156,18 @@ export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout,controls
    if(!route)return 'bank';
    if(tunnelRoute(route)){
     const ceiling=route==='crosswind'?1.01:c.height;
-    const span=projectedWidth(traits,face);
-    const fits=route==='ridge'?traits.balanced&&span<=.99:height<=ceiling&&span<=(route==='crosswind'?1.48:c.width);
+    const shaped=!layout&&lane==='tunnel'&&!!STOCK_LEFT_LINES[stage];
+    const yaw=shaped?Math.atan2(stockLeftCenter(stage,z-.46)-stockLeftCenter(stage,z+.46),.92):0;
+    const extra=shaped?stockTurnRoom(stage,z):0;
+    const span=projectedWidth(traits,face+yaw);
+    const fits=route==='ridge'?traits.balanced&&span<=.99+extra:height<=ceiling&&span<=(route==='crosswind'?1.48:c.width+extra);
     if(!fits){
      if(route==='ridge')return traits.balanced?'wide':'balance';
      return height>ceiling?'high':'wide';
     }
-    const room=route==='ridge'?Math.max(.13,.61-span*.42):Math.max(.11,c.tunnelGap-span/2);
-    if(Math.abs(x-(lane==='tunnel'?c.tunnelX:c.mudX))>room)return 'align';
+    const room=route==='ridge'?Math.max(.13,.61+(extra*.5)-span*.42):Math.max(.11,c.tunnelGap+(extra*.5)-span/2);
+    const center=shaped?stockLeftCenter(stage,z):CENTER[lane];
+    if(Math.abs(x-center)>room)return shaped&&z<c.near-.34?'bend':'align';
    }else if(route==='scree'&&!traits.scree)return 'grip';
    return null;
   };
@@ -161,9 +184,19 @@ export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout,controls
  const sinkRate=softRate*(1-firmHere)-2.2*firmHere;
  b.sink=zone?clamp(p.sink+dt*sinkRate,0,.82):Math.max(0,p.sink-dt*2.7);
  if(zone&&supportHere>=1)b.sink=Math.min(.14,b.sink);
+ // Reset to a firm foothold only if the player actually reached it.
+ if(!layout&&stage===0&&exitRoute==='mud'&&zone){
+  const stone=FOOTHOLDS.findIndex(([offset,z])=>Math.hypot(b.x-c.mudX-offset,b.z-z)<.16);
+  if(stone>=0&&b.sink<.075)b.restStone=stone;
+ }else delete b.restStone;
  if(zone&&supportHere<1&&sinkRate>.12&&b.sink>.08){
   b.feedback='sinking';
-  if(b.sink>=.77){const near=p.z>0;b.x=CENTER[laneAt(b.x)];b.z=near?c.near+.37:c.far-.37;b.sink=0;b.power=0;b.feedback='mud';}
+  if(b.sink>=.77){
+   const last=Number.isInteger(b.restStone)&&FOOTHOLDS[b.restStone];
+   if(last){b.x=c.mudX+last[0];b.z=last[1];b.feedback='stone-reset';}
+   else{const near=p.z>0;b.x=CENTER[laneAt(b.x)];b.z=near?c.near+.37:c.far-.37;b.feedback='mud';}
+   b.sink=0;b.power=0;
+  }
  }
  if(p.z>c.far&&b.z<=c.far)b.via=routeAt(p.x)??level.right;
  const goal=layout?.seed??c.seed;
@@ -177,8 +210,13 @@ export function routePoints(p,route,stage=0,rawLayout,laneOverride){
  const c=COURSE,x=side==='tunnel'?c.tunnelX:c.mudX,goal=layout?.seed??c.seed;
  if(p.z<c.far)return [[x,c.far-.42],[goal.x,goal.z]];
  const points=[];
- if(p.z>=c.near)points.push([x,c.near+.43]);
+ if(p.z>=c.near){
+  if(!(!layout&&side==='tunnel'&&STOCK_LEFT_LINES[stage]&&p.z<c.near+.44&&Math.abs(p.x-x)<.09))points.push([x,c.near+.43]);
+ }
  else if(laneAt(p.x)!==side)points.push([p.x,c.near+.45],[x,c.near+.43]);
+ if(!layout&&side==='tunnel'&&STOCK_LEFT_LINES[stage]){
+  points.push(...STOCK_LEFT_LINES[stage].filter(([,z])=>z<p.z-.05||p.z>=c.near).map(([offset,z])=>[x+offset,z]));
+ }
  return points.concat([[x,c.far-.46],[goal.x,goal.z]]);
 }
 

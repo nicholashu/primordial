@@ -16,7 +16,7 @@ import {campaignFraming,trialFraming} from './camera-framing.mjs';
 import {makeRoamWorld} from './roam-world.mjs';
 import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,recordCampaignCrossing,writeCampaign} from './campaign-save.mjs';
-import {COURSE,HABITATS,newBurrow,burrowTraits,advanceBurrow,routePoints,routeApproachPoints,routeNames,CROUCH_SCALE,crossingSurface,laneAt} from './burrow.mjs';
+import {COURSE,HABITATS,HABITAT_PROFILE,newBurrow,burrowTraits,advanceBurrow,routePoints,routeApproachPoints,routeNames,CROUCH_SCALE,crossingSurface,laneAt} from './burrow.mjs';
 import {BASIN_LIP,makeBurrowScenery} from './burrow-art.mjs';
 import {mouthAmount} from './mouth.mjs';
 import {bindRail,partPicker} from './picker.mjs';
@@ -147,7 +147,7 @@ const campaignWorld=[
 const trialWorld=makeTrialWorld(drawTools,TRACK.map(s=>({...s,at:s.at-TRACK_END/2,end:s.end-TRACK_END/2})));
 const portraitLayout=matchMedia('(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait)');
 
-const courseMeshes=[];
+const courseMeshes=[],legacyCourseMeshes=[],legacyBurrowArt=[];
 const sandbox=courseFromHash(location.hash);
 const sandboxArt=sandbox?makeBurrowScenery(drawTools,0,sandbox):null;
 let sandboxMesh=null;
@@ -160,9 +160,12 @@ function drawCourse(){
   campaignWorld[0].effects(t);sandboxArt.effects(t,creature.found);
   return;
  }
- if(!courseMeshes[stage]){campaignWorld[stage].backdrop();burrowArt[stage].backdrop();courseMeshes[stage]=verts.slice();}
- else{const bake=courseMeshes[stage];for(let i=0;i<bake.length;i++)verts[i]=bake[i];}
- campaignWorld[stage].effects(t);burrowArt[stage].effects(t,creature.found);
+ const legacy=stage<2&&labReplay&&labReplay.result.courseProfile!==HABITAT_PROFILE;
+ const meshes=legacy?legacyCourseMeshes:courseMeshes;
+ const art=legacy?(legacyBurrowArt[stage]??=makeBurrowScenery(drawTools,stage,undefined,{legacy:true})):burrowArt[stage];
+ if(!meshes[stage]){campaignWorld[stage].backdrop();art.backdrop();meshes[stage]=verts.slice();}
+ else{const bake=meshes[stage];for(let i=0;i<bake.length;i++)verts[i]=bake[i];}
+ campaignWorld[stage].effects(t);art.effects(t,creature.found,creature.restStone);
 }
 const LAB_POSE=1.34;
 let orbitPointer=null,burrowYaw=0;
@@ -274,7 +277,7 @@ function courseHud(){
  $('#burrow-stage').textContent=inSandbox()?'COURSE BUILDER / PLAYTEST':'HABITAT 0'+(stage+1)+' / 03';
  $('#burrow-title').textContent=h.name;
  $('#burrow-left-name').textContent=h.leftName;$('#burrow-right-name').textContent=h.rightName;
- const hintLeft=inSandbox()?courseHints[h.left]:['Low passage','Narrow footing','Very low arch'][stage],hintRight=inSandbox()?courseHints[h.right]:['Soft mud','Deep, soft mud','Loose stone'][stage];
+ const hintLeft=inSandbox()?courseHints[h.left]:['Low, winding roots','Winding stone spine','Very low arch'][stage],hintRight=inSandbox()?courseHints[h.right]:['Firm stones in soft mud','Deep, soft mud','Loose stone'][stage];
  $('#burrow-tunnel-hint').textContent=hintLeft;$('#burrow-mud-hint').textContent=hintRight;
  const prefix=assistedCrossing?'Assisted run: ':'Walk to entrance: ';
  $('#burrow-tunnel').title=prefix+h.leftName;$('#burrow-mud').title=prefix+h.rightName;
@@ -786,23 +789,25 @@ function updateBurrow(dt,side,up){
    high:'Bonk! Lower its Height or bend the spine to fit under the root.',
    wide:'Too wide between the roots. Try narrower legs or a smaller body.',
    align:'Line up with the two blue lamps to enter the tunnel.',
+   bend:stage===1?'Off the stone spine. Follow the pale slabs.':'Roots block the straight line. Follow the gold stones around the bend.',
+   'stone-reset':'Back on your last firm stone. Try the next step or retreat.',
    bank:'The roots block the middle. Go around through either crossing.',
    sinking:'Uh-oh, sinking! Back up to dry ground.',
    mud:'Back on dry ground. Try Webbed paddles in the creature editor.',
    ...level().tips,
    ...(f==='high'&&!crouchOn?{high:'Bonk! Try Crouch, or build a lower creature.'}:{}),
   };
-  const blocked=['high','wide','mud','balance','grip'].includes(f);
+  const blocked=['high','wide','mud','balance','grip','stone-reset'].includes(f);
   if(blocked&&f!==lastFieldHint&&!creature.found){
    const lane=chosenLane??(laneAt(old.x)==='tunnel'?'left':laneAt(old.x)==='mud'?'right':null);
    saveLastCrossing(f,lane?level()[lane+'Name']:'',old.crouched||crouchOn);if(lane){retryCrossing=lane;courseHud();}
   }
-  if((blocked||f==='sinking')&&f!==lastFieldHint)fieldFX.play(f==='mud'||f==='sinking'?'mud':f==='grip'?'scree':'bonk');
-  if((f==='grip'||f==='mud'||f==='balance')&&f!==lastFieldHint){
-   fieldMarks.contact({x:old.x,z:old.z,at:t,kind:f==='mud'?'ripple':'skid',y:f==='mud'?.043:.07,strength:1.65});
+  if((blocked||f==='sinking')&&f!==lastFieldHint)fieldFX.play(f==='mud'||f==='sinking'||f==='stone-reset'?'mud':f==='grip'?'scree':'bonk');
+  if((f==='grip'||f==='mud'||f==='balance'||f==='stone-reset')&&f!==lastFieldHint){
+   fieldMarks.contact({x:old.x,z:old.z,at:t,kind:(f==='mud'||f==='stone-reset')?'ripple':'skid',y:f==='mud'?.043:.07,strength:1.65});
   }
   lastFieldHint=f;
-  if((blocked||f==='bank'||f==='align')&&chosenLane){clearRoute();courseHud();}
+  if((blocked||f==='bank'||f==='align'||f==='bend')&&chosenLane){clearRoute();courseHud();}
   if(blocked)goal=null;
   if(!creature.found&&(blocked||f==='sinking'||t>noticeUntil)){courseNote(notes[f]??'Try another build or take the other route.',blocked?'blocked':'hint');noticeUntil=t+(blocked?4.5:1.1);}
  }else if(creature.via!==old.via&&creature.via&&!creature.found){
@@ -1273,7 +1278,7 @@ function beginLabReplay(result,draft,baseline=null,parentDesign=null){
  selectScreen('play','burrow');stage=result.stage;
  document.body.dataset.course=String(stage);document.body.dataset.labReplay='on';
  showDesign(draft,false,false,false);
- const ghost=makeReplayGhost({pieces:partsLibrary,design:parentDesign,baseline});
+ const ghost=baseline?.courseProfile===result.courseProfile?makeReplayGhost({pieces:partsLibrary,design:parentDesign,baseline}):null;
  labReplay={saved,result,ghost,clock:0,frame:0,paused:false,lastTick:-1};syncCrouch();
  creature={...result.frames[0],power:0,found:false};angle=targetAngle=0;
  $('#specimen-replay').hidden=false;$('#replay-label').textContent=HABITATS[stage].name+' replay'+(ghost?' · '+(ghost.hasModel?'Blue ghost':'Blue markers')+': parent':'');$('#replay-toggle').textContent='Pause';
