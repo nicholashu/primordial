@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Build a tiny creature and take your first steps in a retro 3D tidal pool."><title>Primordial | Creature Lab</title><link rel="stylesheet" href="./style.css"></head>
+<body><main>
+<header><div class="brand"><span class="logo" aria-hidden="true">✳</span><div><span class="eyebrow">TIDEPOOL FIELD STATION</span><h1>Primordial<span>.</span></h1></div></div><div class="build"><b>01</b> <span>CREATURE LAB<br>PLAYABLE PROTOTYPE</span></div></header>
+<div class="layout">
+<section class="view" aria-label="3D creature playground">
+<canvas width="640" height="440" id="scene" aria-label="Low-poly creature on a tidal island"></canvas>
+<div class="view-top"><span class="scene-tag"><i></i><span id="mode">HABITAT 01</span></span><div class="camera-controls"><button id="view" type="button" aria-pressed="true">◎ Close-up</button><button id="camera" type="button" title="Rotate camera">↻ <span>Camera</span></button></div></div>
+<div class="view-bottom"><span id="status">Find the three glow seeds.</span><output id="seeds" aria-label="Glow seeds collected">◇ ◇ ◇</output></div>
+<div class="touch" aria-label="Movement controls"><button data-key="ArrowUp" aria-label="Move up">▲</button><button data-key="ArrowLeft" aria-label="Move left">◀</button><button data-key="ArrowDown" aria-label="Move down">▼</button><button data-key="ArrowRight" aria-label="Move right">▶</button></div>
+</section>
+<aside aria-label="Creature controls"><div class="specimen">SPECIMEN / <span id="speciesNo">001</span></div><h2 id="species">Bogbean</h2><p id="speciesCopy">A curious little amphibian built for a soft landing.</p>
+<fieldset><legend>BODY PLAN</legend><div class="forms"><button data-form="0" aria-pressed="true">01<br><b>Bean</b></button><button data-form="1" aria-pressed="false">02<br><b>Sprout</b></button><button data-form="2" aria-pressed="false">03<br><b>Skitter</b></button></div></fieldset>
+<label class="range" for="stride">LEG LENGTH <output id="strideVal">SHORT</output></label><input id="stride" type="range" min="0" max="100" value="30">
+<fieldset><legend>COLOUR</legend><div class="swatches"><button class="sw" style="--sw:#78ad67" data-pal="0" aria-label="Fern" title="Fern" aria-pressed="true"></button><button class="sw" style="--sw:#e78b68" data-pal="1" aria-label="Coral" title="Coral" aria-pressed="false"></button><button class="sw" style="--sw:#9581cb" data-pal="2" aria-label="Iris" title="Iris" aria-pressed="false"></button><button class="sw" style="--sw:#69aea9" data-pal="3" aria-label="Lagoon" title="Lagoon" aria-pressed="false"></button></div></fieldset>
+<button class="primary" id="wander" type="button" aria-pressed="false"><span>▶</span> Let it wander</button>
+</aside></div><footer><span><b>MOVE</b> WASD / arrows <small>·</small> click or tap the habitat</span><span><b>GOAL</b> Collect three glow seeds</span></footer></main><script type="module" src="./engine.mjs"></script></body></html>
