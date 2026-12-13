@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Build a tiny creature and take your first steps in a retro 3D tidal pool."><title>Primordial | Creature Lab</title><link rel="stylesheet" href="./style.css"></head>
 <body><main>
-<header><div class="brand"><span class="logo" aria-hidden="true">✳</span><div><span class="eyebrow">TIDEPOOL FIELD STATION</span><h1>Primordial<span>.</span></h1></div></div><div class="build"><b>01</b> <span>CREATURE LAB<br>PLAYABLE PROTOTYPE</span></div></header>
+<header><div class="brand"><span class="logo" aria-hidden="true">✳</span><div><span class="eyebrow">TIDEPOOL FIELD STATION</span><h1>Primordial<span>.</span></h1></div></div><a href="#evolution" class="build jump"><b>02</b> <span>EVOLUTION TRIAL<br>OPEN FIELD NOTES ↘</span></a></header>
 <div class="layout">
 <section class="view" aria-label="3D creature playground">
 <canvas width="640" height="440" id="scene" aria-label="Low-poly creature on a tidal island"></canvas>
@@ -13,4 +13,12 @@
 <label class="range" for="stride">LEG LENGTH <output id="strideVal">SHORT</output></label><input id="stride" type="range" min="0" max="100" value="30">
 <fieldset><legend>COLOUR</legend><div class="swatches"><button class="sw" style="--sw:#78ad67" data-pal="0" aria-label="Fern" title="Fern" aria-pressed="true"></button><button class="sw" style="--sw:#e78b68" data-pal="1" aria-label="Coral" title="Coral" aria-pressed="false"></button><button class="sw" style="--sw:#9581cb" data-pal="2" aria-label="Iris" title="Iris" aria-pressed="false"></button><button class="sw" style="--sw:#69aea9" data-pal="3" aria-label="Lagoon" title="Lagoon" aria-pressed="false"></button></div></fieldset>
 <button class="primary" id="wander" type="button" aria-pressed="false"><span>▶</span> Let it wander</button>
-</aside></div><footer><span><b>MOVE</b> WASD / arrows <small>·</small> click or tap the habitat</span><span><b>GOAL</b> Collect three glow seeds</span></footer></main><script type="module" src="./engine.mjs"></script></body></html>
+</aside></div>
+<section id="evolution" aria-labelledby="trial-title">
+<div class="trial-top"><div><div class="eyebrow">FIELD NOTES / 02</div><h2 id="trial-title">The tidewalk trials</h2><p>Choose a body above. Six generations try the same course; each starts from the best gait so far.</p></div>
+<div class="trial-actions"><button id="trial-start" class="primary" type="button">▶ Run evolution</button><button id="trial-step" type="button" hidden>Pause</button><button id="trial-replay" type="button" disabled>Replay winner</button><button id="trial-reset" type="button" hidden>Back to habitat</button></div></div>
+<div class="trial-metrics"><div><span>TRIAL</span><b id="trial-index">01 / 06</b></div><div><span>DISTANCE</span><b id="trial-distance">0.00 m</b></div><div><span>SURFACE</span><b id="trial-ground">Packed sand</b></div><div><span>BEST SCORE</span><b id="trial-best">—</b></div></div>
+<div class="trial-track" aria-hidden="true"><span>Sand</span><span>Mud</span><span>Shells</span><i id="trial-marker"></i></div>
+<div id="trial-log" class="trial-log" aria-label="Six generation results"></div>
+<p id="trial-note" role="status" aria-live="polite">Try your creature as it is, then change its leg length and run again. Distance, slipping and balance all count.</p>
+</section><footer><span><b>MOVE</b> WASD / arrows <small>·</small> click or tap the habitat</span><span><b>GOAL</b> Collect three glow seeds</span></footer></main><script type="module" src="./engine.mjs"></script></body></html>

@@ -7,3 +7,9 @@ Open via a local static HTTP server, for example `python3 -m http.server 8000 --
 The walk is procedural and the autonomous controller is deterministic. This is not yet a learned policy, physics-based locomotion, or a persistence/sharing service.
 
 Run `node --test test/core.test.mjs`.
+
+## Evolution experiment
+
+**Run evolution** keeps the selected body and leg length fixed for six generations. A seeded search mutates cadence, drive, contact duration, leg phasing and lift. Every generation tries the same packed sand, mud and shell ridge. The strongest mutation becomes the new leader only if it improves the score. The visualization replays sampled motion from the simulation. Score rewards distance and faster finishes while penalizing wasted effort, slipping and wobble.
+
+This is a simplified traction and balance model, not rigid-body contact physics or an LLM. Test both modules with `node --test test/*.test.mjs`.

@@ -1,4 +1,5 @@
 import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap} from './core.mjs';
+import {TRACK,TRACK_END,evolve} from './gait.mjs';
 const canvas=document.querySelector('#scene');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true});
 const $=s=>document.querySelector(s);
@@ -73,7 +74,9 @@ const ripples=Array.from({length:92},()=>{const a=rng()*TAU,r=4.55+rng()*18;retu
 const seeds=[{x:-1.6,z:.9},{x:1.75,z:.25},{x:.74,z:-1.78}].map(o=>({...o,found:false}));
 const palettes=[[0x8db565,0xe7d783,0x536d4a,0xf2a151],[0xd78776,0xffd8a1,0x8b535b,0xefe080],[0xa691d2,0xe7c3df,0x62618f,0xd9e58d],[0x6db8a3,0xd0df9d,0x4e8c86,0xf2a377]].map(p=>p.map(rgb));
 let form=0,pal=0,stretch=.3,wander=false,goal=null,t=0,cycle=0,angle=.28,targetAngle=.28,zoom=1,close=true;
-let creature={x:0,z:.1,face:.17,power:0};const keys=new Set();let camera;
+let creature={x:0,z:.1,face:.17,power:0};
+let race=null,raceGen=0,raceTime=0,racePhase=0,raceTilt=0,racePaused=false,raceComplete=false,raceReplay=false;
+const trackX=x=>x-TRACK_END/2;const keys=new Set();let camera;
 const names=['Bogbean','Moss Sprout','Pond Skitter'];
 const copy=['A curious little amphibian built for a soft landing.','An upright explorer with a little more bounce.','Low to the ground, fast on its little feet.'];
 function cameraState(){
@@ -102,18 +105,32 @@ function environment(){
   if(k<.13){stalk([x,.01,z],[x+s*.1,s*.85,z],s*.1,s*.067,rgb(0xc6af6b));orb(x+s*.1,s*.8,z,s*.52,s*.22,s*.43,rgb(h>.55?0xe6965c:0xe5b467),0,0,6,4);}
   else for(let i=0;i<4;i++){const a=(i+2*k)*1.7,dx=Math.cos(a)*s*.45,dz=Math.sin(a)*s*.45,y=s*(.45+i*.17);tri([x-dz*.26,.018,z+dx*.26],[x+dz*.26,.018,z-dx*.26],[x+dx,y,z+dz],c,false);}
  }
- for(let i=0;i<3;i++){const o=seeds[i];if(o.found)continue;
+ if(race){
+  const colors=[0xbb965d,0x8a8462,0xaa9d87].map(rgb);
+  TRACK.forEach((segment,i)=>{const a=trackX(segment.at),b=trackX(segment.end);
+   quad([a,.043,-.48],[a,.043,.48],[b,.043,.48],[b,.043,-.48],colors[i],false);
+   for(const z of [-.49,.43])quad([a,.047,z],[a,.047,z+.063],[b,.047,z+.063],[b,.047,z],rgb(0xeccd87),false);
+   for(let j=1;j<5;j++){const xx=a+(b-a)*j/5,zz=-.31+j%3*.30;disc(xx,.049,zz,.041+i*.01,.027,stone[i],5);}
+  });
+  for(const at of [0,TRACK_END]){const x=trackX(at);
+   stalk([x,.06,-.61],[x,.60,-.61],.035,.026,backTrack());
+   stalk([x,.06,.59],[x,.60,.59],.035,.026,backTrack());
+   stalk([x,.54,-.61],[x,.54,.59],.031,.031,rgb(0xf8d182));
+  }
+ }
+ for(let i=0;i<3;i++){if(race)break;const o=seeds[i];if(o.found)continue;
   const b=.34+.12*Math.sin(t*2.3+i);disc(o.x,.027,o.z,.24,.19,rgb(0xc9a459),10);
   orb(o.x,b,o.z,.107,.17,.107,rgb(0xffd765),t*2,0,5,4);orb(o.x,b,o.z,.052,.09,.052,rgb(0xfff8a7),-t,0,5,4);
   for(let k=0;k<3;k++){const a=t*1.8+k*TAU/3;orb(o.x+Math.cos(a)*.23,b-.04+k*.07,o.z+Math.sin(a)*.23,.021,.026,.021,rgb(0xfff0a0),0,0,4,3);}
  }
 }
+const backTrack=()=>rgb(0x705b45);
 function drawCreature(){
  const {x,z,face:p,power}=creature;const [coat,belly,back,petal]=palettes[pal];
- const step=Math.sin(cycle),gait=power>0?.09*power*Math.abs(step):0;
+ const step=Math.sin(race?racePhase:cycle),gait=power>0?.09*power*Math.abs(step):0;
  const tall=form===1?1.26:form===2?.79:1,wide=form===1?.88:form===2?1.13:1;
  const footLen=.10+stretch*.31,base=.66+(stretch-.3)*.35, b=(base+gait+.022*Math.sin(t*2.5))*tall;
- const focal=(u,v,w)=>position(u,v,w,x,0,z,p);
+ const focal=(u,v,w)=>position(u,v,w,x,0,z,p,race?raceTilt:0);
  const shape=(u,v,w,rx,ry,rz,c,tilt=0,n=10,l=6)=>{const q=focal(u,v,w);orb(...q,rx,ry,rz,c,p,tilt,n,l);};
  disc(x,.035,z,.67*wide,.50,rgb(0xa99760),14);
  for(const side of [-1,1]){
@@ -196,8 +213,68 @@ const messages=['Find the three glow seeds.','One seed! Two more to find.','Two 
 function setClose(v){close=v;$('#view').setAttribute('aria-pressed',String(v));$('#view').textContent=v?'◎ Close-up':'◎ Habitat';}
 function wanderMode(value){if(value)setClose(false);wander=value;goal=null;$('#wander').setAttribute('aria-pressed',String(wander));$('#wander').innerHTML=wander?'<span>■</span> Take control':'<span>▶</span> Let it wander';$('#mode').textContent=wander?'AUTONOMOUS WALK':'HABITAT 01';}
 function resetSeeds(){seeds.forEach(s=>s.found=false);$('#seeds').textContent='◇ ◇ ◇';$('#status').textContent=messages[0];}
+function showTrialLog(){
+ const shown=raceComplete?6:raceGen;
+ const cells=Array.from({length:6},(_,i)=>{
+  const v=i<shown?race.trials[i]:null;
+  const d=document.createElement('div');
+  d.className='trial-chip'+(v&&v.kept?' best':'')+(i===raceGen&&!raceComplete?' current':'');
+  d.textContent='G'+String(i+1).padStart(2,'0')+(v?(v.kept?' ↑':' ·'):'');
+  const score=document.createElement('b');score.textContent=v?Math.round(v.score)+(v.finish?' ✓':''):'—';d.append(score);return d;
+ });
+ $('#trial-log').replaceChildren(...cells);
+}
+function setRaceControls(on){
+ for(const el of document.querySelectorAll('[data-form],#stride,#wander'))el.disabled=on;
+ $('#trial-step').hidden=!on||raceComplete;$('#trial-reset').hidden=!on;
+ $('#trial-replay').disabled=!on||!raceComplete;
+}
+function setTrial(){
+ raceTime=0;racePhase=0;raceTilt=0;racePaused=false;
+ const n=(raceReplay?race.winner.gen:raceGen+1);
+ $('#trial-index').textContent=String(n).padStart(2,'0')+' / 06';
+ $('#trial-step').textContent='Pause';
+ $('#mode').textContent=(raceReplay?'REPLAY':'TRIAL')+' / G'+String(n).padStart(2,'0');
+ $('#status').textContent=raceReplay?'Replaying the winning gait.':'Testing the next gait on the same course.';
+ $('#trial-note').textContent=raceReplay?'Winner replay.':'Generation '+n+' is on the course.';
+ showTrialLog();
+}
+function beginTrial(){
+ wanderMode(false);setClose(false);targetAngle=.10;keys.clear();
+ race=evolve({form,stride:stretch});raceGen=0;raceComplete=false;raceReplay=false;creature={x:trackX(0),z:0,face:Math.PI/2,power:0};
+ setRaceControls(true);setTrial();
+ if(window.innerWidth<700)canvas.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+function endTrial(){
+ race=null;raceComplete=false;raceReplay=false;raceTilt=0;setRaceControls(false);
+ creature={x:0,z:.1,face:.17,power:0};setClose(true);resetSeeds();$('#mode').textContent='HABITAT 01';
+ showEmpty();$('#trial-distance').textContent='0.00 m';$('#trial-index').textContent='01 / 06';$('#trial-marker').style.left='0%';$('#trial-best').textContent='—';$('#trial-ground').textContent='Packed sand';
+ $('#trial-note').textContent='Try your creature as it is, then change its leg length and run again. Distance, slipping and balance all count.';
+}
+function showEmpty(){const log=$('#trial-log');log.replaceChildren(...Array.from({length:6},(_,i)=>{const d=document.createElement('div');d.className='trial-chip';d.textContent='G0'+(i+1)+' / —';return d;}));}
+function updateTrial(dt){
+ if(raceComplete||racePaused)return;
+ raceTime+=dt*2.75;
+ const run=raceReplay?race.winner:race.trials[raceGen],frames=run.frames;
+ const i=Math.min(frames.length-1,Math.floor(raceTime*30)),a=frames[i],b=frames[i+1]||a;
+ const progress=clamp((raceTime-a.t)*30,0,1),distance=lerp(a.x,b.x,progress);
+ creature.x=trackX(distance);creature.z=lerp(a.tilt,b.tilt,progress)*.22;creature.face=Math.PI/2;creature.power=clamp(lerp(a.v,b.v,progress)*1.7,0,1);
+ raceTilt=lerp(a.tilt,b.tilt,progress);racePhase=lerp(a.phase,b.phase,progress);
+ $('#trial-distance').textContent=distance.toFixed(2)+' m';
+ $('#trial-ground').textContent=a.ground;
+ $('#trial-marker').style.left=(100*distance/TRACK_END).toFixed(1)+'%';
+ if(raceTime<run.time+.45)return;
+ if(!raceReplay)$('#trial-best').textContent=Math.round(run.bestScore);
+ if(!raceReplay&&raceGen<5){raceGen++;setTrial();return;}
+ raceComplete=true;creature.power=0;setRaceControls(true);showTrialLog();
+ $('#mode').textContent='TRIAL COMPLETE';
+ $('#status').textContent='Best gait: generation '+race.winner.gen+'.';
+ const change=Math.round(race.winner.score)-Math.round(race.trials[0].score);
+ $('#trial-note').textContent='Generation '+race.winner.gen+' scored '+Math.round(race.winner.score)+' (+'+change+' vs. the starting gait). '+(race.winner.finish?'It finished the course in '+race.winner.time.toFixed(1)+' s.':'It reached '+race.winner.distance.toFixed(2)+' m.');
+}
 function update(dt){
  t+=dt;zoom=lerp(zoom,close?1:0,Math.min(1,dt*5));angle+=wrap(targetAngle-angle)*Math.min(1,dt*6);
+ if(race){updateTrial(dt);return;}
  const v=Number(has('ArrowRight','d'))-Number(has('ArrowLeft','a')),w=Number(has('ArrowUp','w'))-Number(has('ArrowDown','s'));
  let dx=v*Math.cos(angle)-w*Math.sin(angle),dz=-v*Math.sin(angle)-w*Math.cos(angle);
  if(v||w){if(close)setClose(false);if(wander)wanderMode(false);goal=null;}
@@ -220,6 +297,7 @@ document.querySelectorAll('[data-key]').forEach(b=>{
  for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(key));
 });
 canvas.addEventListener('pointerup',e=>{
+ if(race)return;
  const rect=canvas.getBoundingClientRect();if(!camera)return;
  const xx=((e.clientX-rect.left)/rect.width*2-1)/camera.scale[0],yy=(1-(e.clientY-rect.top)/rect.height*2)/camera.scale[1];
  const dir=camera.forward.map((v,i)=>v+camera.right[i]*xx+camera.up[i]*yy);
@@ -233,5 +311,10 @@ $('#stride').addEventListener('input',e=>{stretch=Number(e.target.value)/100;$('
 function choose(attr,value){document.querySelectorAll(`[${attr}]`).forEach(x=>x.setAttribute('aria-pressed',String(Number(x.getAttribute(attr))===value)));}
 document.querySelectorAll('[data-form]').forEach(b=>b.addEventListener('click',()=>{form=Number(b.dataset.form);choose('data-form',form);$('#species').textContent=names[form];$('#speciesCopy').textContent=copy[form];$('#speciesNo').textContent=String(form+1).padStart(3,'0');}));
 document.querySelectorAll('[data-pal]').forEach(b=>b.addEventListener('click',()=>{pal=Number(b.dataset.pal);choose('data-pal',pal);}));
+showEmpty();
+$('#trial-start').addEventListener('click',beginTrial);
+$('#trial-reset').addEventListener('click',endTrial);
+$('#trial-step').addEventListener('click',()=>{racePaused=!racePaused;$('#trial-step').textContent=racePaused?'Resume':'Pause';});
+$('#trial-replay').addEventListener('click',()=>{raceComplete=false;raceReplay=true;setRaceControls(true);setTrial();});
 let last=performance.now();function frame(now){const dt=clamp((now-last)/1000,0,.045);last=now;update(dt);render();requestAnimationFrame(frame);}
 resize();render();document.body.dataset.ready='true';document.body.dataset.renderer=gl?'webgl':'software';requestAnimationFrame(frame);
