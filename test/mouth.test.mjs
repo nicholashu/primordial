@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {mouthAmount,jawPoint} from '../dist/mouth.mjs';
+import {PART_IDS,indexPieces,assemble} from '../dist/assembly.mjs';
+import {specimen,DEFAULT} from '../dist/creator.mjs';
+
+const load=name=>JSON.parse(readFileSync(new URL('../dist/'+name,import.meta.url)));
+const catalog=indexPieces(load('parts-torsos.json'),load('parts-appendages.json'));
+
+test('the seed chomp opens, closes, chews twice and stops; motion preferences are respected',()=>{
+ assert.equal(mouthAmount(0),0);
+ assert(mouthAmount(0,{age:.49})>.95);
+ assert.equal(mouthAmount(0,{age:.98}),0);
+ assert(mouthAmount(0,{age:1.145})>.60);
+ assert(mouthAmount(0,{age:1.435})>.32);
+ assert.equal(mouthAmount(0,{age:1.57}),0);
+ assert(mouthAmount(6.6)>0);
+ assert.equal(mouthAmount(6.6,{moving:.55}),0);
+ assert.equal(mouthAmount(6.6,{reduced:true}),0);
+ assert(mouthAmount(6.6,{age:.16,reduced:true})>0);
+});
+
+test('all ten heads have independent hinged lower geometry; opening preserves the rest of the creature',()=>{
+ for(const id of PART_IDS.headPiece){
+  const h=catalog.get(id),j=h.jaw;
+  assert(j&&j.start<j.end,id);
+  const lower=h.vertices.slice(j.start,j.end),tip=lower.reduce((a,b)=>a[2]>b[2]?a:b);
+  const closed=jawPoint(tip,j,0),open=jawPoint(tip,j,1);
+  assert(open[1]<closed[1]-.029,id);
+  const hinge=[.04,...j.pivot];assert.deepEqual(jawPoint(hinge,j,1),hinge,id);
+  assert(h.faces.some(f=>f[3]===5&&f.slice(0,3).every(v=>v>=j.start&&v<j.end)),id);
+  const design=specimen({...DEFAULT,headPiece:id}),palette=[[.4,.3,.4],[.7,.6,.7],[.2,.1,.2],[.9,.5,.4]];
+  const mesh=amount=>{const triangles=[];assemble(catalog,{design,palette,mouth:amount,emit:(a,b,c)=>triangles.push([...a,...b,...c])});return triangles;};
+  const a=mesh(0),b=mesh(1);
+  assert.equal(a.length,b.length,id);assert.notDeepEqual(a,b,id);
+  assert.deepEqual(a.slice(-20),b.slice(-20),id);
+  assert(b.every(t=>t.every(Number.isFinite)),id);
+ }
+});

@@ -1,3 +1,4 @@
+import {mouthAmount} from './mouth.mjs';
 import {bindRail,partPicker} from './picker.mjs';
 import {newStepState,stepFeet,worldToCreature} from './feet.mjs';
 import {createRigEditor} from './rig-ui.mjs';
@@ -220,14 +221,20 @@ function drawStage(){
  disc(0,.022,0,1.24,.665,rgb(0x776388),48);
  disc(0,.026,0,1.07,.59,rgb(0x685778),48);
 }
-let stepState=newStepState(),frameDelta=0,walkTest=null;
+let stepState=newStepState(),frameDelta=0,walkTest=null,lastChomp=-Infinity;
+const reducedMouthMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const previewChomp=$('#chomp-preview');
 function drawCreature(){
  const workshop=screen==='lab';
  const {x,z,face,power}=workshop?{x:0,z:0,face:labHeading,power:0}:creature;
  const view=(workshop?.92:1)*(BODIES[form].preview??1),sz=design.size*view,ht=design.height*view;
  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,0,z,face,race?raceTilt:0);
  disc(x-(workshop?0:.34*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.82)*sz,(workshop?.81:.47)*sz,rgb(workshop?0x45394c:0x373422),18);
- const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,
+ const elapsed=(performance.now()-lastChomp)/1000;
+ const mouth=mouthAmount(t,{age:elapsed,moving:power,reduced:reducedMouthMotion.matches});
+ const chewing=elapsed<1.56;
+ if(previewChomp.classList.contains('chomping')!==chewing)previewChomp.classList.toggle('chomping',chewing);
+ const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,mouth,
   emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit)};
  if(partsLibrary){
   if(!workshop){
@@ -310,7 +317,7 @@ function selectScreen(next){
  if(next!=='lab')anatomy.setOpen(false);
  if(next!=='play'&&walkTest){walkTest.status.hidden=true;walkTest=null;}
  stepState=newStepState();
- screen=next;document.body.dataset.screen=screen;
+ screen=next;lastChomp=-Infinity;document.body.dataset.screen=screen;
  for(const b of document.querySelectorAll('[data-screen-link]'))b.setAttribute('aria-pressed',String(b.dataset.screenLink===screen));
  if(screen==='lab'){setClose(true);targetAngle=.28;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
  if(screen==='play'){setClose(false);targetAngle=.17;if(walkMeters===0)creature.face=.99;$('#mode').textContent='HABITAT 01';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}
@@ -400,7 +407,7 @@ function update(dt){
  walkMeters+=length(creature.x-before.x,creature.z-before.z);if(creature.z<-2.15)ridge=true;
  cycle+=dt*(7+stretch*4)*creature.power;if(t-hudTick>.10){refreshHud();hudTick=t;}
  const picked=pickSeed(seeds,creature.x,creature.z);
- if(picked!==-1){seeds[picked].found=true;if(wander)goal=null;const n=seeds.filter(o=>o.found).length;
+ if(picked!==-1){lastChomp=performance.now();seeds[picked].found=true;if(wander)goal=null;const n=seeds.filter(o=>o.found).length;
   $('#seeds').textContent=Array.from({length:3},(_,i)=>i<n?'◆':'◇').join(' ');$('#status').textContent=messages[n];
   refreshHud();if(n===3){if(wander)wanderMode(false);$('#mode').textContent='HABITAT COMPLETE';}
  }
@@ -446,6 +453,7 @@ screenCanvas.addEventListener('pointerup',e=>{
 $('#view').addEventListener('click',()=>setClose(!close));
 $('#camera').addEventListener('click',()=>turnPreview(1));
 $('#spin-prev').addEventListener('click',()=>turnPreview(-1));
+previewChomp.addEventListener('click',()=>{lastChomp=performance.now();});
 $('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play')selectScreen('play');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
 $('#hatch').addEventListener('click',()=>{selectScreen('play');});
@@ -564,7 +572,7 @@ const anatomy=createRigEditor({
  walk:()=>{creature={x:-.90,z:0,face:Math.PI/2,power:0};selectScreen('play');creature.face=Math.PI/2;goal=null;walkBadge.hidden=false;walkTest={turn:0,count:0,status:walkBadge};},
 });
 updateCollection();showDesign(DEFAULT);
-if(!partsLibrary)$('#creator-status').textContent='Part library could not load. Reload to edit parts.';
+if(!partsLibrary){$('#creator-status').textContent='Part library could not load. Reload to edit parts.';$('#chomp-preview').disabled=true;}
 try{crt=window.localStorage.getItem('primordial.crt')!=='false';}catch{}
 document.body.dataset.crt=crt?'on':'off';$('#crt-toggle').setAttribute('aria-pressed',String(crt));
 const valleyPlate=new Image();valleyPlate.onload=()=>{document.body.dataset.valley='on';};valleyPlate.src='./violet-flats.webp';

@@ -451,3 +451,14 @@ body[data-screen=lab][data-rig-edit=on] #rig-overlay{display:block}
 .walk-badge{position:absolute;z-index:7;bottom:7%;left:50%;transform:translateX(-50%);padding:7px 10px;border:1px solid #e1cc83;background:#20162be9;color:#fff2bd;font:clamp(10px,1.25vw,18px) var(--pixel);white-space:nowrap;pointer-events:none}
 .walk-badge[hidden]{display:none}
 @media(max-width:780px) and (orientation:portrait){.walk-badge{bottom:17%;left:9px;transform:none;font-size:10px}}
+
+/* Test the expression without leaving the workshop. */
+.view .stage-controls .chomp-preview{display:none}
+body[data-screen=lab]:not([data-rig-edit=on]) .view .chomp-preview{
+ display:block;align-self:center;width:auto;height:auto;
+ border:2px solid #866aa3;border-radius:5px;background:#211831ed;box-shadow:inset 0 -3px #4a365d;
+ color:#f5dcf8;min-height:35px;padding:3px 13px;font:clamp(11px,1.15vw,16px) var(--pixel);text-transform:uppercase;
+}
+body[data-screen=lab] .view .chomp-preview:hover:not(:disabled){border-color:#d9fa75;color:#e7ff9c}
+@media (pointer:coarse){body[data-screen=lab] .view .chomp-preview{min-height:44px}}
+body[data-screen=lab] .view .chomp-preview.chomping{border-color:#d9fa75;background:#3f4e27;color:#f4ffb4}

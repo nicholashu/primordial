@@ -1,3 +1,4 @@
+import {jawPoint} from './mouth.mjs';
 import {deformPoint,spineEnvelope,rigLegs} from './rig.mjs';
 import {clamp,mixed} from './core.mjs';
 const trim = ids=>Object.freeze(ids.split(' '));
@@ -45,7 +46,11 @@ export function indexPieces(torsos,appendages){
   if(!s||!['head','tail','back'].every(k=>xyz(s[k]))||!s.legs?.length||!s.legs.every(xyz))throw new Error('Invalid torso attachment points.');
  }
  for(const id of [...Object.values(PART_IDS).flat(),'crest-lanterns','crest-sprouts','crest-antlers','crest-fins','crest-leaves','crest-none','eye-round','eye-slit','eye-sleepy'])if(!m.has(id))throw new Error('Missing creature part: '+id);
- for(const id of PART_IDS.headPiece)if(!['eye','antenna','mid'].every(k=>xyz(m.get(id).sockets?.[k])))throw new Error('Invalid head attachment points.');
+ for(const id of PART_IDS.headPiece){
+  const head=m.get(id),j=head.jaw;
+  if(!['eye','antenna','mid'].every(k=>xyz(head.sockets?.[k])))throw new Error('Invalid head attachment points.');
+  if(j!=null&&(!Number.isInteger(j.start)||!Number.isInteger(j.end)||j.start<0||j.end<=j.start||j.end>head.vertices.length||!Array.isArray(j.pivot)||j.pivot.length!==2||!j.pivot.every(Number.isFinite)||!Number.isFinite(j.max)||j.max<=0||j.max>.7))throw new Error('Invalid jaw articulation.');
+ }
  return m;
 }
 export async function loadPieces(){
@@ -104,7 +109,7 @@ export function creatureRig(pieces,design){
  const legLift=legs.length?legs.reduce((x,l)=>x+(l.length-1),0)*.31/legs.length:0;
  const value={torso,env,legs,move,legLift};rigCache.set(design,value);return value;
 }
-export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null}){
+export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null,mouth=0}){
  const torso=pieces.get('torso-'+design.form), s=torso.sockets;
  const coat=mixed(palette[1],palette[0],.40+design.pigment*.60);
  const colors=design.pal===4?presetSurface:[coat,palette[1],palette[2],palette[3],mixed(palette[3],palette[1],.55),presetSurface[5],presetSurface[6],mixed(palette[2],palette[1],.40)];
@@ -116,7 +121,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  const m=(partOrId,place)=>{
   const part=typeof partOrId==='string'?pieces.get(partOrId):partOrId;
   if(!part)return;
-  const verts=part.vertices.map(place);
+  const verts=part.vertices.map((p,i)=>place(p,i));
   const painted=part.id.startsWith('torso-')||part.kind==='head'||part.kind==='legs';
   for(const [ia,ib,ic,material] of part.faces){
    const a=verts[ia],b=verts[ib],c=verts[ic];
@@ -145,7 +150,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  if(torsoOnly)return;
  const head=pieces.get(design.headPiece), scale=design.head;
  const headSpace=p=>add(shape(s.head),p.map(v=>v*scale));
- m(head,headSpace);
+ m(head,(p,i)=>headSpace(head.jaw&&i>=head.jaw.start&&i<head.jaw.end?jawPoint(p,head.jaw,mouth):p));
  for(const side of design.eyes==='Cyclops'?[0]:[-1,1]){
   const eyeball=head.sockets.eye, mid=head.sockets.mid;
   const eye=side===0?mid:[side*eyeball[0],eyeball[1],eyeball[2]];

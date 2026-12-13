@@ -21,6 +21,31 @@ function jaw(q,rows,m=0){
  surface(q,rows.map(([z,low,high,w,roll=0])=>rim.map(([x,y])=>[x*w,low+(high-low)*y,z-roll*(y-.5)])),(i,j)=>[0,1,8,9].includes(i)?(j<2?2:1):i===3||i===6?(j%5===2?7:m):m);
  return q;
 }
+// Two separate lips and a real dark palate, cut from the same authored head rings.
+function hingedJaw(q,rows,{line=.32,hinge=.10,angle=.40}={},m=0){
+ const left=[],right=[],upper=[],lower=[];
+ for(const [z,low,high,w,roll=0] of rows){
+  const at=([x,y])=>[x*w,low+(high-low)*y,z-roll*(y-.5)];
+  const j=line<.47?1:2, [ax,ay]=rim[j],[bx,by]=rim[j+1],x=ax+(bx-ax)*(line-ay)/(by-ay);
+  const l=at([x,line]),r=at([-x,line]);left.push(l);right.push(r);
+  upper.push([l,...rim.slice(j+1,9-j).map(at),r]);
+  lower.push([r,...rim.slice(9-j).map(at),...rim.slice(0,j+1).map(at),l]);
+ }
+ surface(q,upper,(i,j)=>i===upper[0].length-1?5:(i===1||i===upper[0].length-3)&&j%5===2?7:m);
+ const start=q.vertices.length;
+ surface(q,lower,(i,j)=>i===lower[0].length-1?5:j<2?2:1);
+ // Tongue: a small scalloped highlight sitting on the lower palate.
+ const i=rows.length-2,a=left[i-1],b=right[i-1],c=left[i],d=right[i];
+ const p=(u,v,lift=.005)=>a.map((x,k)=>{
+  const h=x+(b[k]-x)*u,j=c[k]+(d[k]-c[k])*u;
+  return +(h+(j-h)*v+(k===1?lift:0)).toFixed(4);
+ });
+ const tongue=[[.37,.19],[.63,.19],[.71,.58],[.62,.89],[.50,.94],[.38,.89],[.29,.58]];
+ poly(q,[p(.5,.55,.014),...tongue.map(([u,v])=>p(u,v))],tongue.map((_,i)=>[0,i+1,(i+1)%tongue.length+1,3]));
+ const near=rows.reduce((a,b)=>Math.abs(b[0]-hinge)<Math.abs(a[0]-hinge)?b:a);
+ q.jaw={start,end:q.vertices.length,max:angle,pivot:[+(near[1]+(near[2]-near[1])*line).toFixed(4),hinge]};
+ return q;
+}
 function foot(q,rows,choice=0){
  surface(q,rows.map(([x,y,z,w,d])=>prism.map(([u,v])=>[x+u*w,y,z+v*d])),(i,j)=>j>rows.length-3?choice:i===0||i===6?7:0);return q;
 }
@@ -56,15 +81,6 @@ function facialSurface(q,baseCount=q.faces.length){
   return [c*x+s*(front+lift),y,-s*x+c*(front+lift)];
  };
 }
-function ribbonSmile(q,sample,{center=0,y=.04,width=.22,rise=.053,angle=0,thick=.007}={}){
- let prior;
- for(let i=0;i<=13;i++){
-  const t=i/13*2-1,x=center+t*width,yy=y+rise*Math.pow(Math.abs(t),2.05),th=thick*(.64+.36*(1-t*t));
-  const cur=[sample(x,yy-th,angle,.010),sample(x,yy+th,angle,.011)];
-  if(prior&&cur[0]&&cur[1])poly(q,[...prior,...cur],[[0,1,2,5],[1,3,2,5]]);
-  prior=cur.every(Boolean)?cur:null;
- }
-}
 function stamp(q,sample,x,y,rx,ry,angle,slot){
  const m=sample(x,y,angle,.012);if(!m)return;
  const shell=Array.from({length:7},(_,i)=>sample(x+rx*Math.cos(i*t/7),y+ry*Math.sin(i*t/7),angle,.012));
@@ -73,8 +89,8 @@ function stamp(q,sample,x,y,rx,ry,angle,slot){
   if(a&&b)poly(q,[m,a,b],[[0,1,2,slot]]);
  }
 }
-function happy(q,{mouthY,width,curve,cheekY,cheekX,cheekR=.038,noseY,freckles=false,tilt=.53}){
- const sample=facialSurface(q); ribbonSmile(q,sample,{y:mouthY,width,rise:curve});
+function happy(q,{width,cheekY,cheekX,cheekR=.038,noseY,freckles=false,tilt=.53}){
+ const sample=facialSurface(q);
  for(const s of [-1,1]){
   stamp(q,sample,s*cheekX,cheekY,cheekR,.017,s*tilt,3);
   if(freckles){
@@ -86,14 +102,14 @@ function happy(q,{mouthY,width,curve,cheekY,cheekX,cheekR=.038,noseY,freckles=fa
 }
 
 let q=piece('head-wedge','Lantern wedge','head',layout(.329,.289,.415,.401,.249,[0,.296,.586]));
-jaw(q,[[-.26,-.33,.079,.25],[-.071,-.23,.245,.29],[.15,-.037,.423,.32],[.322,.006,.442,.363],[.470,.018,.365,.353],[.609,.023,.267,.317,.024],[.720,.051,.176,.265,.026],[.733,.070,.149,.216,.020]]);
-happy(q,{mouthY:.09,width:.225,curve:.046,cheekY:.142,cheekX:.04,cheekR:.047,noseY:.144,freckles:true,tilt:.61});
+hingedJaw(q,[[-.26,-.33,.079,.25],[-.071,-.23,.245,.29],[.15,-.037,.423,.32],[.322,.006,.442,.363],[.470,.018,.365,.353],[.609,.023,.267,.317,.024],[.720,.051,.176,.265,.026],[.733,.070,.149,.216,.020]],{line:0.39,hinge:0.27,angle:0.49});
+happy(q,{width:.225,cheekY:.142,cheekX:.04,cheekR:.047,noseY:.144,freckles:true,tilt:.61});
 q=piece('head-frog','Tree frog','head',layout(.391,.317,.300,.392,.185,[0,.328,.47]));
-jaw(q,[[-.195,-.167,.21,.24],[-.023,-.133,.326,.36],[.176,-.105,.371,.437],[.347,-.088,.314,.394],[.469,-.068,.216,.321],[.521,-.047,.166,.224]]);
+hingedJaw(q,[[-.195,-.167,.21,.24],[-.023,-.133,.326,.36],[.176,-.105,.371,.437],[.347,-.088,.314,.394],[.469,-.068,.216,.321],[.521,-.047,.166,.224]],{line:0.38,hinge:0.08,angle:0.45});
 for(const s of [-1,1])egg(q,[s*.335,.272,.208],[.124,.142,.142],0,9,5);
-happy(q,{mouthY:.022,width:.252,curve:.061,cheekY:.101,cheekX:.155,cheekR:.046,noseY:.146,tilt:.49});
+happy(q,{width:.252,cheekY:.101,cheekX:.155,cheekR:.046,noseY:.146,tilt:.49});
 q=piece('head-crab','Crab claws','head',layout(.241,.34,.32,.31,.18,[0,.34,.38]));
-jaw(q,[[-.23,-.14,.21,.31],[.11,-.11,.24,.385],[.31,-.10,.13,.34],[.42,-.08,.094,.29]],3);
+hingedJaw(q,[[-.23,-.14,.21,.31],[.11,-.11,.24,.385],[.31,-.10,.13,.34],[.42,-.08,.094,.29]],{line:0.4,hinge:0.12,angle:0.47},3);
 for(const s of [-1,1]){
  tip(q,[s*.23,.12,.23],[s*.24,.31,.32],.068,.045,4);
  tip(q,[s*.20,-.045,.28],[s*.38,-.085,.41],.094,.106,3);
@@ -102,10 +118,10 @@ for(const s of [-1,1]){
 }
 q=piece('head-crane','Crane bill','head',layout(.205,.369,.256,.468,.143,[0,.371,.361]));
 jaw(q,[[-.216,-.189,.217,.153],[-.029,-.101,.397,.203],[.17,.109,.498,.243],[.304,.139,.451,.211],[.408,.149,.330,.152]]);
-jaw(q,[[.359,.145,.321,.157],[.528,.136,.266,.115],[.772,.109,.177,.061],[.85,.114,.143,.014]],4);
-happy(q,{mouthY:.157,width:.135,curve:.029,cheekY:.231,cheekX:.09,cheekR:.029,tilt:.58});
+hingedJaw(q,[[.359,.145,.321,.157],[.528,.136,.266,.115],[.772,.109,.177,.061],[.85,.114,.143,.014]],{line:0.32,hinge:0.38,angle:0.38},4);
+happy(q,{width:.135,cheekY:.231,cheekX:.09,cheekR:.029,tilt:.58});
 q=piece('head-axolotl','Axolotl gills','head',layout(.337,.186,.301,.272,.204,[0,.208,.461]));
-jaw(q,[[-.237,-.129,.184,.248],[-.061,-.121,.253,.351],[.156,-.105,.287,.404],[.322,-.061,.243,.391],[.474,-.042,.153,.289],[.511,-.023,.115,.224]],1);
+hingedJaw(q,[[-.237,-.129,.184,.248],[-.061,-.121,.253,.351],[.156,-.105,.287,.404],[.322,-.061,.243,.391],[.474,-.042,.153,.289],[.511,-.023,.115,.224]],{line:0.37,hinge:0.12,angle:0.44},1);
 for(const s of [-1,1])for(let i=0;i<3;i++){
  const a=[s*.29,.069+i*.085,.024],b=[s*(.51+i*.031),.014+i*.177,-.11-i*.038];
  tip(q,a,b,.042,.020,3,5);
@@ -114,30 +130,30 @@ for(const s of [-1,1])for(let i=0;i<3;i++){
   tip(q,u,[u[0]+s*.13,u[1]+.077,u[2]-.055],.020,.007,3,5);
  }
 }
-happy(q,{mouthY:.030,width:.235,curve:.056,cheekY:.107,cheekX:.12,cheekR:.043,freckles:true});
+happy(q,{width:.235,cheekY:.107,cheekX:.12,cheekR:.043,freckles:true});
 q=piece('head-pangolin','Pangolin shovel','head',layout(.224,.271,.14,.36,.07,[0,.27,.30]));
-jaw(q,[[-.26,-.24,.32,.266],[-.02,-.21,.37,.29],[.22,-.15,.302,.253],[.42,-.13,.212,.165],[.62,-.135,.11,.115],[.69,-.127,.074,.079]],0);
-happy(q,{mouthY:-.064,width:.105,curve:.032,cheekY:.098,cheekX:.04,cheekR:.030,tilt:.65});
+hingedJaw(q,[[-.26,-.24,.32,.266],[-.02,-.21,.37,.29],[.22,-.15,.302,.253],[.42,-.13,.212,.165],[.62,-.135,.11,.115],[.69,-.127,.074,.079]],{line:0.31,hinge:0.26,angle:0.43},0);
+happy(q,{width:.105,cheekY:.098,cheekX:.04,cheekR:.030,tilt:.65});
 q=piece('head-gecko','Gecko eyes','head',layout(.392,.261,.315,.36,.149,[0,.30,.48]));
-jaw(q,[[-.174,-.205,.259,.267],[.019,-.135,.338,.391],[.217,-.099,.326,.427],[.399,-.066,.241,.369],[.517,-.043,.163,.265],[.547,-.026,.121,.183]]);
+hingedJaw(q,[[-.174,-.205,.259,.267],[.019,-.135,.338,.391],[.217,-.099,.326,.427],[.399,-.066,.241,.369],[.517,-.043,.163,.265],[.547,-.026,.121,.183]],{line:0.37,hinge:0.12,angle:0.45});
 for(const s of [-1,1])egg(q,[s*.324,.231,.244],[.132,.124,.133],0,9,5);
-happy(q,{mouthY:.017,width:.237,curve:.057,cheekY:.094,cheekX:.108,cheekR:.041,noseY:.137,freckles:true,tilt:.52});
+happy(q,{width:.237,cheekY:.094,cheekX:.108,cheekR:.041,noseY:.137,freckles:true,tilt:.52});
 q=piece('head-beetle','Beetle mandibles','head',layout(.262,.234,.28,.34,.11,[0,.27,.43]));
-jaw(q,[[-.17,-.13,.27,.20],[.05,-.12,.34,.29],[.29,-.09,.27,.322],[.48,-.073,.16,.23]],7);
+hingedJaw(q,[[-.17,-.13,.27,.20],[.05,-.12,.34,.29],[.29,-.09,.27,.322],[.48,-.073,.16,.23]],{line:0.34,hinge:0.12,angle:0.44},7);
 for(const s of [-1,1]){
  tip(q,[s*.182,.023,.37],[s*.36,.005,.56],.091,.08,2);
  tip(q,[s*.36,.005,.56],[s*.126,-.014,.811],.08,.027,4);
  tip(q,[s*.126,-.014,.811],[s*.055,-.011,.69],.027,.007,1);
 }
-happy(q,{mouthY:.001,width:.153,curve:.041,cheekY:.071,cheekX:.087,cheekR:.027,tilt:.55});
+happy(q,{width:.153,cheekY:.071,cheekX:.087,cheekR:.027,tilt:.55});
 q=piece('head-tortoise','Tortoise beak','head',layout(.252,.225,.39,.33,.19,[0,.25,.57]));
-jaw(q,[[-.26,-.17,.17,.17],[.06,-.132,.228,.211],[.31,-.085,.29,.275],[.47,-.071,.29,.258],[.61,-.054,.215,.181],[.66,-.033,.102,.118]],0);
-happy(q,{mouthY:.012,width:.153,curve:.044,cheekY:.103,cheekX:.066,cheekR:.031,noseY:.136,tilt:.61});
+hingedJaw(q,[[-.26,-.17,.17,.17],[.06,-.132,.228,.211],[.31,-.085,.29,.275],[.47,-.071,.29,.258],[.61,-.054,.215,.181],[.66,-.033,.102,.118]],{line:0.46,hinge:0.25,angle:0.43},0);
+happy(q,{width:.153,cheekY:.103,cheekX:.066,cheekR:.031,noseY:.136,tilt:.61});
 q=piece('head-meerkat','Meerkat ears','head',layout(.184,.313,.29,.52,.14,[0,.33,.38]));
-jaw(q,[[-.21,-.21,.31,.21],[.05,-.14,.46,.244],[.28,-.08,.38,.227],[.39,-.055,.21,.181],[.63,-.04,.131,.101]]);
+hingedJaw(q,[[-.21,-.21,.31,.21],[.05,-.14,.46,.244],[.28,-.08,.38,.227],[.39,-.055,.21,.181],[.63,-.04,.131,.101]],{line:0.36,hinge:0.18,angle:0.42});
 for(const s of [-1,1])egg(q,[s*.178,.443,.09],[.091,.129,.070],1,7,4);
 
-happy(q,{mouthY:.023,width:.125,curve:.046,cheekY:.108,cheekX:.066,cheekR:.029,noseY:.106,tilt:.60});
+happy(q,{width:.125,cheekY:.108,cheekX:.066,cheekR:.029,noseY:.106,tilt:.60});
 
 foot(piece('legs-plank','Square feet','legs'),[[0,1,0,.141,.182],[.051,.70,-.045,.141,.148],[.133,.35,.014,.114,.122],[.172,.056,.133,.112,.145],[.172,.031,.133,.111,.143]]);
 foot(piece('legs-web','Webbed paddles','legs'),[[0,1,0,.187,.166],[.13,.61,-.13,.167,.163],[.20,.27,-.14,.102,.116],[.26,.05,.08,.208,.244],[.26,.031,.08,.205,.242]],1);
