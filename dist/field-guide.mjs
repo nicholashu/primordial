@@ -4,7 +4,7 @@ export const GUIDE_ENTRIES=Object.freeze([
   action:'Start in the Workshop.',
   copy:[
    'Choose a torso, head, and legs in Body. Try a different tail or back in Details. Drag the creature to see it from another angle.',
-   'Edit anatomy lets you bend the spine and place legs. None of this needs to be perfect before your first outing.',
+   'The Anatomy tab lets you bend the spine and place legs. None of this needs to be perfect before your first outing.',
    'Give it a name in Gene and choose Save to keep this design in your local collection.',
   ],
  }),
@@ -22,7 +22,7 @@ export const GUIDE_ENTRIES=Object.freeze([
   action:'If a route blocks you, choose Edit creature.',
   copy:[
    'Try Crouch (C on keyboard) at a low roof. If it still blocks you, lower Height in Body. For mud, try Webbed paddles in the Legs rail.',
-   'Custom legs can have their own foot pieces. If changing the Legs rail does not help, open Edit anatomy and check the leg attachments.',
+   'Custom legs can have their own foot pieces. If changing the Legs rail does not help, open Anatomy and check the leg attachments.',
    'Choose Hatch or Continue to return. Retry assisted reuses the last blocked route. The Trail journal shows which route got you through, and lets you replay a cleared habitat.',
   ],
  }),

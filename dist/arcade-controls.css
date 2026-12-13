@@ -93,7 +93,7 @@ body[data-lab-replay=on] #console #habitat-camera .habitat-actions{display:none}
 
 /* The workshop uses the same raised purple buttons as Save and the same
    lime scan stripe as Journal. Apply that material without enlarging menus. */
-#console #creator :is(.part-options button,.trail-pigments button,#rig-panel button,#rig-toggle,[data-field-guide-open],.gene-section>summary,.gene-page select,.body-chooser .body-page,.choice-rail button),
+#console #creator :is(.part-options button,.trail-pigments button,#rig-panel button,[data-field-guide-open],.gene-section>summary,.gene-page select,.body-chooser .body-page,.choice-rail button),
 #console :is(#expedition-journal,#crossing-compare,#game-modes) button{
  box-sizing:border-box;
  border:3px solid var(--cabinet-bevel);
@@ -161,3 +161,28 @@ body[data-lab-replay=on] #console #habitat-camera .habitat-actions{display:none}
 #console #creator .gene-featured{grid-template-columns:minmax(0,1fr);align-items:start}
 #console #creator .gene-featured button{width:100%;min-height:44px}
 #console #creator .gene-section>summary::after{margin-inline-start:auto}
+
+/* Save is a workshop header command. These controls never imply gamepad
+   support, and the expedition shortcuts stay together at the bottom. */
+#console .console-head .workshop-save{
+ position:absolute;z-index:8;pointer-events:auto;top:clamp(10px,2.4dvh,24px);left:clamp(9px,2.6vw,24px);
+ min-width:58px;min-height:44px;padding:4px 9px;
+ border:3px solid var(--cabinet-bevel);border-radius:8px;
+ color:var(--cabinet-ink);background:var(--cabinet-command);
+ text-shadow:1px 2px #36263c;box-shadow:inset 0 0 0 2px #514063,2px 3px #140f22;
+ font:clamp(12px,1.5vw,22px)/1 var(--pixel);text-transform:uppercase;
+}
+body:not([data-screen=lab]) #console .console-head .workshop-save{display:none}
+body[data-screen=lab] #console .console-head .brand{margin-inline-start:clamp(66px,7.2vw,106px)}
+body[data-screen=lab] #console .game-dock #wander{min-width:0}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ body[data-screen=lab] #console .console-head .brand{margin-inline-start:0;position:absolute;top:52px;left:10px;gap:4px}
+ body[data-screen=lab] #console .console-head .brand h1{font-size:clamp(14px,4.65vw,29px)}
+ body[data-screen=lab] #console .console-head .brand .logo{font-size:clamp(14px,4.3vw,25px)}
+ body[data-screen=lab] #console .console-head .brand .eyebrow{display:none}
+}
+#console #creator .builder-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+#console #creator .builder-nav button{min-width:0;font-size:clamp(10px,1.17vw,19px)}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ #console #creator .builder-nav button{font-size:clamp(9px,2.55vw,13px);padding-inline:1px}
+}

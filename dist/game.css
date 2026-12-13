@@ -22,7 +22,7 @@ body[data-screen=lab] .view .lab-props::after{background:linear-gradient(0deg,#2
 body[data-screen=lab] .console-nav [data-screen-link=lab],body[data-screen=lab] .console-nav [data-screen-link=play]{display:none}
 body[data-screen=lab] #creator{position:absolute;top:9.5%;bottom:16%;right:3.3%;width:39%;height:auto;border:4px solid #8d769f!important;box-shadow:inset 0 0 0 3px #4e385f,0 8px 0 #241b34,4px 4px 12px #050510ae;border-radius:18px;clip-path:var(--cut);background:linear-gradient(#171328ef,#17142ae9 70%,#1c1729ee);padding:0 16px 7px;z-index:7;display:flex;overflow:auto;scrollbar-width:thin}
 #creator>.specimen,#creator>h2,#creator>p{display:none}
-#creator .builder-nav{margin:0 -16px 12px;padding:0;border:0;grid-template-columns:repeat(4,1fr);gap:2px;background:#564063;min-height:48px;position:sticky;top:0;z-index:1}
+#creator .builder-nav{margin:0 -16px 12px;padding:0;border:0;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:#564063;min-height:48px;position:sticky;top:0;z-index:1}
 #creator .builder-nav button{border-radius:5px 5px 0 0;min-height:48px;padding:5px 2px;box-shadow:inset 0 -4px #191224;text-align:center;font:clamp(10px,1.45vw,24px) var(--pixel);background:linear-gradient(#69537f,#302342 45%,#251d3c);border-color:#7b6692;color:#ffeef3}
 #creator .builder-nav button[aria-pressed=true]{background:repeating-linear-gradient(0deg,#e6fd84 0 3px,#d9f470 3px 5px);color:#211c33;box-shadow:0 0 15px #d6fb8c60}
 #creator legend,#creator .range,#creator label{font:clamp(11px,1.4vw,23px) var(--pixel);color:#fff2dc;letter-spacing:.035em}
@@ -52,14 +52,11 @@ body[data-screen=lab] #creator{position:absolute;top:9.5%;bottom:16%;right:3.3%;
 .game-dock .dock-main{display:flex;gap:12px;align-items:end}
 .game-dock button{min-height:clamp(43px,7.2dvh,79px);padding:3px 19px;font:clamp(13px,2.3vw,34px) var(--pixel);border:4px solid #857399;border-radius:10px;color:#fff0da;background:linear-gradient(#463454,#241e40);text-shadow:1px 2px #36263c;box-shadow:inset 0 0 0 2px #514063,3px 4px #140f22;white-space:nowrap}
 .game-dock #hatch{width:auto;padding-inline:clamp(10px,3vw,50px);border:4px solid #f1ffa1;color:#181322;background:repeating-linear-gradient(0deg,#dcf977 0 3px,#c9e85f 3px 6px);text-shadow:none}
-.game-control-legend{position:absolute;z-index:8;inset:auto 0 0;display:flex;gap:15px;align-items:center;height:5.5%;padding:0 3.4%;font:clamp(9px,1.1vw,17px) var(--pixel);color:#faf0e4;background:#130e1fe8}
-.game-control-legend b{display:inline-grid;place-items:center;background:#b5d76c;color:#181221;border-radius:50%;width:1.56em;height:1.56em;margin-right:4px}
-.game-control-legend span:nth-child(2) b{background:#df6e79}.game-control-legend span:nth-child(3) b{background:#ada0b5}
 body[data-screen=lab] .view-top{left:6%;right:46%;top:auto;bottom:20%;justify-content:space-between}
 body[data-screen=lab] .view-top .scene-tag,body[data-screen=lab] .view-top #view,body[data-screen=lab] .view-bottom,body[data-screen=lab] footer,body[data-screen=lab] .touch{display:none}
 body[data-screen=lab] #camera{font:clamp(9px,1.25vw,17px) var(--pixel);letter-spacing:.03em;border:2px solid #8d729b;border-radius:7px;background:#17152bc4;color:#fff0e0;padding:8px 9px}
 body[data-screen=play] .view{border-radius:inherit}
-body[data-screen=play] .game-dock,body[data-screen=play] .game-control-legend,body[data-screen=play] .view-bottom{display:none}
+body[data-screen=play] .game-dock,body[data-screen=play] .view-bottom{display:none}
 body[data-screen=play] .console-head .brand>div{gap:2px}
 body[data-screen=play] .console-head .brand .eyebrow{display:none}
 body[data-screen=play] .console-head .brand h1{font-size:clamp(24px,3.65vw,53px);color:#ffe8d1;text-shadow:3px 2px #9b569d,-2px 0 #f1bd5d}
@@ -82,7 +79,7 @@ body[data-screen=play] .game-objectives{top:17%;right:2.8%;gap:8px;padding:11px 
 body[data-screen=play] .game-evolution{bottom:4.4%;right:2.8%;display:grid;grid-template-columns:1fr auto;gap:6px;padding:9px 13px;width:31%;max-width:460px}
 .game-evolution .hud-meter{grid-column:1/-1}.game-evolution .hud-meter>i{width:100%;min-width:100%;height:13px}
 body[data-screen=play] .game-map{width:clamp(60px,13vw,176px);height:clamp(60px,13vw,176px);left:3%;bottom:4%;border:2px solid #f4daa2;background:repeating-radial-gradient(ellipse,#666d708c 0 14px,#45514e65 14px 25px),#232a4499;box-shadow:0 0 0 4px #34234555}
-body[data-screen=trials] .game-dock,body[data-screen=trials] .game-control-legend,body[data-screen=trials] footer{display:none}
+body[data-screen=trials] .game-dock,body[data-screen=trials] footer{display:none}
 body[data-screen=trials] .layout{bottom:39%}body[data-screen=trials] .view{height:100%}body[data-screen=trials] .view-top{top:85px}
 body[data-screen=trials] #evolution{position:absolute;inset:auto 2.7% 3% 2.7%;height:35%;overflow:auto;z-index:7}.trial-top h2{font-family:var(--pixel)}
 @media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
@@ -102,7 +99,6 @@ body[data-screen=trials] #evolution{position:absolute;inset:auto 2.7% 3% 2.7%;he
  #creator input[type=range]::-webkit-slider-thumb{height:14px;width:13px}
  #creator .range{margin:4px 0 0}#creator .sw{height:22px}.maker-panels [data-maker-panel]:not([hidden]){display:block}.maker-panels{min-height:0}
  .game-dock{bottom:3.6%;left:2.4%;right:2.4%;gap:6px}.game-dock button{min-height:36px;padding:2px 7px;border-width:3px!important;font-size:12px}.game-dock .dock-main{gap:6px}.game-dock #hatch{padding-inline:11px}
- .game-control-legend{height:3%;font-size:8px;gap:8px}
  body[data-screen=lab] .view-top{bottom:13%;right:25%}
  body[data-screen=play] header.console-head{padding:8px 2.9%;height:16%;display:flex}
  body[data-screen=play] .brand .logo{display:grid}body[data-screen=play] .brand h1{font-size:20px}
@@ -243,7 +239,6 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
  .game-dock{bottom:calc(9px + env(safe-area-inset-bottom,0px));left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
  .game-dock button{min-height:44px;min-width:0;font-size:clamp(10px,3vw,15px)}
  .game-dock #hatch{font-size:clamp(12px,3.35vw,16px)}
- .game-control-legend{display:none}
  body[data-screen=play] header.console-head{
   padding-top:max(8px,env(safe-area-inset-top,0px));min-height:0;
  }
@@ -297,7 +292,6 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
  #creator .specimen-readout{flex:none;margin:0;padding:0 8px;min-height:23px}
  .game-dock{bottom:calc(6px + env(safe-area-inset-bottom,0px))}
  .game-dock button{min-height:44px}
- .game-control-legend{display:none}
  .console-head .console-tools{top:4px}
  body[data-screen=play] .game-profile{top:32px;padding:5px 8px;font-size:10px}
  body[data-screen=play] .game-objectives{top:32px;gap:3px;padding:5px 8px;font-size:10px}
@@ -381,13 +375,6 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
 
 /* Anatomy workbench: same screen and viewport as the creature creator. */
 #rig-panel,#rig-overlay{display:none}
-#creator #rig-toggle{
- grid-column:1/-1;align-self:start;justify-self:start;display:block;
- min-height:34px;margin:5px 0 2px;padding:4px 8px;
- background:#2c2442;color:#f8e9fb;border:2px solid #8d75a6;border-radius:4px;
- font:clamp(10px,1.15vw,16px) var(--pixel);
-}
-body[data-screen=lab][data-rig-edit=on] #creator>.builder-nav,
 body[data-screen=lab][data-rig-edit=on] #creator>.maker-panels,
 body[data-screen=lab][data-rig-edit=on] #creator>.specimen-readout{display:none}
 body[data-screen=lab][data-rig-edit=on] #rig-panel{
@@ -427,7 +414,7 @@ body[data-screen=lab][data-rig-edit=on] #rig-overlay{display:block}
  border:2px solid #806895;border-radius:4px;background:#302440;color:#f8eafa;
  font:clamp(10px,1.15vw,16px) var(--pixel);
 }
-#creator #rig-panel button:focus-visible,#creator #rig-toggle:focus-visible{outline:2px solid #effb8a;outline-offset:1px}
+#creator #rig-panel button:focus-visible,#creator .builder-nav button:focus-visible{outline:2px solid #effb8a;outline-offset:1px}
 #creator #rig-panel button[aria-pressed=true],#creator #rig-close,#creator #rig-walk{
  background:#d9ef83;color:#281b31;border-color:#f2ffa4;
 }
@@ -444,7 +431,6 @@ body[data-screen=lab][data-rig-edit=on] #rig-overlay{display:block}
 }
 @media (max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait), (max-height:520px) and (orientation:landscape){
  #creator #rig-panel{padding:6px 7px 8px}
- #creator #rig-toggle{min-height:34px;font-size:11px}
  #creator #rig-panel button{min-height:34px;font-size:11px}
  #creator #rig-panel .rig-params input[type=range]{margin-bottom:5px}
 }
@@ -551,28 +537,6 @@ body[data-habitat=roam] #habitat-camera{left:auto;bottom:auto;right:3%;top:calc(
 
 /* Expedition journal and safe, tappable campaign controls. */
 #burrow-restart,#expedition-workshop{background:#e4ee94;color:#21192d;border-color:#f5f8b2;box-shadow:inset 0 -3px #aeb564}
-#expedition-journal{
- width:min(530px,calc(100vw - 22px));max-height:calc(100dvh - 22px);overflow:auto;margin:auto;
- padding:0;border:3px solid #bd9dcc;border-radius:9px;
- background:#231a35;color:#f9ebd2;box-shadow:0 14px 64px #110a22d4,inset 0 0 0 4px #3d2d52;
-}
-#expedition-journal::backdrop{background:#0e081bce}
-.journal-frame{padding:clamp(12px,4vw,28px)}
-.journal-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#deb3ea;font:12px var(--pixel)}
-#expedition-title{padding:8px 0;margin:0;color:#f7e0a4;text-transform:uppercase;font:clamp(22px,5.4vw,39px)/1.04 var(--pixel)}
-#expedition-journal p,#expedition-entries small{color:#e5d9ef;font:500 13px/1.4 ui-monospace,monospace}
-#expedition-entries{display:grid;gap:4px;margin:12px 0;padding:0;list-style:none}
-#expedition-entries li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:6px 3px 6px 0;border-bottom:1px solid #695178}
-#expedition-entries strong{font:clamp(14px,3.5vw,22px) var(--pixel);color:#faedc6}
-#expedition-entries small{grid-row:2;grid-column:1}
-#expedition-entries button{grid-column:2;grid-row:1/span 2}
-#expedition-journal button{
- border:2px solid #997cb5;border-radius:4px;min-height:44px;padding:4px 9px;font:12px var(--pixel);text-transform:uppercase;
- color:#fff1d1;background:#3a2a50;
-}
-#expedition-journal button:disabled{opacity:.45;cursor:default}
-#expedition-workshop{margin-top:13px}
-#expedition-journal #expedition-workshop{background:#e4ee94;color:#21192d;border-color:#f5f8b2}
 @media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
  .burrow-message{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
  .burrow-message[data-kind=win]{display:grid;grid-template-columns:1fr 1fr}
@@ -619,7 +583,7 @@ body[data-habitat=roam] #habitat-camera{left:auto;bottom:auto;right:3%;top:calc(
  #creator .eye-options button{min-height:56px}
  #creator .eye-options button::before{width:min(43%,44px)}
  #creator .sw{height:32px}
- #creator #rig-toggle,#creator #rig-panel button{min-height:47px;font-size:16px}
+ #creator #rig-panel button{min-height:47px;font-size:16px}
  .game-dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
  .game-dock button{min-height:62px;font-size:19px}
  .game-dock #hatch{font-size:21px}

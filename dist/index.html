@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Build a tiny creature and take your first steps in a retro 3D tidal pool."><title>Primordial | Creature Lab</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./console.css"><link rel="stylesheet" href="./game.css"><link rel="stylesheet" href="./worlds.css"><link rel="stylesheet" href="./field-presentation.css"><link rel="stylesheet" href="./evolution-lab.css"><link rel="stylesheet" href="./field-guide.css"><link rel="stylesheet" href="./workshop-polish.css"><link rel="stylesheet" href="./arcade-controls.css"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Build a tiny creature and take your first steps in a retro 3D tidal pool."><title>Primordial | Creature Lab</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./console.css"><link rel="stylesheet" href="./game.css"><link rel="stylesheet" href="./worlds.css"><link rel="stylesheet" href="./field-presentation.css"><link rel="stylesheet" href="./evolution-lab.css"><link rel="stylesheet" href="./field-guide.css"><link rel="stylesheet" href="./workshop-polish.css"><link rel="stylesheet" href="./arcade-controls.css"><link rel="stylesheet" href="./trail-journal.css"></head>
 <body data-screen="lab" data-crt="on"><main id="console">
-<header class="console-head"><div class="brand"><span class="logo" aria-hidden="true">◉</span><div><span class="eyebrow">CREATURE LAB</span><h1>Primordial<span>.</span></h1></div></div>
+<header class="console-head"><button id="save-specimen" class="workshop-save" type="button">Save</button><div class="brand"><span class="logo" aria-hidden="true">◉</span><div><span class="eyebrow">CREATURE LAB</span><h1>Primordial<span>.</span></h1></div></div>
 <nav class="console-nav" aria-label="Game screens"><button type="button" data-screen-link="lab" aria-pressed="true">WORKSHOP</button><button type="button" data-screen-link="play" aria-pressed="false">HABITAT</button><button type="button" data-screen-link="trials" aria-pressed="false">GAIT TRIALS</button><button type="button" id="open-evolution-lab">Evolution Lab</button></nav>
 <div class="console-tools"><button id="sound-quick" type="button" aria-pressed="false" title="Turn sound on">♪ <span>OFF</span></button><button id="crt-toggle" type="button" aria-pressed="true" title="Toggle CRT distortion and scan lines">CRT</button><button id="fullscreen" type="button" title="Toggle browser fullscreen" aria-label="Toggle fullscreen">⛶</button></div></header>
 <div class="layout">
@@ -43,9 +43,9 @@
 <div class="touch" aria-label="Movement controls"><button data-key="ArrowUp" aria-label="Move up">▲</button><button data-key="ArrowLeft" aria-label="Move left">◀</button><button data-key="ArrowDown" aria-label="Move down">▼</button><button data-key="ArrowRight" aria-label="Move right">▶</button></div>
 </section>
 <aside id="creator" aria-label="Manual character creator"><div class="specimen">SPECIMEN / <span id="speciesNo">001</span></div><h2 id="species">Bogbean</h2><p id="speciesCopy">A curious little amphibian built for a soft landing.</p>
-<div class="builder-nav" role="group" aria-label="Creator sections"><button type="button" data-maker-tab="shape" aria-pressed="true">BODY</button><button type="button" data-maker-tab="details" aria-pressed="false">DETAILS</button><button type="button" data-maker-tab="colour" aria-pressed="false">COLOUR</button><button type="button" data-maker-tab="gene" aria-pressed="false">GENE</button></div>
+<div class="builder-nav" role="group" aria-label="Creator sections"><button type="button" data-maker-tab="shape" aria-pressed="true">BODY</button><button id="rig-toggle" type="button" data-maker-tab="anatomy" aria-controls="rig-panel" aria-pressed="false">ANATOMY</button><button type="button" data-maker-tab="details" aria-pressed="false">DETAILS</button><button type="button" data-maker-tab="colour" aria-pressed="false">COLOUR</button><button type="button" data-maker-tab="gene" aria-pressed="false">GENE</button></div>
 <div class="maker-panels"><div data-maker-panel="shape">
-<div class="guide-workshop-actions"><button id="rig-toggle" type="button" aria-controls="rig-panel" aria-expanded="false">Edit anatomy</button><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide">Field guide</button><button id="game-modes-open" type="button" aria-haspopup="dialog" aria-controls="game-modes">Modes</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden>Compare last run</button></div>
+<div class="guide-workshop-actions"><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide">Field guide</button><button id="game-modes-open" type="button" aria-haspopup="dialog" aria-controls="game-modes">Modes</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden>Compare last run</button></div>
 <fieldset><legend class="body-caption">TORSO <span id="body-label" class="choice-label">WOBBLET</span></legend>
 <div class="body-chooser">
 <button type="button" class="body-page" id="body-prev" aria-label="Previous torsos" aria-controls="body-options" disabled><span aria-hidden="true"></span></button>
@@ -153,8 +153,7 @@
 <div class="rig-footer"><button id="rig-reset" type="button">Reset anatomy</button><button id="rig-walk" type="button">Walk test</button></div>
 </section>
 </aside></div>
-<div class="game-dock"><button id="shuffle-specimen" type="button">⚄ RANDOM</button><div class="dock-main"><button id="save-specimen" type="button">SAVE</button><button id="hatch" type="button" class="primary" disabled>▶ HATCH</button><button id="wander" type="button" aria-pressed="false" title="Take this creature to the playground">Playground</button></div></div>
-<div class="game-control-legend"><span><b>A</b> SELECT</span><span><b>B</b> BACK</span><span><b>R</b> ROTATE</span></div>
+<div class="game-dock"><button id="shuffle-specimen" type="button">⚄ RANDOM</button><div class="dock-main"><button id="wander" type="button" aria-pressed="false" title="Take this creature to the playground">Playground</button><button id="hatch" type="button" class="primary" disabled>▶ HATCH</button></div></div>
 <section id="evolution" aria-labelledby="trial-title">
 <div class="trial-top"><div><div class="eyebrow">FIELD NOTES / 02</div><h2 id="trial-title">The tidewalk trials</h2><p>Choose a body above. Six generations try the same course; each starts from the best gait so far.</p></div>
 <div class="trial-actions"><button id="trial-start" class="primary" type="button">▶ Run evolution</button><button id="trial-step" type="button" hidden>Pause</button><button id="trial-replay" type="button" disabled>Replay winner</button><button id="trial-reset" type="button" hidden>Back to habitat</button></div></div>
@@ -197,12 +196,19 @@
 </dialog>
 <dialog id="expedition-journal" aria-labelledby="expedition-title">
 <div class="journal-frame">
-  <div class="journal-top"><span id="expedition-count">EXPEDITION · 0 / 3</span><button id="expedition-close" type="button" aria-label="Close trail journal">Close</button></div>
-  <h2 id="expedition-title">Trail journal</h2>
-  <p id="expedition-copy">Three habitats. Bring a creature that can find a way through each.</p>
-  <ol id="expedition-entries"></ol><p id="expedition-rewards"></p>
-  <p id="expedition-saving" role="status">Progress is saved in this browser.</p>
+ <header class="journal-top">
+  <div><span id="expedition-count">EXPEDITION · 0 / 3</span><h2 id="expedition-title">Trail journal</h2></div>
+  <button id="expedition-close" type="button" aria-label="Close trail journal" autofocus>Close</button>
+ </header>
+ <div class="journal-scroll" tabindex="0" aria-label="Expedition stops">
+  <p id="expedition-copy">Find a glow seed in each habitat.</p>
+  <ol id="expedition-entries"></ol>
+  <p id="expedition-rewards"></p>
+ </div>
+ <footer class="journal-footer">
+  <p id="expedition-saving" role="status">Progress saved on this device.</p>
   <button id="expedition-workshop" type="button">Back to workshop</button>
+ </footer>
 </div>
 </dialog>
 <dialog id="game-modes" aria-labelledby="mode-menu-title"><section class="lab-shell">

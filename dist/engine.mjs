@@ -201,7 +201,7 @@ function persistCampaign(immediate=false){
  clearTimeout(campaignWrite);
  const store=()=>{
   campaignSaved=writeCampaign(db,campaign);
-  $('#expedition-saving').textContent=campaignSaved?'Progress and the current creature are saved in this browser.':'This browser blocked saving. Progress will last until you close or reload this page.';
+  $('#expedition-saving').textContent=campaignSaved?'Saved in this browser.':'Saving is blocked. Progress will be lost when you close or reload.';
  };
  if(immediate)store();else campaignWrite=setTimeout(store,180);
 }
@@ -218,36 +218,39 @@ function openJournal(){
  if(!partsLibrary)return;
  const count=campaign?.medals.filter(Boolean).length??0;
  const earned=earnedPigments(campaign);
- $('#expedition-rewards').textContent=earned.length?'Trail pigments: '+earned.map(p=>p.label).join(', ')+'. Equip them in Workshop → Colour.':'Cross both routes in a habitat to unlock its pigment.';
+ $('#expedition-rewards').textContent=earned.length?'Pigments earned: '+earned.map(p=>p.label).join(', ')+'. Equip them in Colour.':'Clear both routes in a habitat to earn its pigment.';
  $('#expedition-count').textContent=String(count)+' / 3 GLOW SEEDS';
  $('#expedition-title').textContent=count===3?'Expedition complete':'Trail journal';
- $('#expedition-copy').textContent=count===3?'All three seeds found. A seed lamp now lights your workshop. Your first winning build for each recorded route stays here.':'Find one seed in each habitat. The journal keeps the first build to win each route.';
+ $('#expedition-copy').textContent=count===3?'All three glow seeds found. Your first winning builds are below.':'Find one glow seed per habitat. This journal keeps the first build to clear each route.';
  const list=$('#expedition-entries');
  list.replaceChildren(...HABITATS.map(({name},i)=>{
-  const li=document.createElement('li'),label=document.createElement('strong'),note=document.createElement('small'),button=document.createElement('button');
-  label.textContent=name;
+  const li=document.createElement('li'),heading=document.createElement('header'),label=document.createElement('h3'),note=document.createElement('small'),button=document.createElement('button');
+  heading.className='journal-habitat';label.textContent=name;
   const medal=campaign?.medals[i],history=(campaign?.crossings??[]).filter(row=>row.stage===i);
   const routes=new Set([medal,...(campaign?.discovered?.[i]??[]),...history.map(h=>h.route)].filter(Boolean));
-  note.textContent=medal?[...routes].map(route=>routeNames(i)[route]).join(' · ')+' discovered':i<=furthest()?'Ready to explore':'Finish the previous habitat';
+  const missing=[...routes].filter(route=>!history.some(build=>build.route===route));
+  note.textContent=medal?routes.size+' / 2 routes cleared':i<=furthest()?'Ready to explore':'Locked';
   button.type='button';button.textContent=medal?'Replay':'Enter';button.setAttribute('aria-label',button.textContent+' '+name);button.disabled=i>furthest();
   button.addEventListener('click',()=>{expedition.close();launchHabitat(i,true);});
-  li.append(label,note,button);
+  const copy=document.createElement('div');copy.append(label,note);heading.append(copy,button);li.append(heading);
   if(history.length){
    const tray=document.createElement('div');tray.className='expedition-specimens';
    for(const row of history){
     const variant=document.createElement('div'),thumb=document.createElement('div'),data=document.createElement('div'),title=document.createElement('strong'),route=document.createElement('small'),use=document.createElement('button');
+    variant.className='journal-build';thumb.className='journal-build-thumb';thumb.setAttribute('aria-hidden','true');data.className='journal-build-copy';
     const specimenName=row.design.name||names[row.design.form];
     title.textContent=specimenName;route.textContent=routeNames(i)[row.route];
     drawBodyThumb(thumb,row.design.form,row.design);
     use.type='button';use.textContent='Use build';use.setAttribute('aria-label','Use '+specimenName+' from '+route.textContent);
     use.addEventListener('click',()=>{expedition.close();selectScreen('lab');editingId='';showDesign(row.design,true);$('#creator-status').textContent='Loaded the first winning build from '+route.textContent+'.';});
-    data.append(title,route);variant.append(thumb,data,use);tray.append(variant);
+    data.append(route,title);variant.append(thumb,data,use);tray.append(variant);
    }
    li.append(tray);
-  }else if(medal){const legacy=document.createElement('small');legacy.className='legacy-trail';legacy.textContent='This earlier win has no saved specimen.';li.append(legacy);}
+  }
+  if(missing.length){const legacy=document.createElement('p');legacy.className='legacy-trail';legacy.textContent='No saved build: '+missing.map(route=>routeNames(i)[route]).join(', ')+'.';li.append(legacy);}
   return li;
  }));
- $('#expedition-saving').textContent=campaignSaved?'Progress and the current creature are saved in this browser.':'This browser blocked saving. Progress will last until you close or reload this page.';
+ $('#expedition-saving').textContent=campaignSaved?'Saved in this browser.':'Saving is blocked. Progress will be lost when you close or reload.';
  if(!expedition.open)expedition.showModal();
 }
 let assistedCrossing=false,activeGuidance=null,retryCrossing=null;
@@ -582,7 +585,7 @@ function selectScreen(next,wantedHabitat='burrow'){
  if(race&&next!=='trials')endTrial();
  if(wander)wanderMode(false);
  goal=null;trailLineUp=null;keys.clear();clearRoute();orbitPointer=null;delete screenCanvas.dataset.spinning;
- if(next!=='lab')anatomy.setOpen(false);
+ if(next!=='lab'&&anatomy.active())makerTab('shape');
  if(next!=='play'&&walkTest){walkTest.status.hidden=true;walkTest=null;}
  stepState=newStepState();audioSurface=null;fieldMarks.clear();landedFeet.clear();lastFieldHint='';crouchOn=false;crouchVisual=0;jumpState=GROUNDED;
  screen=next;lastChomp=-Infinity;document.body.dataset.screen=screen;
@@ -1187,6 +1190,8 @@ function updateDesign(patch,inspect=true,group){
  showDesign({...design,name:$('#specimen-name').value,...patch},inspect,true,true,group);
 }
 function makerTab(value){
+ const edit=value==='anatomy';
+ if(anatomy.active()!==edit)anatomy.setOpen(edit);
  for(const b of document.querySelectorAll('[data-maker-tab]'))b.setAttribute('aria-pressed',String(b.dataset.makerTab===value));
  for(const section of document.querySelectorAll('[data-maker-panel]'))section.hidden=section.dataset.makerPanel!==value;
  if(value==='gene')redrawFieldCard();
@@ -1261,6 +1266,7 @@ const walkBadge=document.createElement('output');walkBadge.className='walk-badge
 const anatomy=createRigEditor({
  enabled:!!partsLibrary,legOptions:partsLibrary?PART_IDS.legPiece.map(id=>partsLibrary.get(id)):[],getDesign:()=>design,apply:patch=>updateDesign(patch,true,historyGesture??undefined),
  preview:()=>{labTarget=1.58;labHeading=1.58;},
+ onExit:()=>{makerTab('shape');$('[data-maker-tab="shape"]').focus({preventScroll:true});},
  getContext:()=>{
   if(!partsLibrary||!camera)return null;
   const layout=creatureRig(partsLibrary,design),b=screenCanvas.getBoundingClientRect(),factor=.92*(BODIES[form].preview??1);

@@ -10,7 +10,7 @@ export function applyRigLegPart(design,part){
 export function resetAnatomyItemPatch(tool,defaultPart){
  return tool==='legs'?{length:1,angle:0,part:defaultPart}:{dy:0,radius:1};
 }
-export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk,legOptions=[]}){
+export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk,onExit,legOptions=[]}){
  const panel=sel('rig-panel'),overlay=sel('rig-overlay'),stage=sel('scene'),lines=sel('rig-lines');
  const openButton=sel('rig-toggle'), close=sel('rig-close'), spine=sel('rig-spine'),legs=sel('rig-leg'), add=sel('rig-add'),remove=sel('rig-delete'),duplicate=sel('rig-duplicate');
  const modelField=sel('rig-leg-model'),applyAll=sel('rig-apply-all'),resetOne=sel('rig-reset-one');
@@ -62,7 +62,7 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
  }
  function setOpen(on){
   active=!!on&&enabled;document.body.dataset.rigEdit=active?'on':'off';
-  openButton.setAttribute('aria-expanded',String(active));placement=false;drag=null;
+  openButton.setAttribute('aria-pressed',String(active));placement=false;drag=null;
   if(active){preview();current=getDesign().rig.spine[Math.floor(getDesign().rig.spine.length/2)]?.id;tool='spine';updateControl();}
  }
  function save(list,id=current){
@@ -99,8 +99,7 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   for(let i=1;i<a.length;i++){const gap=a[i].u-a[i-1].u;if(gap>best){best=gap;start=(a[i].u+a[i-1].u)/2;}}
   append(start);
  }
- openButton.addEventListener('click',()=>setOpen(!active));
- close.addEventListener('click',()=>setOpen(false));
+ close.addEventListener('click',onExit);
  spine.addEventListener('click',()=>switchTool('spine'));legs.addEventListener('click',()=>switchTool('legs'));
  add.addEventListener('click',onAdd);
  add.addEventListener('pointerdown',e=>{if(tool==='legs')origin={x:e.clientX,y:e.clientY,id:e.pointerId};});
@@ -138,7 +137,7 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   status.textContent='Reset the selected '+(tool==='legs'?'leg':'joint')+'. Its placement is unchanged.';
  });
  sel('rig-reset').addEventListener('click',()=>{apply({rig:normalizeRig()});current=null;placement=false;updateControl();});
- sel('rig-walk').addEventListener('click',()=>{setOpen(false);walk();});
+ sel('rig-walk').addEventListener('click',()=>{onExit();walk();});
  const make=(item)=>{
   const b=document.createElement('button');b.type='button';b.className='rig-handle';b.dataset.handleId=item.id;
   b.addEventListener('pointerdown',e=>{

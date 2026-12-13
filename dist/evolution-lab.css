@@ -82,13 +82,6 @@ body[data-lab-replay=on] #burrow-hud,body[data-lab-replay=on] .touch,body[data-l
 #seed-trophy[hidden],body:not([data-screen=lab]) #seed-trophy{display:none}
 #seed-trophy{position:absolute;z-index:9;left:9%;top:18%;aspect-ratio:1;width:42px;border-radius:46%;padding:0;color:#fcf3a7;border:2px solid #e8cd87;background:#332448;box-shadow:0 0 13px #ffe6808c, inset 0 0 10px #f7718155;cursor:pointer}
 #seed-trophy span{text-shadow:0 0 9px #fff7a6;font-size:1.25rem}
-#expedition-entries .expedition-specimens,#expedition-entries .legacy-trail{grid-column:1/-1}
-.expedition-specimens{display:flex;flex-wrap:wrap;gap:5px 8px}
-.expedition-specimens>div{display:flex;align-items:center;flex:1 1 225px;min-width:0;gap:5px;border:1px solid #72598c;border-radius:5px;padding:3px;background:#322343}
-.expedition-specimens canvas{width:50px;height:auto;display:block;image-rendering:pixelated}
-#expedition-entries .expedition-specimens :is(strong,small){display:block;padding:1px;grid-column:auto;font-size:.69rem}
-#expedition-entries .expedition-specimens button{position:static;min-height:32px;margin-inline-start:auto;white-space:nowrap;grid-column:auto;font-size:.68rem}
-
 #creator .guide-workshop-actions{flex-wrap:wrap;justify-content:flex-start}
 #compare-crossing[hidden]{display:none}
 #creator #compare-crossing{min-height:40px;padding:3px 8px;background:#332443;color:#ffe9c2;font:clamp(10px,1vw,13px) var(--pixel);border:1px solid #9b7caf;white-space:nowrap}
