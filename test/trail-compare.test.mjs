@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {indexPieces} from '../dist/assembly.mjs';
+import {DEFAULT} from '../dist/creator.mjs';
+import {CHECKPOINT_KEY,crossingSnapshot,readCrossing,writeCrossing,compareBuilds} from '../dist/trail-compare.mjs';
+const parts=indexPieces(...['torsos','appendages'].map(x=>JSON.parse(readFileSync(new URL('../dist/parts-'+x+'.json',import.meta.url)))));
+const raw={version:1,habitat:'Flooded Burrow',route:'Root Tunnel',outcome:'high',crouched:false,design:DEFAULT};
+test('crossing compares a failed build against an edited draft without changing it',()=>{
+ const next={...DEFAULT,height:.75};
+ const result=compareBuilds(parts,raw,next);
+ assert.equal(result.previous.result,'Blocked by clearance');
+ assert.ok(result.changes.some(x=>/height/i.test(x)));
+ const height=result.metrics.find(x=>x.label==='Height');
+ assert.ok(Number(height.current)<Number(height.previous));
+ assert.equal(result.metrics.find(x=>x.label==='Feet').previous,'4');
+ assert.equal(next.height,.75);
+ assert.equal(raw.design.height,1);
+});
+test('crossing storage is independent and invalid checkpoints are ignored',()=>{
+ const data=new Map([['campaign','old']]);
+ const db={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+ assert.equal(writeCrossing(db,{...raw,crouched:true}),true);
+ assert.equal(readCrossing(db).crouched,true);
+ assert.equal(data.get('campaign'),'old');
+ assert.equal(crossingSnapshot({...raw,outcome:'nope'}),null);
+ assert.equal(crossingSnapshot({...raw,design:[]}),null);
+ data.set(CHECKPOINT_KEY,'malformed');
+ assert.equal(readCrossing(db),null);
+});

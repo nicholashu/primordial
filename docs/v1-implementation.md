@@ -45,3 +45,10 @@ Scope: all 70 numbered items in **Primordial: what I’d keep, cut and build nex
 - **Integrated in this tranche:** local prompt/seed variants with trait locks, same-course parent/child trial comparisons, persistent lineage and replay, automatic local director, external executable model adapter and bounded mock tests, recipe import/export, undo/redo, field cards and challenge codes, optional sound/haptics and contact marks, fixed Trials camera, three optional Free Walk discoveries, and a first Course Builder.
 - **Not equivalent to complete polish:** external provider is not connected to the hosted UI, some campaign mechanics are threshold approximations, and more content/art/UX work is still open. A browser preview and green tests are not same as a physical Android session. Do not describe the whole 70-point list as done.
 - **Next finish work:** custom course playtest replay recording; real model run and fair report while keeping the private site credential-safe; more distinctive level geometry and reactions; more targeted per-joint history and a full parent ghost model; tangible route/lineage reward; measured QA on phone and desktop.
+
+### Overnight release evidence
+
+- Playable custom 3D courses use shared physics and individual lane scenery; duplicate routes and moved start/goal were tested. Playtesting does not write campaign progress.
+- The Trail Journal retains first winning builds. The workshop reward opens it, and a winning creature can be restored. Older saves cannot recover a build they never recorded.
+- The Field Guide introduces the workshop and route controls. Crouch adds a slower, lower posture; the default creature can now clear the first tunnel without changing parts. Contact effects follow the terrain. Compare Last Run keeps the exact previous recipe and result separate from the current draft.
+- The local heuristic Director retains completed evidence across reloads. The optional Ollama adapter has automated protocol tests; no actual LLM provider run was verified. Physical phone, richer balance/traction and remaining art/UX suggestions are not signed off.

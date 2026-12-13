@@ -35,7 +35,7 @@
 <aside id="creator" aria-label="Manual character creator"><div class="specimen">SPECIMEN / <span id="speciesNo">001</span></div><h2 id="species">Bogbean</h2><p id="speciesCopy">A curious little amphibian built for a soft landing.</p>
 <div class="builder-nav" role="group" aria-label="Creator sections"><button type="button" data-maker-tab="shape" aria-pressed="true">BODY</button><button type="button" data-maker-tab="details" aria-pressed="false">DETAILS</button><button type="button" data-maker-tab="colour" aria-pressed="false">COLOUR</button><button type="button" data-maker-tab="gene" aria-pressed="false">GENE</button></div>
 <div class="maker-panels"><div data-maker-panel="shape">
-<div class="guide-workshop-actions"><button id="rig-toggle" type="button" aria-controls="rig-panel" aria-expanded="false">Edit anatomy</button><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide">Field guide</button></div>
+<div class="guide-workshop-actions"><button id="rig-toggle" type="button" aria-controls="rig-panel" aria-expanded="false">Edit anatomy</button><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide">Field guide</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden>Compare last run</button></div>
 <fieldset><legend class="body-caption">TORSO <span id="body-label" class="choice-label">WOBBLET</span></legend>
 <div class="body-chooser">
 <button type="button" class="body-page" id="body-prev" aria-label="Previous torsos" aria-controls="body-options" disabled><span aria-hidden="true"></span></button>
@@ -152,6 +152,12 @@
   <p id="expedition-saving" role="status">Progress is saved in this browser.</p>
   <button id="expedition-workshop" type="button">Back to workshop</button>
 </div>
+</dialog>
+<dialog id="crossing-compare" aria-labelledby="compare-title" aria-describedby="compare-caption">
+<div class="lab-shell"><header class="lab-top"><div><span class="lab-kicker">WORKSHOP / CROSSING NOTES</span><h2 id="compare-title">Compare last run</h2><p id="compare-caption"></p></div><button id="compare-close" type="button">Close</button></header>
+<div class="compare-pair"><figure><figcaption>Last run</figcaption><div id="compare-before"></div></figure><figure><figcaption>Current build</figcaption><div id="compare-after"></div></figure></div>
+<table class="compare-metrics"><thead><tr><th scope="col">Build trait</th><th scope="col">Last run</th><th scope="col">Current</th></tr></thead><tbody id="compare-metrics"></tbody></table>
+<p id="compare-edits"></p><p class="lab-evidence">Shows the standing build. Crouch changes clearance in play. Opening this panel does not change either creature.</p></div>
 </dialog>
 <dialog id="field-guide" aria-labelledby="guide-title" aria-describedby="guide-status">
  <div class="guide-frame">

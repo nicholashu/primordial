@@ -1,3 +1,4 @@
+import {crossingSnapshot,readCrossing,writeCrossing,compareBuilds} from './trail-compare.mjs';
 import {courseFromHash,courseHints,courseNames} from './course-data.mjs';
 import {newFreewalkActivities,stepFreewalkActivities,drawFreewalkActivities} from './freewalk-activities.mjs';
 import {createEvolutionLab} from './evolution-lab.mjs';
@@ -8,7 +9,7 @@ import {campaignFraming,trialFraming} from './camera-framing.mjs';
 import {makeRoamWorld} from './roam-world.mjs';
 import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,recordCampaignCrossing,writeCampaign} from './campaign-save.mjs';
-import {COURSE,HABITATS,newBurrow,burrowTraits,advanceBurrow,routePoints,routeNames,CROUCH_SCALE,crossingSurface} from './burrow.mjs';
+import {COURSE,HABITATS,newBurrow,burrowTraits,advanceBurrow,routePoints,routeNames,CROUCH_SCALE,crossingSurface,laneAt} from './burrow.mjs';
 import {BASIN_LIP,makeBurrowScenery} from './burrow-art.mjs';
 import {mouthAmount} from './mouth.mjs';
 import {bindRail,partPicker} from './picker.mjs';
@@ -622,6 +623,10 @@ function updateBurrow(dt,side,up){
    ...(f==='high'&&!crouchOn?{high:'Bonk! Try Crouch, or build a lower creature.'}:{}),
   };
   const blocked=['high','wide','mud','balance','grip'].includes(f);
+  if(blocked&&f!==lastFieldHint&&!creature.found){
+   const lane=chosenLane??(laneAt(old.x)==='tunnel'?'left':laneAt(old.x)==='mud'?'right':null);
+   saveLastCrossing(f,lane?level()[lane+'Name']:'',old.crouched||crouchOn);
+  }
   if((blocked||f==='sinking')&&f!==lastFieldHint)fieldFX.play(f==='mud'||f==='sinking'?'mud':f==='grip'?'scree':'bonk');
   if((f==='grip'||f==='mud'||f==='balance')&&f!==lastFieldHint){
    fieldMarks.contact({x:old.x,z:old.z,at:t,kind:f==='mud'?'ripple':'skid',y:f==='mud'?.043:.07,strength:1.65});
@@ -634,6 +639,8 @@ function updateBurrow(dt,side,up){
   courseNote('You made it across. The glow seed is just ahead.','clear');noticeUntil=t+5;
  }
  if(!old.found&&creature.found){
+  const shown=level(),via=creature.via;
+  saveLastCrossing('win',via===shown.left?shown.leftName:via===shown.right?shown.rightName:'',creature.crouched||crouchOn);
   lastChomp=performance.now();fieldFX.play('seed');goal=null;clearRoute();syncCrouch();
   if(inSandbox()){courseNote('Course cleared! Your expedition is unchanged.','win');courseHud();return;}
   if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
@@ -776,7 +783,36 @@ document.addEventListener('fullscreenchange',()=>$('#fullscreen').setAttribute('
 function choose(attr,value){document.querySelectorAll(`[${attr}]`).forEach(x=>x.setAttribute('aria-pressed',String(Number(x.getAttribute(attr))===value)));}
 let db,savedDiscoveries;try{db=window.localStorage;savedDiscoveries=JSON.parse(db.getItem('primordial.freewalk.v1'));}catch{}
 let freewalkState=newFreewalkActivities(savedDiscoveries),roamTraits=null;
-let collection=readSpecimens(db),editingId='';
+let collection=readSpecimens(db),editingId='',lastCrossing=readCrossing(db);
+const crossingCompare=$('#crossing-compare'),compareOpen=$('#compare-crossing');
+compareOpen.hidden=!lastCrossing;
+function saveLastCrossing(outcome,route,crouched){
+ const entry=crossingSnapshot({version:1,habitat:level().name,route,outcome,crouched,design});
+ if(!entry)return;
+ lastCrossing=entry;writeCrossing(db,entry);compareOpen.hidden=false;
+}
+function compareCell(tag,label){
+ const cell=document.createElement(tag);cell.textContent=label;return cell;
+}
+compareOpen.addEventListener('click',()=>{
+ const diff=compareBuilds(partsLibrary,lastCrossing,design);if(!diff)return;
+ const {previous,draft,metrics,changes}=diff;
+ $('#compare-caption').textContent=[previous.habitat,previous.route,previous.result,previous.crouched?'Crouching':'Standing'].filter(Boolean).join(' · ');
+ for(const [id,value] of [['compare-before',previous.design],['compare-after',draft]]){
+  const tile=$('#'+id);tile.replaceChildren();
+  drawBodyThumb(tile,value.form,value);
+  tile.append(compareCell('span',value.name||names[value.form]));
+ }
+ const rows=$('#compare-metrics');
+ rows.replaceChildren(...metrics.map(m=>{
+  const tr=document.createElement('tr'),th=compareCell('th',m.label);th.scope='row';
+  tr.append(th,compareCell('td',m.previous),compareCell('td',m.current));return tr;
+ }));
+ $('#compare-edits').textContent=changes.length?changes.join(' · '):'No recipe changes. Crouching changes posture during play, not the saved build.';
+ crossingCompare.showModal();
+});
+$('#compare-close').addEventListener('click',()=>crossingCompare.close());
+crossingCompare.addEventListener('close',()=>compareOpen.focus({preventScroll:true}));
 const buildHistory=makeBuildHistory(DEFAULT),fieldFX=makeFieldFX({storage:db}),fieldMarks=makeFieldMarks();
 let historyGesture=null;
 function syncHistory(){
