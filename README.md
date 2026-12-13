@@ -1,6 +1,6 @@
 # Primordial: Creature Lab
 
-Build a small creature using interlocking low-poly parts, then take it on a three-habitat expedition. Find a glow seed in each habitat to unlock the next one. The trail journal records the route you used and lets you replay unlocked habitats.
+Build a small creature using interlocking low-poly parts, then take it on a three-habitat expedition. Find a glow seed in each habitat to unlock the next one. The trail journal records discovered routes and the first winning build for each new route. You can replay unlocked habitats, reuse a winning creature, and earn a workshop seed lamp by completing the expedition.
 
 1. **Flooded Burrow:** fit through a low root tunnel or spread your weight on the mud.
 2. **Reedwater Causeway:** keep a narrow, balanced stance for a ridge, or bring enough broad feet to wade through deeper reeds.

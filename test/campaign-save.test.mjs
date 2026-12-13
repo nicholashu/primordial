@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CAMPAIGN_KEY,readCampaign,writeCampaign,clearCampaign} from '../dist/campaign-save.mjs';
+import {CAMPAIGN_KEY,recordCampaignCrossing,readCampaign,writeCampaign,clearCampaign} from '../dist/campaign-save.mjs';
 import {specimen,SPECIMEN_KEY,readSpecimens,saveSpecimen} from '../dist/creator.mjs';
 
 function storage(){
@@ -55,4 +55,36 @@ test('denied storage is safe; clearing campaign does not change creature collect
  assert.equal(readCampaign(denied),null);
  assert.equal(writeCampaign(denied,{}),false);
  assert.equal(clearCampaign(denied),false);
+});
+
+test('the first build for each route survives reload, replay, and cross-habitat progression',()=>{
+ const db=storage(),first={name:'Little Crawler',height:.75};
+ let run=recordCampaignCrossing({},0,'tunnel',first);
+ run=recordCampaignCrossing(run,0,'tunnel',{name:'Different Crawler'});
+ run=recordCampaignCrossing(run,0,'mud',{name:'Marsh Hopper',legPiece:'legs-web'});
+ run=recordCampaignCrossing(run,1,'reeds',{name:'Four Feet'});
+ run=recordCampaignCrossing(run,2,'scree',{name:'Stone','legPiece':'legs-digger'});
+ run.design=specimen({name:'Edited Draft'});
+ assert.equal(writeCampaign(db,run),true);
+ const reopened=readCampaign(db);
+ assert.equal(reopened.finished,true);
+ assert.deepEqual(reopened.medals,['mud','reeds','scree']);
+ assert.deepEqual(reopened.crossings.map(c=>c.design.name),['Little Crawler','Marsh Hopper','Four Feet','Stone']);
+ assert.equal(reopened.design.name,'Edited Draft');
+});
+test('rejects out-of-order wins and impossible route records',()=>{
+ const s={};
+ assert.equal(recordCampaignCrossing(s,2,'scree',{name:'Jumped'}),s);
+ assert.equal(recordCampaignCrossing(s,0,'scree',{name:'Wrong route'}),s);
+ const db=storage();
+ writeCampaign(db,{medals:['mud'],crossings:[{stage:0,route:'scree',design:{}},{stage:2,route:'scree',design:{}}]});
+ assert.equal(readCampaign(db).crossings,undefined);
+});
+
+test('a legacy medal keeps its discovered route when eclipsed by a new crossing',()=>{
+ const s=recordCampaignCrossing({medals:['tunnel','ridge','scree'],finished:true},0,'mud',{name:'Hauler'});
+ const db=storage();writeCampaign(db,s);
+ const reopened=readCampaign(db);
+ assert.deepEqual(reopened.discovered[0],['tunnel','mud']);
+ assert.deepEqual(reopened.crossings.map(c=>c.route),['mud']);
 });

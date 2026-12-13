@@ -7,7 +7,7 @@ import {makeFieldFX,makeFieldMarks} from './field-fx.mjs';
 import {campaignFraming,trialFraming} from './camera-framing.mjs';
 import {makeRoamWorld} from './roam-world.mjs';
 import {makeTrialWorld} from './trial-world.mjs';
-import {readCampaign,writeCampaign} from './campaign-save.mjs';
+import {readCampaign,recordCampaignCrossing,writeCampaign} from './campaign-save.mjs';
 import {COURSE,HABITATS,newBurrow,burrowTraits,advanceBurrow,routePoints,routeNames} from './burrow.mjs';
 import {BASIN_LIP,makeBurrowScenery} from './burrow-art.mjs';
 import {mouthAmount} from './mouth.mjs';
@@ -192,6 +192,8 @@ function persistCampaign(immediate=false){
 }
 function syncCampaignButton(){
  const h=$('#hatch'),unlocked=furthest();h.disabled=!partsLibrary;
+ document.body.dataset.seedTrophy=campaign?.finished?'earned':'locked';
+ $('#seed-trophy').hidden=!campaign?.finished;
  if(sandbox){h.textContent='▶ TEST COURSE';h.title='Restart this course with the current specimen';return;}
  h.textContent=replaying?'▶ RETURN':campaign?.finished?'▶ JOURNAL':campaign&&unlocked>0?'▶ CONTINUE':'▶ HATCH';
  h.title=replaying?level().name:campaign?.finished?'Open the expedition journal':HABITATS[unlocked].name;
@@ -201,16 +203,31 @@ function openJournal(){
  const count=campaign?.medals.filter(Boolean).length??0;
  $('#expedition-count').textContent=String(count)+' / 3 GLOW SEEDS';
  $('#expedition-title').textContent=count===3?'Expedition complete':'Trail journal';
- $('#expedition-copy').textContent=count===3?'All three seeds found. The burrow, reeds and moonroot are yours to revisit.':'Find one seed in each habitat. Change your creature when the route calls for it.';
+ $('#expedition-copy').textContent=count===3?'All three seeds found. A seed lamp now lights your workshop. Your first winning build for each recorded route stays here.':'Find one seed in each habitat. The journal keeps the first build to win each route.';
  const list=$('#expedition-entries');
  list.replaceChildren(...HABITATS.map(({name},i)=>{
   const li=document.createElement('li'),label=document.createElement('strong'),note=document.createElement('small'),button=document.createElement('button');
   label.textContent=name;
-  const medal=campaign?.medals[i];
-  note.textContent=medal?'Seed found via '+routeNames(i)[medal]:i<=furthest()?'Ready to explore':'Finish the previous habitat';
+  const medal=campaign?.medals[i],history=(campaign?.crossings??[]).filter(row=>row.stage===i);
+  const routes=new Set([medal,...(campaign?.discovered?.[i]??[]),...history.map(h=>h.route)].filter(Boolean));
+  note.textContent=medal?[...routes].map(route=>routeNames(i)[route]).join(' · ')+' discovered':i<=furthest()?'Ready to explore':'Finish the previous habitat';
   button.type='button';button.textContent=medal?'Replay':'Enter';button.setAttribute('aria-label',button.textContent+' '+name);button.disabled=i>furthest();
   button.addEventListener('click',()=>{expedition.close();launchHabitat(i,true);});
-  li.append(label,note,button);return li;
+  li.append(label,note,button);
+  if(history.length){
+   const tray=document.createElement('div');tray.className='expedition-specimens';
+   for(const row of history){
+    const variant=document.createElement('div'),thumb=document.createElement('div'),data=document.createElement('div'),title=document.createElement('strong'),route=document.createElement('small'),use=document.createElement('button');
+    const specimenName=row.design.name||names[row.design.form];
+    title.textContent=specimenName;route.textContent=routeNames(i)[row.route];
+    drawBodyThumb(thumb,row.design.form,row.design);
+    use.type='button';use.textContent='Use build';use.setAttribute('aria-label','Use '+specimenName+' from '+route.textContent);
+    use.addEventListener('click',()=>{expedition.close();selectScreen('lab');editingId='';showDesign(row.design,true);$('#creator-status').textContent='Loaded the first winning build from '+route.textContent+'.';});
+    data.append(title,route);variant.append(thumb,data,use);tray.append(variant);
+   }
+   li.append(tray);
+  }else if(medal){const legacy=document.createElement('small');legacy.className='legacy-trail';legacy.textContent='This earlier win has no saved specimen.';li.append(legacy);}
+  return li;
  }));
  $('#expedition-saving').textContent=campaignSaved?'Progress and the current creature are saved in this browser.':'This browser blocked saving. Progress will last until you close or reload this page.';
  if(!expedition.open)expedition.showModal();
@@ -602,8 +619,7 @@ function updateBurrow(dt,side,up){
   lastChomp=performance.now();fieldFX.play('seed');goal=null;clearRoute();
   if(inSandbox()){courseNote('Course cleared! Your expedition is unchanged.','win');courseHud();return;}
   if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
-  campaign.medals[stage]=creature.via??level().left;
-  campaign.stage=furthest();campaign.finished=campaign.medals.every(Boolean);
+  campaign=recordCampaignCrossing(campaign,stage,creature.via??level().left,design);
   courseNote('Glow seed found! '+(stage===2?'Expedition complete.':HABITATS[stage+1].name+' is open.'),'win');
   persistCampaign(true);syncCampaignButton();courseHud();
  }
@@ -719,6 +735,7 @@ $('#burrow-edit').addEventListener('click',()=>selectScreen('lab'));
 $('#burrow-restart').addEventListener('click',nextHabitat);
 $('#sandbox-exit').addEventListener('click',()=>location.assign('./'));
 $('#campaign-journal').addEventListener('click',openJournal);
+$('#seed-trophy').addEventListener('click',openJournal);
 $('#expedition-close').addEventListener('click',()=>expedition.close());
 $('#expedition-workshop').addEventListener('click',()=>{replaying=false;expedition.close();syncCampaignButton();selectScreen('lab');});
 window.addEventListener('pagehide',()=>persistCampaign(true));
