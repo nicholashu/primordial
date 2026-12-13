@@ -82,16 +82,28 @@ export const laneAt=x=>x<=-COURSE.mudEdge?'tunnel':x>=COURSE.mudEdge?'mud':null;
 const onCrossing=z=>z<COURSE.near&&z>COURSE.far;
 const wetRoute=route=>route==='mud'||route==='reeds';
 const tunnelRoute=route=>route==='tunnel'||route==='ridge'||route==='crosswind';
-export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout){
+export const CROUCH_SCALE=.83;
+const lowRoof=route=>route==='tunnel'||route==='crosswind';
+export function crossingSurface(x,z,stage=0,rawLayout){
+ if(!Number.isFinite(x)||!Number.isFinite(z)||!onCrossing(z))return null;
+ const lane=laneAt(x),level=(rawLayout&&normalizeBurrowLayout(rawLayout))||HABITATS[stage]||HABITATS[0];
+ return lane==='tunnel'?level.left:lane==='mud'?level.right:null;
+}
+export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout,controls){
  const layout=rawLayout&&normalizeBurrowLayout(rawLayout);
  const level=layout||HABITATS[stage]||HABITATS[0];
  const c=COURSE,b={...p,feedback:null};
  const routeAt=x=>{const lane=laneAt(x);return lane==='tunnel'?level.left:lane==='mud'?level.right:null;};
  const startRoute=routeAt(p.x),wet=onCrossing(p.z)&&wetRoute(startRoute),floats=traits[startRoute];
+ // Keep a lowered creature down while directly underneath a low roof.
+ // Toggling back to stand takes effect on the bank, never inside solid rock.
+ const crouched=controls?.crouch===true||(p.crouched===true&&onCrossing(p.z)&&lowRoof(startRoute)&&!traits[startRoute]);
+ const height=traits.height*(crouched?CROUCH_SCALE:1);
+ if(crouched)b.crouched=true;else delete b.crouched;
  const d=Math.hypot(dx,dz),moving=d>.005,multiplier=wet?(floats?(startRoute==='reeds'?.59:.68):.55):1;
  if(moving){
   const angle=Math.atan2(dx,dz),turnSpeed=.28+.72*clamp(Math.cos(wrap(angle-p.face))*Math.SQRT2,0,1);
-  const dist=Math.min(d,dt*speed*multiplier*turnSpeed);
+  const dist=Math.min(d,dt*speed*multiplier*turnSpeed*(crouched?.72:1));
   const x=clamp(p.x+dx/d*dist,-c.half,c.half),z=clamp(p.z+dz/d*dist,c.front,c.back);
   // Stop diagonal movement from clipping through the central bank or supports.
   const valid=(x,z)=>{
@@ -99,9 +111,11 @@ export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout){
    const lane=laneAt(x),route=routeAt(x);
    if(!route)return 'bank';
    if(tunnelRoute(route)){
-    if(!traits[route]){
+    const ceiling=route==='crosswind'?1.01:c.height;
+    const fits=route==='ridge'||!crouched?traits[route]:height<=ceiling&&traits.width<=(route==='crosswind'?1.48:c.width);
+    if(!fits){
      if(route==='ridge')return traits.balanced?'wide':'balance';
-     return traits.height>(route==='crosswind'?1.01:c.height)?'high':'wide';
+     return height>ceiling?'high':'wide';
     }
     const room=route==='ridge'?Math.max(.13,.61-traits.width*.42):Math.max(.11,c.tunnelGap-traits.width/2);
     if(Math.abs(x-(lane==='tunnel'?c.tunnelX:c.mudX))>room)return 'align';

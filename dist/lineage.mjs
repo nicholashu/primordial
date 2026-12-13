@@ -28,9 +28,9 @@ function normalizeResult(result){
  const frames=[];
  for(const f of result.frames){
   if(!coordinates(f)||!finite(f.at,0,result.time+.00001)||f.at<=last||
-     !finite(f.face,-Math.PI*4,Math.PI*4)||!finite(f.sink,0,1))return null;
+     !finite(f.face,-Math.PI*4,Math.PI*4)||!finite(f.sink,0,1)||(f.crouched!==undefined&&typeof f.crouched!=='boolean'))return null;
   last=f.at;
-  frames.push({at:f.at,x:f.x,z:f.z,face:f.face,sink:f.sink});
+  frames.push({at:f.at,x:f.x,z:f.z,face:f.face,sink:f.sink,...(f.crouched?{crouched:true}:{})});
  }
  if(frames[0].at!==0||Math.abs(last-result.time)>.00001)return null;
  last=-1;

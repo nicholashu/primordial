@@ -8,7 +8,7 @@ import {campaignFraming,trialFraming} from './camera-framing.mjs';
 import {makeRoamWorld} from './roam-world.mjs';
 import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,recordCampaignCrossing,writeCampaign} from './campaign-save.mjs';
-import {COURSE,HABITATS,newBurrow,burrowTraits,advanceBurrow,routePoints,routeNames} from './burrow.mjs';
+import {COURSE,HABITATS,newBurrow,burrowTraits,advanceBurrow,routePoints,routeNames,CROUCH_SCALE,crossingSurface} from './burrow.mjs';
 import {BASIN_LIP,makeBurrowScenery} from './burrow-art.mjs';
 import {mouthAmount} from './mouth.mjs';
 import {bindRail,partPicker} from './picker.mjs';
@@ -173,7 +173,7 @@ const level=()=>inSandbox()?{
 const expedition=$('#expedition-journal');
 let roamPlayer=creature,burrowPlayer=newBurrow(),habitat='burrow',coursePoints=[],chosenLane=null,noticeUntil=0;
 const isBurrow=()=>screen==='play'&&habitat==='burrow';
-const courseInitial='Tap or steer to explore. Route buttons run with steering assist.';
+const courseInitial='Tap or steer to explore. Route buttons steer for you. Crouch lowers your creature.';
 function courseNote(text,kind='hint'){
  const area=$('#burrow-message'),status=$('#burrow-status');
  if(status.textContent!==text)status.textContent=text;
@@ -288,6 +288,7 @@ function nextHabitat(){
  launchHabitat(stage+1,true);
 }
 
+let crouchOn=false,crouchVisual=0;
 let walkMeters=0,ridge=false,hudTick=0,bestGen=0,bestScore=0;
 let labReplay=null;
 let race=null,raceGen=0,raceTime=0,racePhase=0,raceTilt=0,racePaused=false,raceComplete=false,raceReplay=false;
@@ -385,7 +386,8 @@ const previewChomp=$('#chomp-preview');
 function drawCreature(){
  const workshop=screen==='lab';
  const {x,z,face,power}=workshop?{x:0,z:0,face:labHeading,power:0}:creature;
- const view=(workshop?.92:1)*(BODIES[form].preview??1),sz=design.size*view,ht=design.height*view;
+ const view=(workshop?.92:1)*(BODIES[form].preview??1),sz=design.size*view;
+ const ht=design.height*view*(workshop?1:lerp(1,CROUCH_SCALE,crouchVisual));
  const sunk=isBurrow()?(creature.sink??0)*.64:screen==='trials'?-.035:0;
  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,-sunk,z,face,race?raceTilt:0);
  if(sunk<.13)disc(x-(workshop?0:.18*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.71)*sz,(workshop?.81:.43)*sz,rgb(workshop?0x45394c:0x414638),18);
@@ -412,8 +414,9 @@ function drawCreature(){
    if(isBurrow()&&!labReplay){
     for(const [id,f] of feet){
      if(f.planted&&landedFeet.get(id)===false&&power>.20){
-      const wet=f.point[0]>.95&&f.point[2]<COURSE.near&&f.point[2]>COURSE.far&&stage!==2;
-      fieldMarks.contact({x:f.point[0],z:f.point[2],at:t,kind:wet?'ripple':'foot',y:wet?.036:.017});
+      const surface=crossingSurface(f.point[0],f.point[2],stage,inSandbox()?sandbox:undefined);
+      const wet=surface==='mud'||surface==='reeds';
+      fieldMarks.contact({x:f.point[0],z:f.point[2],at:t,kind:wet?'ripple':surface==='scree'?'skid':'foot',y:wet?.038:surface==='scree'?.07:.017});
       if(t>lastFieldStep+.18){lastFieldStep=t;fieldFX.play('step');}
      }
      landedFeet.set(id,f.planted);
@@ -504,14 +507,14 @@ function selectScreen(next,wantedHabitat='burrow'){
  goal=null;keys.clear();clearRoute();orbitPointer=null;delete screenCanvas.dataset.spinning;
  if(next!=='lab')anatomy.setOpen(false);
  if(next!=='play'&&walkTest){walkTest.status.hidden=true;walkTest=null;}
- stepState=newStepState();fieldMarks.clear();landedFeet.clear();lastFieldHint='';
+ stepState=newStepState();fieldMarks.clear();landedFeet.clear();lastFieldHint='';crouchOn=false;crouchVisual=0;
  screen=next;lastChomp=-Infinity;document.body.dataset.screen=screen;
  if(next==='play'){roamTraits=null;habitat=wantedHabitat;creature=habitat==='burrow'?burrowPlayer:roamPlayer;}
  document.body.dataset.habitat=next==='play'?habitat:'';
  document.body.dataset.course=next==='play'&&habitat==='burrow'?String(inSandbox()?0:stage):'';
  screenCanvas.setAttribute('aria-label',next==='play'?'Live habitat. Drag to orbit the camera, tap terrain to move.':'Live 3D creature. Drag in the workshop to rotate.');
  $('#burrow-hud').hidden=!isBurrow();$('#habitat-mode').hidden=next!=='play';
- $('#habitat-camera').hidden=next!=='play';
+ $('#habitat-camera').hidden=next!=='play';syncCrouch();
  $('#habitat-mode').textContent=inSandbox()?'Course Builder':habitat==='burrow'?'Free roam':level().name;
  $('#sandbox-exit').hidden=!sandbox;
  for(const b of document.querySelectorAll('[data-screen-link]'))b.setAttribute('aria-pressed',String(b.dataset.screenLink===screen));
@@ -585,6 +588,16 @@ function updateTrial(dt){
  const change=Math.round(race.winner.score)-Math.round(race.trials[0].score);
  $('#trial-note').textContent='Generation '+race.winner.gen+' scored '+Math.round(race.winner.score)+' (+'+change+' vs. the starting gait). '+(race.winner.finish?'It finished the course in '+race.winner.time.toFixed(1)+' s.':'It reached '+race.winner.distance.toFixed(2)+' m.');
 }
+function syncCrouch(){
+ const b=$('#burrow-crouch'),pressed=crouchOn||creature.crouched===true,underRoof=pressed&&!crouchOn;
+ b.hidden=!isBurrow()||!!labReplay;b.disabled=underRoof||!!creature.found;
+ b.setAttribute('aria-pressed',String(pressed));
+ b.textContent=underRoof?'Under roof':pressed?'Stand':'Crouch';
+}
+function toggleCrouch(){
+ if(!isBurrow()||creature.found||labReplay||(!crouchOn&&creature.crouched===true))return;
+ crouchOn=!crouchOn;syncCrouch();
+}
 function updateBurrow(dt,side,up){
  let [dx,dz]=cameraMove(side,up,angle);
  if(side||up){if(chosenLane){clearRoute();courseHud();}goal=null;}
@@ -593,7 +606,8 @@ function updateBurrow(dt,side,up){
   if(p){dx=p[0]-creature.x;dz=p[1]-creature.z;if(Math.hypot(dx,dz)<.050){if(coursePoints.length)coursePoints.shift();else goal=null;dx=dz=0;}}
  }
  const old=creature;
- creature=advanceBurrow(old,dx,dz,dt,1.95+stretch*.68,burrowTraits(partsLibrary,design),stage,inSandbox()?sandbox:undefined);burrowPlayer=creature;
+ creature=advanceBurrow(old,dx,dz,dt,1.95+stretch*.68,burrowTraits(partsLibrary,design),stage,inSandbox()?sandbox:undefined,{crouch:crouchOn});burrowPlayer=creature;
+ if(old.crouched!==creature.crouched)syncCrouch();
  cycle+=dt*(7+stretch*4)*creature.power;
  const f=creature.feedback;
  if(f){
@@ -605,9 +619,13 @@ function updateBurrow(dt,side,up){
    sinking:'Uh-oh, sinking! Back up to dry ground.',
    mud:'Back on dry ground. Try Webbed paddles in the creature editor.',
    ...level().tips,
+   ...(f==='high'&&!crouchOn?{high:'Bonk! Try Crouch, or build a lower creature.'}:{}),
   };
   const blocked=['high','wide','mud','balance','grip'].includes(f);
   if((blocked||f==='sinking')&&f!==lastFieldHint)fieldFX.play(f==='mud'||f==='sinking'?'mud':f==='grip'?'scree':'bonk');
+  if((f==='grip'||f==='mud'||f==='balance')&&f!==lastFieldHint){
+   fieldMarks.contact({x:old.x,z:old.z,at:t,kind:f==='mud'?'ripple':'skid',y:f==='mud'?.043:.07,strength:1.65});
+  }
   lastFieldHint=f;
   if((blocked||f==='bank'||f==='align')&&chosenLane){clearRoute();courseHud();}
   if(blocked)goal=null;
@@ -616,7 +634,7 @@ function updateBurrow(dt,side,up){
   courseNote('You made it across. The glow seed is just ahead.','clear');noticeUntil=t+5;
  }
  if(!old.found&&creature.found){
-  lastChomp=performance.now();fieldFX.play('seed');goal=null;clearRoute();
+  lastChomp=performance.now();fieldFX.play('seed');goal=null;clearRoute();syncCrouch();
   if(inSandbox()){courseNote('Course cleared! Your expedition is unchanged.','win');courseHud();return;}
   if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
   campaign=recordCampaignCrossing(campaign,stage,creature.via??level().left,design);
@@ -629,6 +647,8 @@ function update(dt){
  const reduced=reducedMouthMotion.matches;
  t+=dt;if(screen==='lab'&&!spinPointer)labHeading=reduced?labTarget:wrap(labHeading+wrap(labTarget-labHeading)*Math.min(1,dt*11));
  zoom=reduced?Number(close):lerp(zoom,close?1:0,Math.min(1,dt*5));
+ const lower=isBurrow()&&!!creature.crouched?1:0;
+ crouchVisual=reduced?lower:lerp(crouchVisual,lower,Math.min(1,dt*15));
  angle=reduced?targetAngle:angle+wrap(targetAngle-angle)*Math.min(1,dt*6);
  if(race){updateTrial(dt);return;}
  if(labReplay){updateLabReplay(dt);return;}
@@ -660,7 +680,7 @@ function update(dt){
   refreshHud();if(n===3){if(wander)wanderMode(false);$('#mode').textContent='HABITAT COMPLETE';}
  }
 }
-window.addEventListener('keydown',e=>{if(expedition.open||$('#evolution-lab').open)return;if(e.key==='Escape'&&labReplay){endLabReplay();return;}if((e.key==='Escape'||e.key.toLowerCase()==='b')&&screen!=='lab'){selectScreen('lab');return;}if(e.key.toLowerCase()==='r'&&!(e.target instanceof HTMLInputElement)){turnPreview(1);return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
+window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.key.toLowerCase()==='c'&&isBurrow()&&!(e.target instanceof HTMLInputElement)){if(!e.repeat)toggleCrouch();return;}if(e.key==='Escape'&&labReplay){endLabReplay();return;}if((e.key==='Escape'||e.key.toLowerCase()==='b')&&screen!=='lab'){selectScreen('lab');return;}if(e.key.toLowerCase()==='r'&&!(e.target instanceof HTMLInputElement)){turnPreview(1);return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('[data-key]').forEach(b=>{
  const key=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(key);});
@@ -729,6 +749,7 @@ $('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play'||isBurrow())selectScreen('play','roam');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
 $('#hatch').addEventListener('click',()=>{fieldFX.play('hatch');if(sandbox)launchSandbox();else if(replaying)launchHabitat(stage);else if(campaign?.finished)openJournal();else launchHabitat();});
 $('#habitat-mode').addEventListener('click',()=>{if(sandbox){location.assign('./course-builder.html');return;}if(isBurrow())selectScreen('play','roam');else launchHabitat(stage);});
+$('#burrow-crouch').addEventListener('click',toggleCrouch);
 $('#burrow-tunnel').addEventListener('click',()=>routeTo('left'));
 $('#burrow-mud').addEventListener('click',()=>routeTo('right'));
 $('#burrow-edit').addEventListener('click',()=>selectScreen('lab'));
@@ -946,7 +967,7 @@ function updateLabReplay(dt){
  while(s.frame+1<result.frames.length&&result.frames[s.frame+1].at<=s.clock)s.frame++;
  const f=result.frames[s.frame],b=result.frames[s.frame+1]??f,k=b.at===f.at?0:clamp((s.clock-f.at)/(b.at-f.at),0,1);
  const isOver=s.clock>=result.time;
- creature={x:lerp(f.x,b.x,k),z:lerp(f.z,b.z,k),face:f.face+wrap(b.face-f.face)*k,sink:lerp(f.sink,b.sink,k),power:isOver?0:.8,found:isOver&&result.passed};
+ creature={x:lerp(f.x,b.x,k),z:lerp(f.z,b.z,k),face:f.face+wrap(b.face-f.face)*k,sink:lerp(f.sink,b.sink,k),power:isOver?0:.8,found:isOver&&result.passed,crouched:f.crouched===true};
  cycle+=dt*creature.power*8.4;
  if(isOver){s.paused=true;$('#replay-toggle').textContent='Restart';if(result.passed)lastChomp=performance.now();}
  const tick=Math.round(s.clock*10);
@@ -958,7 +979,7 @@ function beginLabReplay(result,draft,baseline=null){
  selectScreen('play','burrow');stage=result.stage;
  document.body.dataset.course=String(stage);document.body.dataset.labReplay='on';
  showDesign(draft,false,false,false);
- labReplay={saved,result,baseline,clock:0,frame:0,paused:false,lastTick:-1};
+ labReplay={saved,result,baseline,clock:0,frame:0,paused:false,lastTick:-1};syncCrouch();
  creature={...result.frames[0],power:0,found:false};angle=targetAngle=0;
  $('#specimen-replay').hidden=false;$('#replay-label').textContent=HABITATS[stage].name+' replay'+(baseline?' · Blue marks: parent':'');$('#replay-toggle').textContent='Pause';
 }

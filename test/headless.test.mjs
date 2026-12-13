@@ -100,3 +100,13 @@ test('custom markers affect the start, goal and whether a tight budget is enough
  assert.equal(runHeadlessTrial(pieces,d,{maxSteps:normal.steps-1}).passed,false);
  assert.equal(runHeadlessTrial(pieces,d,{layout:{...layout,left:'unsafe'}}).events.at(-1).code,'route');
 });
+
+test('opt-in crouch uses lowered clearance in headless runs and records the posture',()=>{
+ const standing=runHeadlessTrial(pieces,DEFAULT,{stage:0,route:'tunnel'});
+ const lowered=runHeadlessTrial(pieces,DEFAULT,{stage:0,route:'tunnel',crouch:true});
+ assert.equal(standing.passed,false);
+ assert.equal(lowered.passed,true);
+ assert.ok(lowered.frames.some(f=>f.crouched===true));
+ assert.ok(standing.frames.every(f=>f.crouched===undefined));
+ assert.equal(runHeadlessTrial(pieces,DEFAULT,{stage:2,route:'crosswind',crouch:true}).passed,false);
+});

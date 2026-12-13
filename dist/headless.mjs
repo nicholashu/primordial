@@ -12,7 +12,7 @@ const NOTE={
  grip:'The creature could not grip the loose stones.',bank:'The central bank blocked the route.',
  align:'The creature did not line up with the entrance.',
 };
-const sample=(at,{x,z,face,sink})=>({at,x,z,face,sink});
+const sample=(at,{x,z,face,sink,crouched})=>({at,x,z,face,sink,...(crouched?{crouched:true}:{})});
 
 export function runHeadlessTrial(pieces,design,options={}){
  const opt=options&&typeof options==='object'?options:{};
@@ -44,6 +44,7 @@ export function runHeadlessTrial(pieces,design,options={}){
   reason='The creature parts were unavailable.';emit('rejected','parts');return result();
  }
  const points=routePoints(p,route,stage,layout,lane);
+ const controls=opt.crouch===true?{crouch:true}:undefined;
  let seenSinking=false;
  for(;steps<budget&&!p.found;){
   let dx=0,dz=0;
@@ -52,7 +53,7 @@ export function runHeadlessTrial(pieces,design,options={}){
    if(Math.hypot(dx,dz)<.050){points.shift();dx=0;dz=0;}
   }
   const previous=p;
-  p=advanceBurrow(previous,dx,dz,HEADLESS_DT,speed,traits,stage,layout);
+  p=advanceBurrow(previous,dx,dz,HEADLESS_DT,speed,traits,stage,layout,controls);
   steps++;
   // Report traversed movement, not the automatic teleport back to shore.
   if(p.feedback!=='mud')distance+=Math.hypot(p.x-previous.x,p.z-previous.z);

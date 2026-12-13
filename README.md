@@ -6,7 +6,7 @@ Build a small creature using interlocking low-poly parts, then take it on a thre
 2. **Reedwater Causeway:** keep a narrow, balanced stance for a ridge, or bring enough broad feet to wade through deeper reeds.
 3. **Moonroot Pass:** build low enough for the moonstone arch or give your creature feet that can grip loose scree.
 
-Choose a route for assisted walking, tap the terrain, or use WASD, arrow keys or the on-screen directional pad. Use the two camera buttons or drag the terrain to orbit without moving the creature. When you get stuck, choose **Edit Creature** and try again from the same bank. There is no timer or score in the expedition. The workshop’s **Auto-walk** and **Evolve** are separate sandbox and gait experiments, not campaign gates.
+Choose a route for assisted walking, tap the terrain, or use WASD, arrow keys or the on-screen directional pad. Use the two camera buttons or drag the terrain to orbit without moving the creature. Use **Crouch** or **C** to duck under a low roof; it slows walking and does not change width or foot grip. When you get stuck, choose **Edit Creature** and try again from the same bank. There is no timer or score in the expedition. The workshop’s **Auto-walk** and **Evolve** are separate sandbox and gait experiments, not campaign gates.
 
 ## The creator
 

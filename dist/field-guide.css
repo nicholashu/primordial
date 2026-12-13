@@ -1,0 +1,36 @@
+#creator .guide-workshop-actions{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;grid-column:1/-1;
+}
+#creator .guide-workshop-actions button[data-field-guide-open]{
+ display:block;min-height:44px;padding:3px 9px;margin:5px 0 2px;
+ border:2px solid #9b7caf;border-radius:4px;background:#2d223f;color:#ffecc8;
+ font:clamp(10px,1.15vw,16px) var(--pixel);white-space:nowrap;
+}
+#creator button[data-field-guide-open]:focus-visible,#field-guide button:focus-visible{
+ outline:2px solid #e4fa83;outline-offset:2px;
+}
+#field-guide{
+ width:min(600px,calc(100% - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+ margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;
+ border:3px solid #a68bc1;border-radius:9px;color:#f8ebd7;
+ background:#241932;box-shadow:0 12px 54px #10091bdc,inset 0 0 0 4px #413052;
+}
+#field-guide::backdrop{background:#170c22d7}
+.guide-frame{padding:clamp(13px,4vw,27px)}
+#field-guide .guide-index,#field-guide .guide-controls{
+ position:static;display:flex;justify-content:space-between;align-items:center;gap:8px;
+ height:auto;margin:0;padding:0;border:0;background:none;
+}
+.guide-index span{font:clamp(9px,3.1vw,14px) var(--pixel);color:#d7bce9}
+#guide-status{margin:8px 0 5px;color:#ceb6d8;font:12px var(--pixel)}
+#guide-title{margin:0;color:#f5dcab;text-transform:uppercase;font:clamp(21px,5.6vw,36px)/1.06 var(--pixel)}
+#guide-title:focus-visible{outline:2px solid #efd392;outline-offset:4px}
+#guide-copy p{margin:12px 0;color:#f8ebd7;font:normal clamp(14px,3.4vw,17px)/1.4 system-ui,sans-serif}
+#guide-copy strong{color:#e8f09d}
+#field-guide button{
+ min-height:44px;min-width:63px;padding:3px 9px;border:2px solid #a887ba;border-radius:4px;
+ background:#3a2a4e;color:#faebcc;font:12px var(--pixel);
+}
+#field-guide button:disabled{opacity:.45;cursor:default}
+#field-guide #guide-next{background:#dfec95;color:#231a2d;border-color:#f3faaa}
+@media(max-width:410px){#field-guide{width:calc(100% - 16px)}}

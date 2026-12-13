@@ -101,7 +101,7 @@ export function makeFieldFX({
   return {get sound() { return sound; }, get haptics() { return haptics; }, setSound, setHaptics, play, unlock};
 }
 
-const LIFE = {foot: .9, ripple: .67};
+const LIFE = {foot: .9, ripple: .67, skid: .74};
 
 export function makeFieldMarks({limit = 28} = {}) {
   const points = [];
@@ -123,6 +123,13 @@ export function makeFieldMarks({limit = 28} = {}) {
       if (kind === 'foot') {
         disc?.(x, y, z, (.092 - .03 * age) * strength, (.068 - .022 * age) * strength,
           age < .5 ? [0.18,0.15,0.21] : [0.26,0.22,0.28], 8);
+      } else if(kind==='skid'){
+        // A few angular stones fan out from contact, then disappear among the scree.
+        const colors=[[.64,.55,.67],[.50,.45,.55],[.71,.59,.64]];
+        for(let i=0;i<3;i++){
+          const shift=(.04+age*.25)*strength,bob=Math.sin(age*Math.PI)*.06;
+          disc?.(x+(i-1)*shift,y+bob,z+shift*(.43+i*.34),(.048-.027*age)*strength,(.026-.011*age)*strength,colors[i],4);
+        }
       } else if (quad) {
         const inner = (.064 + .235 * age) * strength;
         const outer = inner + (.024 - .022 * age) * strength;

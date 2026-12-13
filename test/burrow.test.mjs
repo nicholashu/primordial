@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {COURSE,newBurrow,burrowTraits,advanceBurrow,routePoints} from '../dist/burrow.mjs';
+import {COURSE,newBurrow,burrowTraits,advanceBurrow,routePoints,crossingSurface} from '../dist/burrow.mjs';
 import {specimen,DEFAULT} from '../dist/creator.mjs';
 import {indexPieces} from '../dist/assembly.mjs';
 const read=x=>JSON.parse(readFileSync(new URL('../dist/parts-'+x+'.json',import.meta.url)));
@@ -66,4 +66,29 @@ test('custom rules still block the middle bank and off-center entrance on either
  assert.equal(direction(COURSE.mudX).found,true);
  const left=direction(COURSE.tunnelX);
  assert.equal(left.found,false);
+});
+
+test('crouch reduces clearance, remains lowered under a roof, and does not improve buoyancy',()=>{
+ const bank={...newBurrow(),x:COURSE.tunnelX,z:COURSE.near+.03,face:Math.PI};
+ const step=(p,stage,traits=normal,crouch=false)=>advanceBurrow(p,0,-.8,1/60,2.31,traits,stage,undefined,{crouch});
+ let upright=bank,lowered=bank;
+ for(let i=0;i<25;i++){upright=step(upright,0);lowered=step(lowered,0,normal,true);}
+ assert.equal(upright.feedback,'high');
+ assert.ok(lowered.crouched&&lowered.z<COURSE.near-.4);
+ let under=step(lowered,0);assert.equal(under.crouched,true);
+ for(let i=0;i<165;i++)under=step(under,0);
+ assert.equal(under.crouched,undefined);assert.ok(under.z<COURSE.far);
+ let lowRoof=bank;for(let i=0;i<30;i++)lowRoof=step(lowRoof,2,normal,true);
+ assert.equal(lowRoof.feedback,'high');
+ let water={...bank,x:COURSE.mudX};
+ for(let i=0;i<90;i++)if(water.feedback!=='mud')water=step(water,0,normal,true);
+ assert.equal(water.feedback,'mud');
+});
+test('contact material uses the actual terrain rather than the side or visual theme',()=>{
+ const layout={left:'reeds',right:'scree'};
+ assert.equal(crossingSurface(COURSE.tunnelX,0,2,layout),'reeds');
+ assert.equal(crossingSurface(COURSE.mudX,0,1,layout),'scree');
+ assert.equal(crossingSurface(COURSE.tunnelX,COURSE.near+.1,0,layout),null);
+ assert.equal(crossingSurface(0,0,0,layout),null);
+ assert.equal(crossingSurface(COURSE.mudX,0,2),'scree');
 });

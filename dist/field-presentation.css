@@ -70,3 +70,8 @@ body[data-crt=on][data-scanlines=low] .view::after{background:none}
  body[data-screen=play][data-habitat=burrow] #habitat-mode{left:var(--field-safe-left);bottom:calc(7px + var(--field-safe-bottom))}
  body[data-screen=trials] .view .view-top{left:var(--field-safe-left);right:var(--field-safe-right)}
 }
+
+#habitat-camera #burrow-crouch[hidden]{display:none}
+#habitat-camera #burrow-crouch{order:1;width:auto;min-width:54px;min-height:36px;padding:4px 7px;font:600 .71rem ui-monospace,monospace;color:#f9efd9}
+#habitat-camera #burrow-crouch[aria-pressed=true]{border-color:#dcef91;color:#e9faab;background:#394334}
+@media(pointer:coarse){#habitat-camera #burrow-crouch{min-height:42px}}
