@@ -63,20 +63,34 @@ const rgb=n=>[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];
 const mix3=(a,b,c)=>[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3];
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
 const xyzAt=(a,x,y,z)=>[a[0]+x,a[1]+y,a[2]+z];
-const crowns=new WeakMap();
-function backProfile(torso){
- if(crowns.has(torso))return crowns.get(torso);
- const out=Array.from({length:93},(_,i)=>{
-  const z=(i-46)*.035;
-  let h=-Infinity,d=Infinity;
-  for(const p of torso.vertices){
-   const near=Math.abs(p[2]-z)+Math.abs(p[0])*.30;
-   if(near<d-.055){d=near;h=p[1];}
-   else if(near<d+.055){d=Math.min(d,near);h=Math.max(h,p[1]);}
-  }
-  return h;
+// Seat each part on the actual torso mesh, then deform both together.
+const backSeats=new WeakMap();
+export function backSurface(torso,x,z){
+ let top=-Infinity;
+ for(const [i,j,k] of torso.faces){
+  const [a,b,c]=[torso.vertices[i],torso.vertices[j],torso.vertices[k]];
+  const ux=b[0]-a[0],uz=b[2]-a[2],vx=c[0]-a[0],vz=c[2]-a[2],d=ux*vz-uz*vx;
+  if(Math.abs(d)<1e-8)continue;
+  const u=((x-a[0])*vz-(z-a[2])*vx)/d,v=(ux*(z-a[2])-uz*(x-a[0]))/d;
+  if(u>=-1e-6&&v>=-1e-6&&u+v<=1+1e-6)top=Math.max(top,a[1]+u*(b[1]-a[1])+v*(c[1]-a[1]));
+ }
+ return top;
+}
+export function seatedBack(torso,part){
+ let seats=backSeats.get(torso);
+ if(!seats)backSeats.set(torso,seats=new WeakMap());
+ if(seats.has(part))return seats.get(part);
+ const env=envelopeFor(torso),span=env.maxZ-env.minZ;
+ const lo=env.minZ+.13*span,hi=env.maxZ-.14*span;
+ const zValues=part.vertices.map(v=>v[2]),min=Math.min(...zValues),max=Math.max(...zValues);
+ const scale=Math.min(1,(hi-lo)/Math.max(.001,max-min));
+ const zBase=clamp(torso.sockets.back[2],lo-min*scale,hi-max*scale);
+ const points=part.vertices.map(([x,y,z])=>{
+  const zz=zBase+z*scale,probe=backSurface(torso,clamp(x,-.12,.12),zz),center=backSurface(torso,0,zz);
+  const top=Number.isFinite(probe)?probe:Number.isFinite(center)?center:torso.sockets.back[1];
+  return [x,top+y-.055,zz];
  });
- crowns.set(torso,out);return out;
+ seats.set(part,points);return points;
 }
 const rand=(x,y,z)=>{const k=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return k-Math.floor(k);};
 const presetSurface=[0xe1ad72,0xf9d58e,0x7b624d,0xcc7594,0xf2af59,0x271e35,0xffedbb,0x9b8eac].map(rgb);
@@ -109,11 +123,11 @@ export function creatureRig(pieces,design){
  const legLift=legs.length?legs.reduce((x,l)=>x+(l.length-1),0)*.31/legs.length:0;
  const value={torso,env,legs,move,legLift};rigCache.set(design,value);return value;
 }
-export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null,mouth=0,tongue=0,tilt=0,nod=0,squint=0,perk=0,tail=0,animateDetails=false}){
+export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null,mouth=0,tongue=0,tilt=0,nod=0,squint=0,perk=0,tail=0,wing=0,crest=0,breath=null,blinkPose=null}){
  const torso=pieces.get('torso-'+design.form), s=torso.sockets;
  const coat=mixed(palette[1],palette[0],.40+design.pigment*.60);
  const colors=design.pal===4?presetSurface:[coat,palette[1],palette[2],palette[3],mixed(palette[3],palette[1],.55),presetSurface[5],presetSurface[6],mixed(palette[2],palette[1],.40)];
- const bob=Math.abs(Math.sin(phase))*power*.051+.013*Math.sin(time*2.6);
+ const bob=Math.abs(Math.sin(phase))*power*.051+(breath??(.013*Math.sin(time*2.6)));
  const rig=creatureRig(pieces,design);
  const stretch=torsoOnly?0:(design.stride-.59)*.31+bob+rig.legLift;
  const elevate=([x,y,z])=>[x,y+stretch,z];
@@ -160,27 +174,28 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  for(const side of design.eyes==='Cyclops'?[0]:[-1,1]){
   const eyeball=head.sockets.eye, mid=head.sockets.mid;
   const eye=side===0?mid:[side*eyeball[0],eyeball[1],eyeball[2]];
-  const yaw=side*.91,co=Math.cos(yaw),si=Math.sin(yaw),blink=time%5.45>5.21&&time%5.45<5.33;
+  const yaw=side*.91,co=Math.cos(yaw),si=Math.sin(yaw),blink=blinkPose===null&&(time%5.45>5.21&&time%5.45<5.33);
   const width=side===0?1.22:1;
   const id=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink||squint>.68?'eye-sleepy':'eye-round';
-  m(id,([x,y,z])=>headSpace(xyzAt(eye,(x*co+z*si)*width,y*width,(z*co-x*si)*width)));
+  m(id,([x,y,z])=>headSpace(xyzAt(eye,(x*co+z*si)*width,y*width*(1-.62*(blinkPose??0)),(z*co-x*si)*width)));
  }
  for(const side of [-1,1]){
   const a=head.sockets.antenna, sign=side;
-  const sway=Math.sin(time*2.9+side)*.023;
-  const wiggle=animateDetails?.14*Math.sin(time*5.1+side*.65):0, bounce=animateDetails?.07*Math.sin(time*3.7+side):0;
+  const sway=breath===null?Math.sin(time*2.9+side)*.023:0;
+  const wiggle=crest*(side===1?.66:1), bounce=Math.abs(crest)*.46;
   m('crest-'+design.crest.toLowerCase(),([x,y,z])=>headSpace([sign*(a[0]+x+wiggle*y),a[1]+(sign===1?.77:1)*y+(sway+perk+bounce)*y,a[2]+z+(sign===1?.42*y:0)]));
  }
- const profile=backProfile(torso);
- const crown=z=>profile[clamp(Math.round(z/.035)+46,0,92)];
- const datum=crown(s.back[2]);
- const beat=animateDetails?.15*Math.sin(time*(power>.22?6:3.8))+.07*Math.sin(time*1.2):0;
- m(design.backPiece,([x,y,z])=>{
-  const angle=design.backPiece==='back-wings'?Math.sign(x)*beat*clamp((Math.abs(x)-.11)/.19,0,1):0;
-  const c=Math.cos(angle),sn=Math.sin(angle);
-  return elevate(xyzAt(s.back,x*c-y*sn,x*sn+y*c-.050+clamp(crown(s.back[2]+z)-datum,-.29,.16),z));
- });
- const wag=animateDetails?(Math.sin(time*3.1)*(.15+.09*power+tail)):0;
+ const back=pieces.get(design.backPiece);
+ if(back?.vertices.length){
+  const seated=seatedBack(torso,back);
+  m(back,([x,y],i)=>{
+   const [sx,sy,sz]=seated[i],root=Math.sign(x)*.12;
+   const angle=design.backPiece==='back-wings'?Math.sign(x)*wing*clamp((Math.abs(x)-.12)/.22,0,1):0;
+   const c=Math.cos(angle),sn=Math.sin(angle);
+   return shape([root+(sx-root)*c-y*sn,sy+(sx-root)*sn+y*(c-1),sz]);
+  });
+ }
+ const wag=tail;
  const wagSin=Math.sin(wag),wagCos=Math.cos(wag);
  m(design.tailPiece,([x,y,z])=>shape(xyzAt(s.tail,x*wagCos+z*wagSin,y,z*wagCos-x*wagSin)));
  for(const [i,l] of rig.legs.entries()){

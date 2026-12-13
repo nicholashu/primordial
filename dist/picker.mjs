@@ -38,13 +38,21 @@ export function bindRail(root,{items,pick}){
   if(changed)reveal();
  },setDisabled(on){disabled=on;for(const b of buttons)b.disabled=on;arrows();}};
 }
+export function eyeRailItems(parts,styles){
+ return styles.map(label=>{
+  const single=label==='Cyclops',mesh=parts.get('eye-'+(single?'round':label.toLowerCase()));
+  const sides=single?[0]:[-1,1],radius=Math.max(...mesh.vertices.map(v=>Math.abs(v[0])));
+  return {id:label,label,front:true,vertices:sides.flatMap(side=>mesh.vertices.map(([x,y,z])=>[x+side*radius*1.23,y,z])),
+   faces:sides.flatMap((_,i)=>mesh.faces.map(([a,b,c,m])=>[a+i*mesh.vertices.length,b+i*mesh.vertices.length,c+i*mesh.vertices.length,m]))};
+ });
+}
 function drawPart(node,part){
  const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
  const g=canvas.getContext('2d');if(!g)return;
  if(!part.faces.length){
   g.strokeStyle='#d4bddf';g.lineWidth=3;g.beginPath();g.arc(48,32,16,0,Math.PI*2);g.moveTo(36.7,43.3);g.lineTo(59.3,20.7);g.stroke();
  }else{
-  const points=part.vertices.map(([x,y,z])=>[z*.85+x*.53,-y+z*.16-x*.16,x*.85-z*.53]);
+  const points=part.vertices.map(([x,y,z])=>part.front?[x,-y,z]:[z*.85+x*.53,-y+z*.16-x*.16,x*.85-z*.53]);
   const x=points.map(p=>p[0]),y=points.map(p=>p[1]),l=Math.min(...x),r=Math.max(...x),t=Math.min(...y),bottom=Math.max(...y);
   const s=Math.min(81/Math.max(.001,r-l),51/Math.max(.001,bottom-t));
   const inks=['#9e85bb','#e4cdee','#6f567f','#efabbb','#b3e7de','#35233f','#efcb96','#f6eddc'];

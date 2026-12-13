@@ -1,24 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {mouthAmount,jawPoint} from '../dist/mouth.mjs';
-import {PART_IDS,indexPieces,assemble} from '../dist/assembly.mjs';
+import {seedMouth,jawPoint,tongueMesh} from '../dist/mouth.mjs';
+import {PART_IDS,indexPieces,assemble,seatedBack,backSurface} from '../dist/assembly.mjs';
 import {specimen,DEFAULT} from '../dist/creator.mjs';
 
 const load=name=>JSON.parse(readFileSync(new URL('../dist/'+name,import.meta.url)));
 const catalog=indexPieces(load('parts-torsos.json'),load('parts-appendages.json'));
 
 test('the seed chomp opens, closes, chews twice and stops; motion preferences are respected',()=>{
- assert.equal(mouthAmount(0),0);
- assert(mouthAmount(0,{age:.49})>.95);
- assert.equal(mouthAmount(0,{age:.98}),0);
- assert(mouthAmount(0,{age:1.145})>.60);
- assert(mouthAmount(0,{age:1.435})>.32);
- assert.equal(mouthAmount(0,{age:1.57}),0);
- assert(mouthAmount(6.6)>0);
- assert.equal(mouthAmount(6.6,{moving:.55}),0);
- assert.equal(mouthAmount(6.6,{reduced:true}),0);
- assert(mouthAmount(6.6,{age:.16,reduced:true})>0);
+ assert.equal(seedMouth(Infinity,false),0);
+ assert(seedMouth(.49,false)>.95);
+ assert.equal(seedMouth(.98,false),0);
+ assert(seedMouth(1.145,false)>.60);
+ assert(seedMouth(1.435,false)>.32);
+ assert.equal(seedMouth(1.57,false),0);
 });
 
 test('all ten heads have independent hinged lower geometry; opening preserves the rest of the creature',()=>{
@@ -39,19 +35,26 @@ test('all ten heads have independent hinged lower geometry; opening preserves th
  }
 });
 
-test('idle emotes separately chomp, tilt, stick out the tongue, and perk up',async()=>{
- const {expressionPose,tongueMesh}=await import('../dist/mouth.mjs');
- assert(expressionPose(1.95).tilt>.12);
- assert(expressionPose(6.15).mouth>.8);
- const blep=expressionPose(9.7);
- assert(blep.tongue>.9&&blep.mouth>.5);
- assert(expressionPose(12.78).tail>.1);
- for(const options of [{reduced:true},{moving:.7},{idle:false}]){
-  const a=expressionPose(9.7,options);assert(Object.values(a).every(v=>v===0));
+test('each dorsal part seats below the actual torso surface on all ten body shapes',()=>{
+ for(let form=0;form<10;form++){
+  const torso=catalog.get('torso-'+form);
+  for(const id of PART_IDS.backPiece.filter(id=>id!=='back-none')){
+   const part=catalog.get(id),points=seatedBack(torso,part);
+   assert.equal(points.length,part.vertices.length);
+   const mounts=part.vertices.flatMap(([x,y],i)=>y<-.035?[i]:[]);
+   assert(mounts.some(i=>{
+    const [x,y,z]=points[i];return Math.abs(x)<.22&&backSurface(torso,x,z)>y+.035;
+   }),form+' '+id);
+   if(id==='back-spines')for(const i of [0,1,4,5,8,9]){
+    const [x,y,z]=points[i];assert(backSurface(torso,x,z)>y+.035,form+' spine root '+i);
+   }
+  }
  }
+});
+
+test('tongue clears all ten jaws and disappears when closed',()=>{
  for(const id of PART_IDS.headPiece){
-  const head=catalog.get(id);
-  const mesh=tongueMesh(head,blep.mouth,blep.tongue);
+  const head=catalog.get(id),mesh=tongueMesh(head,.44,.70);
   assert.equal(mesh.length,4,id);
   assert(mesh.flat(2).every(Number.isFinite),id);
   assert(Math.max(...mesh.flat().map(v=>v[2]))>Math.max(...head.vertices.slice(head.jaw.start,head.jaw.end).map(v=>v[2])),id);

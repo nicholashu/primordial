@@ -19,9 +19,9 @@ import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,recordCampaignCrossing,writeCampaign} from './campaign-save.mjs';
 import {COURSE,HABITATS,HABITAT_PROFILE,newBurrow,burrowTraits,advanceBurrow,routePoints,routeApproachPoints,routeNames,CROUCH_SCALE,crossingSurface,laneAt} from './burrow.mjs';
 import {BASIN_LIP,makeBurrowScenery} from './burrow-art.mjs';
-import {expressionPose} from './mouth.mjs';
+import {createIdleMotion} from './idle-motion.mjs';
 import {installGameSelects} from './game-select.mjs';
-import {bindRail,partPicker} from './picker.mjs';
+import {bindRail,partPicker,eyeRailItems} from './picker.mjs';
 import {newStepState,stepFeet,worldToCreature} from './feet.mjs';
 import {createRigEditor} from './rig-ui.mjs';
 import {assemble,loadPieces,PART_IDS,partDefaults,creatureRig} from './assembly.mjs';
@@ -133,7 +133,7 @@ const paletteDefs=[
 ];
 for(const reward of TRAIL_PIGMENTS)paletteDefs[reward.id]=[...reward.rgb,reward.label,reward.swatch];
 const palettes=paletteDefs.map(p=>p.slice(0,4).map(rgb));
-for(const sectionId of ['#quick-colours','#full-colours']){
+for(const sectionId of ['#full-colours']){
  const field=document.createElement('fieldset'), legend=document.createElement('legend'),row=document.createElement('div');
  legend.textContent='COLOUR';row.className='swatches';field.append(legend,row);
  [4,2,5,1,7,0,3,6].forEach((i)=>{const item=paletteDefs[i];const b=document.createElement('button');b.type='button';b.className='sw';b.dataset.pal=String(i);b.style.setProperty('--sw',i===4?'#9a6bd0':item[5]);b.title=item[4];b.setAttribute('aria-label',item[4]);b.setAttribute('aria-pressed',String(i===4));row.append(b);});$(sectionId).append(field);
@@ -424,6 +424,7 @@ function drawStage(){
 let audioSurface=null;
 let stepState=newStepState(),frameDelta=0,walkTest=null,lastChomp=-Infinity,lastFieldStep=0,lastFieldHint='';
 const landedFeet=new Map();
+const idleMotion=createIdleMotion();
 function drawCreature(){
  const workshop=screen==='lab';
  const {x,z,face,power}=workshop?{x:0,z:0,face:labHeading,power:0}:creature;
@@ -436,9 +437,10 @@ function drawCreature(){
  if(sunk<.13)disc(x-(workshop?0:.18*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.71)*sz*shadowSize,(workshop?.81:.43)*sz*shadowSize,rgb(workshop?0x45394c:0x414638),18);
  labReplay?.ghost?.draw(drawTools,labReplay.clock,camera?.eye);
  const elapsed=(performance.now()-lastChomp)/1000;
- const animateDetails=!motionPrefs.reduced()&&document.body.dataset.rigEdit!=='on';
- const expression=expressionPose(t,{age:elapsed,moving:power,reduced:!animateDetails,idle:workshop});
- const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,animateDetails,...expression,
+ const reduced=motionPrefs.reduced();
+ const resting=!document.hidden&&!spinPointer&&!labReplay&&!race&&power<.12&&lift===0&&document.body.dataset.rigEdit!=='on';
+ const expression=idleMotion.tick(t,{design,screen,seedAge:elapsed,reduced,active:resting});
+ const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,...expression,
   emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit)};
  if(partsLibrary){
   if(!workshop){
@@ -999,7 +1001,19 @@ $('#fullscreen').addEventListener('click',async()=>{
 document.addEventListener('fullscreenchange',()=>$('#fullscreen').setAttribute('aria-pressed',String(!!document.fullscreenElement)));
 function choose(attr,value){document.querySelectorAll(`[${attr}]`).forEach(x=>x.setAttribute('aria-pressed',String(Number(x.getAttribute(attr))===value)));}
 let db,savedDiscoveries;try{db=window.localStorage;savedDiscoveries=JSON.parse(db.getItem('primordial.freewalk.v1'));}catch{}
-const motionPrefs=attachMotionPreferences({body:document.body,storage:db,motionControl:$('#motion-preference'),scanlinesControl:$('#scanlines-preference')});
+const motionPrefs=attachMotionPreferences({body:document.body,storage:db});
+for(const [key,values,set] of [
+ ['scanlines',['off','low','normal','auto'],motionPrefs.setScanlines],
+ ['motion',['reduced','full','auto'],motionPrefs.setMotion],
+]){
+ const slider=$('#'+key+'-preference'),value=$('#'+key+'-value');
+ const sync=(id)=>{
+  const label=id==='auto'?'System':id[0].toUpperCase()+id.slice(1);
+  slider.value=String(values.indexOf(id));slider.setAttribute('aria-valuetext',label);value.textContent=label;
+ };
+ sync(motionPrefs.get()[key]);
+ slider.addEventListener('input',()=>{const id=values[Number(slider.value)];if(id){set(id);sync(id);}});
+}
 let freewalkState=newFreewalkActivities(savedDiscoveries),roamTraits=null;
 function syncTrailPigments(){
  const holder=$('#trail-pigments'),got=new Set(earnedPigments(campaign).map(p=>p.id));
@@ -1204,9 +1218,9 @@ $('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.
 const torsoRoot=$('#body-options').parentElement;
 const torsoButtons=[...torsoRoot.querySelectorAll('[data-form]')];
 const torsoPicker=bindRail(torsoRoot,{items:torsoButtons.map(b=>({id:Number(b.dataset.form),label:b.title})),pick:form=>updateDesign({form})});
-const partFields={'head-piece':'headPiece','leg-piece':'legPiece','tail-piece':'tailPiece','back-piece':'backPiece'};
+const partFields={'head-piece':'headPiece','leg-piece':'legPiece','tail-piece':'tailPiece','back-piece':'backPiece','eye-piece':'eyes'};
 const partPickers=Object.fromEntries(Object.entries(partFields).map(([id,key])=>[key,partPicker($('#'+id),{
- items:partsLibrary?PART_IDS[key].map(id=>partsLibrary.get(id)):[],pick:id=>updateDesign({[key]:id}),
+ items:partsLibrary?(key==='eyes'?eyeRailItems(partsLibrary,PARTS.eyes):PART_IDS[key].map(id=>partsLibrary.get(id))):[],pick:id=>updateDesign({[key]:id}),
 })]));
 function drawBodyThumb(node,index,recipe=null){
  const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;canvas.setAttribute('aria-hidden','true');

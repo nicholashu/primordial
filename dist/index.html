@@ -79,8 +79,11 @@
 <label class="range" for="stride">LEG LENGTH <output id="strideVal">LONG</output></label><input id="stride" type="range" min="0" max="100" value="59">
 <label class="range" for="body-size">SIZE <output id="body-size-val">100%</output></label><input id="body-size" type="range" min="75" max="125" value="100">
 <label class="range" for="body-height">HEIGHT <output id="body-height-val">100%</output></label><input id="body-height" type="range" min="75" max="130" value="100">
-<fieldset><legend>EYES</legend><div class="part-options eye-options"><button data-part="eyes" data-value="Round" aria-label="Round" aria-pressed="true"><span>Round</span></button><button data-part="eyes" data-value="Slit" aria-label="Slit" aria-pressed="false"><span>Slit</span></button><button data-part="eyes" data-value="Sleepy" aria-label="Sleepy" aria-pressed="false"><span>Sleepy</span></button><button data-part="eyes" data-value="Cyclops" aria-label="Cyclops" aria-pressed="false"><span>Cyclops</span></button></div></fieldset>
-<div id="quick-colours"></div>
+<fieldset class="piece-choice" id="eye-piece"><legend class="body-caption">Eyes <span class="choice-label"></span></legend>
+<div class="body-chooser"><button type="button" class="body-page" aria-label="Previous eyes" aria-controls="eye-piece-options" disabled><span aria-hidden="true"></span></button>
+<div class="forms choice-rail" id="eye-piece-options" role="group" aria-label="Eye choices"></div>
+<button type="button" class="body-page" aria-label="Next eyes" aria-controls="eye-piece-options" disabled><span aria-hidden="true"></span></button></div>
+</fieldset>
 </div><div data-maker-panel="details" hidden>
 <fieldset><legend>ANTENNAE</legend><div class="part-options"><button data-part="crest" data-value="Lanterns" aria-pressed="true">Lanterns</button><button data-part="crest" data-value="Sprouts" aria-pressed="false">Sprouts</button><button data-part="crest" data-value="Fins" aria-pressed="false">Fins</button><button data-part="crest" data-value="Antlers" aria-pressed="false">Antlers</button><button data-part="crest" data-value="Leaves" aria-pressed="false">Leaves</button><button data-part="crest" data-value="None" aria-pressed="false">None</button></div></fieldset>
 <div class="piece-choices">
@@ -104,25 +107,28 @@
   <div class="guide-workshop-actions kit-utilities" role="group" aria-label="Field Kit shortcuts"><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide">Field guide</button><button id="game-modes-open" type="button" aria-haspopup="dialog" aria-controls="game-modes">Modes</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden>Compare last run</button></div>
   <div class="gene-identity"><label for="specimen-name">Creature name</label><input id="specimen-name" maxlength="28" placeholder="Name your creature"></div>
   <section class="gene-card-studio" aria-labelledby="gene-card-title">
-   <div class="gene-card-heading"><h4 id="gene-card-title">Field card</h4><button id="gene-card" type="button">Save PNG</button></div>
+   <div class="gene-card-heading"><h4 id="gene-card-title">Field card</h4><button id="gene-card" type="button" title="Save field card as a PNG"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 10v4h10v-4"/></svg>Save PNG</button></div>
    <canvas id="gene-card-preview" width="1080" height="720" tabindex="0" role="img" aria-label="Field card preview" aria-describedby="gene-card-help"></canvas>
    <p id="gene-card-help" class="sr-card-help">Drag the card to turn the creature.</p>
-   <div class="gene-card-controls" role="group" aria-label="Field card camera">
+   <div class="field-camera-rail"><div class="gene-card-controls" role="group" aria-label="Field card camera">
     <button id="gene-card-left" type="button" aria-label="Turn left on field card" title="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h9a5 5 0 0 1 5 5v4"/></svg></button>
     <button id="gene-card-right" type="button" aria-label="Turn right on field card" title="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 6 6-6 6m6-6h-9a5 5 0 0 0-5 5v4"/></svg></button>
     <button id="gene-card-reset" type="button" aria-label="Reset field card pose" title="Reset pose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
    </div>
-   <div class="gene-card-zoom"><label for="gene-card-distance">Zoom</label><input id="gene-card-distance" type="range" min="72" max="132" step="1" value="100"><output id="gene-card-zoom" for="gene-card-distance">100%</output></div>
+   <div class="gene-card-zoom"><label for="gene-card-distance">Zoom</label><input id="gene-card-distance" type="range" min="72" max="132" step="1" value="100"><output id="gene-card-zoom" for="gene-card-distance">100%</output></div></div>
   </section>
   <div class="gene-featured"><button id="gene-lab" type="button">Evolution Lab</button></div>
   <details class="gene-section"><summary>Collection</summary><div class="gene-details gene-collection">
    <label for="saved-specimens">Saved creatures</label><div class="gene-load"><select id="saved-specimens" aria-label="Saved creatures"><option value="">No saved creatures</option></select><button id="load-specimen" type="button" disabled>Load</button></div>
    <details class="collection-tools"><summary>Manage collection</summary><div class="gene-actions"><button id="save-as-new" type="button">Save as new</button><button id="reset-specimen" type="button">Reset draft</button><button id="gene-export" type="button">Export creature</button><button id="gene-import" type="button">Import creature</button></div><input id="gene-file" type="file" accept=".json,application/json" hidden></details>
   </div></details>
-  <details class="gene-section"><summary>Field notes</summary><div class="gene-details gene-notes"><div class="gene-actions"><button id="campaign-journal" type="button">Trail journal</button></div><details class="workshop-inspect" id="inspect-build"><summary>Inspect this build</summary><dl><dt>Height</dt><dd id="inspect-height"></dd><dt>Width</dt><dd id="inspect-width"></dd><dt>Feet</dt><dd id="inspect-feet"></dd><dt>Weight spread</dt><dd id="inspect-bearing"></dd><dt>Grip</dt><dd id="inspect-grip"></dd></dl><p>Custom legs keep their own foot pieces. The Legs rail sets the default for legs without an override.</p></details></div></details>
+  <details id="inspect-build" class="gene-section"><summary>Field notes</summary><div class="gene-details gene-notes">
+   <dl><dt>Height</dt><dd id="inspect-height"></dd><dt>Width</dt><dd id="inspect-width"></dd><dt>Feet</dt><dd id="inspect-feet"></dd><dt>Weight spread</dt><dd id="inspect-bearing"></dd><dt>Grip</dt><dd id="inspect-grip"></dd></dl>
+   <div class="gene-actions"><button id="campaign-journal" type="button">Trail journal</button></div>
+  </div></details>
   <details class="gene-section"><summary>Display and sound</summary><div class="gene-details gene-settings">
-   <div class="preference-select"><label for="scanlines-preference">Scanlines</label><select id="scanlines-preference"><option value="auto">System</option><option value="normal">Normal</option><option value="low">Low</option><option value="off">Off</option></select></div>
-   <div class="preference-select"><label for="motion-preference">Motion</label><select id="motion-preference"><option value="auto">System</option><option value="full">Full</option><option value="reduced">Reduced</option></select></div>
+   <div class="preference-range"><label for="scanlines-preference">Scanlines</label><output id="scanlines-value" for="scanlines-preference">System</output><input id="scanlines-preference" type="range" min="0" max="3" step="1" value="3" aria-valuetext="System"></div>
+   <div class="preference-range"><label for="motion-preference">Motion</label><output id="motion-value" for="motion-preference">System</output><input id="motion-preference" type="range" min="0" max="2" step="1" value="2" aria-valuetext="System"></div>
    <button id="crt-toggle" type="button" aria-pressed="true" title="Toggle CRT distortion and scan lines">CRT effect</button><button id="sound-toggle" type="button" aria-pressed="false">Sound off</button><button id="music-toggle" type="button" aria-pressed="true">Music on</button><button id="haptics-toggle" type="button" aria-pressed="false">Haptics off</button>
   </div></details>
  </section>
@@ -136,8 +142,6 @@
 </div>
 <div class="rig-action-row" role="group" aria-label="Edit selected anatomy">
 <button id="rig-add" type="button">Add</button>
-<button id="rig-delete" type="button">Delete</button>
-<button id="rig-duplicate" type="button">Duplicate</button><button id="rig-reset-one" type="button">Reset selected</button>
 </div>
 <fieldset class="piece-choice rig-part-row" id="rig-leg-model"><legend class="body-caption">Leg part <span class="choice-label"></span></legend>
 <div class="body-chooser"><button type="button" class="body-page" aria-label="Previous anatomy leg parts" aria-controls="rig-leg-model-options" disabled><span aria-hidden="true"></span></button>
@@ -147,10 +151,13 @@
 <label class="rig-mirror-row" for="rig-mirror"><input id="rig-mirror" type="checkbox" checked> Mirror legs</label>
 <div class="rig-params">
 <label class="range" for="rig-length">Size</label><input id="rig-length" type="range" min=".65" max="1.45" step=".01" value="1">
-<label class="range" for="rig-angle">Leg angle <span id="rig-angle-value" aria-hidden="true">0°</span></label><input id="rig-angle" type="range" min="-.8" max=".8" step=".02" value="0">
+<div id="rig-leg-angle"><label class="range" for="rig-angle">Leg angle <span id="rig-angle-value" aria-hidden="true">0°</span></label><input id="rig-angle" type="range" min="-.8" max=".8" step=".02" value="0"></div>
 </div>
 <p id="rig-status" role="status" hidden></p>
-<div class="rig-footer"><button id="rig-reset" type="button">Reset anatomy</button><button id="rig-walk" type="button">Walk test</button></div>
+<div class="rig-footer"><details id="rig-more"><summary>More edits</summary><div class="rig-more-actions">
+ <button id="rig-duplicate" type="button">Duplicate</button><button id="rig-delete" type="button">Delete</button>
+ <button id="rig-reset-one" type="button">Reset selected</button><button id="rig-reset" type="button">Reset anatomy</button>
+</div></details><button id="rig-walk" type="button">Walk test</button></div>
 </section>
 </aside></div>
 <div class="game-dock"><button id="shuffle-specimen" type="button">⚄ RANDOM</button><div class="dock-main"><button id="wander" type="button" aria-pressed="false" title="Take this creature to the playground">Playground</button><button id="hatch" type="button" class="primary" disabled>▶ HATCH</button></div></div>

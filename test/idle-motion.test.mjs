@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createIdleMotion} from '../dist/idle-motion.mjs';
+const design={backPiece:'back-wings',tailPiece:'tail-fin',crest:'Lanterns'};
+const still=p=>Object.values(p).every(x=>x===0);
+
+test('only one brief idle gesture plays, with at least 3.6 seconds between gestures',()=>{
+ const m=createIdleMotion(),seen=new Set(),gaps=[];
+ let old='rest',restStart=0,quiet=0;
+ for(let i=0;i<4600;i++){
+  const t=i/60,p=m.tick(t,{design}),state=m.state();
+  if(state==='rest'){
+   quiet++;assert(still(p));
+   if(old!=='rest')restStart=t;
+  }else{
+   seen.add(state);
+   if(old==='rest')gaps.push(t-restStart);
+   else assert.equal(old,state);
+   assert([p.wing,p.crest,p.tail].filter(Boolean).length<=1);
+   assert(Math.abs(p.wing)<=.114&&Math.abs(p.tilt)<=.073&&p.mouth<=.52);
+  }
+  old=state;
+ }
+ assert.equal(seen.size,7);
+ assert(quiet/4600>.80);
+ assert(gaps.every(g=>g>=3.58));
+});
+
+test('movement and reductions leave a full pause; seed effects stay independent',()=>{
+ const m=createIdleMotion();
+ for(let i=0;i<=220;i++)m.tick(i/60,{design});
+ assert.equal(m.state(),'blink');
+ assert(still(m.tick(3.69,{design,active:false})));
+ for(let i=222;i<430;i++)assert(still(m.tick(i/60,{design})));
+ assert(still(m.tick(7.17,{design,reduced:true})));
+ assert(m.tick(7.18,{design,active:false,seedAge:.49}).mouth>.95);
+ assert(still(m.tick(7.2,{design,screen:'habitat'})));
+});
+
+test('missing appendages do not consume gesture slots',()=>{
+ const m=createIdleMotion(),d={backPiece:'back-none',tailPiece:'tail-none',crest:'None'};
+ const states=new Set();
+ for(let i=0;i<2800;i++){m.tick(i/60,{design:d});states.add(m.state());}
+ for(const state of ['antennae','tail','wings'])assert(!states.has(state),state);
+ assert(states.has('blep'));
+});

@@ -8,12 +8,28 @@ export function installGameSelects(doc){
   const label=select.getAttribute('aria-label')||Array.from(select.labels??[]).map(l=>l.textContent.trim()).join(' ')||'Choose an option';
   select.hidden=true;select.after(wrapper);wrapper.append(trigger,list);
   trigger.type='button';list.hidden=true;list.id=select.id+'-choices';
+  const topLayer=typeof list.showPopover==='function';
+  if(topLayer)list.setAttribute('popover','manual');
   trigger.setAttribute('aria-controls',list.id);
   trigger.setAttribute('aria-expanded','false');
   list.setAttribute('role','group');list.setAttribute('aria-label',label);
   const buttons=()=>[...list.querySelectorAll('button:not(:disabled)')];
+  function position(){
+   const a=trigger.getBoundingClientRect(),view=doc.documentElement,pad=8;
+   if(a.bottom<0||a.top>view.clientHeight){close();return;}
+   const width=Math.min(Math.max(a.width,152),view.clientWidth-pad*2),below=view.clientHeight-a.bottom-5-pad,above=a.top-5-pad;
+   const want=Math.min(224,list.scrollHeight+2),up=below<Math.min(want,130)&&above>below;
+   const height=Math.min(want,Math.max(44,up?above:below));
+   Object.assign(list.style,{left:Math.max(pad,Math.min(a.left,view.clientWidth-pad-width))+'px',
+    top:Math.max(pad,up?a.top-5-height:a.bottom+5)+'px',width:width+'px',maxHeight:height+'px'});
+  }
+  function reflow(e){if(!list.hidden&&e.target!==list)position();}
   function close(restore=false){
+   if(list.hidden)return;
+   if(topLayer)list.hidePopover();
    list.hidden=true;trigger.setAttribute('aria-expanded','false');
+   doc.removeEventListener('scroll',reflow,true);
+   doc.defaultView.removeEventListener('resize',reflow);
    if(restore)trigger.focus();
   }
   function refresh(){
@@ -35,9 +51,13 @@ export function installGameSelects(doc){
     });
     return b;
    }));
-   list.hidden=false;trigger.setAttribute('aria-expanded','true');
+   list.hidden=false;
+   if(topLayer)list.showPopover();
+   position();if(list.hidden)return;
+   doc.addEventListener('scroll',reflow,true);doc.defaultView.addEventListener('resize',reflow);
+   trigger.setAttribute('aria-expanded','true');
    const rows=buttons(),selected=rows.findIndex(b=>Number(b.dataset.option)===select.selectedIndex);
-   rows[selected<0?(direction<0?rows.length-1:0):selected]?.focus();
+   rows[selected<0?(direction<0?rows.length-1:0):selected]?.focus({preventScroll:true});
   }
   trigger.addEventListener('click',()=>list.hidden?open():close(true));
   wrapper.addEventListener('keydown',e=>{

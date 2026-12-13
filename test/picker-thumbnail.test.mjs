@@ -19,3 +19,19 @@ test('Playground lives beside Journal, not in the specimen readout',()=>{
  assert.doesNotMatch(h,/Auto-walk|game-control-legend/);
  assert.match(h,/<div class="console-tools">[^\n]*id="fullscreen"[^\n]*id="save-specimen"[^\n]*<\/div><\/header>/);
 });
+
+test('eye picker uses the creature meshes, displays a single eye for Cyclops, and Body has no colour controls',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {eyeRailItems}=await import('../dist/picker.mjs');
+ const read=file=>readFileSync(new URL('../dist/'+file,import.meta.url),'utf8');
+ const parts=new Map(JSON.parse(read('parts-appendages.json')).map(p=>[p.id,p]));
+ const eyes=eyeRailItems(parts,['Round','Slit','Sleepy','Cyclops']);
+ assert.deepEqual(eyes.map(e=>e.label),['Round','Slit','Sleepy','Cyclops']);
+ assert.equal(eyes[0].faces.length,eyes[3].faces.length*2);
+ assert.notEqual(eyes[1].faces.length,eyes[2].faces.length);
+ assert(eyes.every(e=>e.faces.every(f=>Math.max(...f.slice(0,3))<e.vertices.length)));
+ const html=read('index.html'),body=html.split('data-maker-panel="shape"')[1].split('data-maker-panel="details"')[0];
+ assert.match(body,/class="piece-choice" id="eye-piece"/);
+ assert.doesNotMatch(body,/colours|eye-options/);
+ assert.equal((html.match(/id="full-colours"/g)??[]).length,1);
+});

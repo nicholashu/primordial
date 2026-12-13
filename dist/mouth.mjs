@@ -1,6 +1,6 @@
 import {clamp} from './core.mjs';
 
-function seedMouth(age,reduced){
+export function seedMouth(age,reduced){
  if(age>=0&&age<1.56){
   if(reduced)return age<.38?.65:0;
   const pulse=(start,end)=>age>start&&age<end?Math.sin(Math.PI*(age-start)/(end-start))**.83:0;
@@ -8,21 +8,6 @@ function seedMouth(age,reduced){
  }
  return 0;
 }
-
-// Idle expressions are visual only. Collection still owns the seed chomp.
-const neutral=Object.freeze({mouth:0,tongue:0,tilt:0,nod:0,squint:0,perk:0,tail:0});
-const pulse=(t,a,b)=>t>a&&t<b?Math.sin(Math.PI*(t-a)/(b-a))**1.4:0;
-export function expressionPose(time,{age=Infinity,moving=0,reduced=false,idle=true}={}){
- if(age>=0&&age<1.56)return {...neutral,mouth:seedMouth(age,reduced)};
- if(!idle||reduced||moving>.22)return neutral;
- const t=(time%15+15)%15;
- const curious=pulse(t,1.2,2.7), chomp=pulse(t,5.8,6.5), chew=pulse(t,6.51,6.87);
- const blep=pulse(t,9.1,10.3), pleased=pulse(t,12,13.55);
- return {mouth:Math.max(.84*chomp,.48*chew,.58*blep,.27*pleased),
-  tongue:blep**1.4,tilt:.14*curious-.075*blep,nod:.085*chomp+.035*blep-.09*pleased,
-  squint:Math.max(chomp*.7,pleased),perk:.19*curious+.13*pleased,tail:.12*pleased};
-}
-export function mouthAmount(time,options){return expressionPose(time,options).mouth;}
 
 const anchors=new WeakMap();
 export function tongueMesh(head,opening,amount){

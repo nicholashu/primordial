@@ -13,7 +13,7 @@ export function resetAnatomyItemPatch(tool,defaultPart){
 export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk,onExit,legOptions=[]}){
  const panel=sel('rig-panel'),overlay=sel('rig-overlay'),stage=sel('scene'),lines=sel('rig-lines');
  const openButton=sel('rig-toggle'), spine=sel('rig-spine'),legs=sel('rig-leg'), add=sel('rig-add'),remove=sel('rig-delete'),duplicate=sel('rig-duplicate');
- const modelField=sel('rig-leg-model'),applyAll=sel('rig-apply-all'),resetOne=sel('rig-reset-one');
+ const more=sel('rig-more'),modelField=sel('rig-leg-model'),applyAll=sel('rig-apply-all'),resetOne=sel('rig-reset-one');
  const model=partPicker(modelField,{items:legOptions,pick:id=>{newPart=id;if(!placement&&current)alter({part:id});else model.select(id);}});
  const mirror=sel('rig-mirror'),size=sel('rig-length'),angle=sel('rig-angle'),angleValue=sel('rig-angle-value'),status=sel('rig-status');
  const graphic=document.createElementNS(ns,'path');graphic.setAttribute('fill','none');graphic.setAttribute('stroke','#caff88');graphic.setAttribute('stroke-width','2');graphic.setAttribute('stroke-dasharray','4 4');lines.append(graphic);
@@ -43,6 +43,7 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   resetOne.disabled=!item;applyAll.disabled=placement||!items.length;
  duplicate.disabled=!item||items.length>=8;angle.disabled=!item||tool==='spine';
   size.disabled=!item;mirror.disabled=tool==='spine';
+  mirror.closest('label').hidden=tool==='spine';sel('rig-leg-angle').hidden=tool==='spine';
   size.max=tool==='spine'?'1.45':'1.35';
   size.value=item?tool==='spine'?item.radius:item.length:1;
   const yaw=item&&tool==='legs'?item.angle:0;
@@ -61,12 +62,12 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   status.textContent=placement?'Tap the torso to place the new legs.':'';
  }
  function switchTool(next){
-  tool=next;
+  tool=next;more.open=false;
   const c=getContext();current=c?rows(getDesign(),c)[0]?.id??null:null;
   placement=false;drag=null;updateControl();
  }
  function setOpen(on){
-  active=!!on&&enabled;document.body.dataset.rigEdit=active?'on':'off';
+  active=!!on&&enabled;more.open=false;document.body.dataset.rigEdit=active?'on':'off';
   openButton.setAttribute('aria-pressed',String(active));placement=false;drag=null;
   if(active){preview();current=getDesign().rig.spine[Math.floor(getDesign().rig.spine.length/2)]?.id;tool='spine';updateControl();}
  }

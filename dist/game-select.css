@@ -13,3 +13,10 @@ html body #console .game-choice .game-choice-trigger,html body .game-choice .gam
 .game-choice-options{display:grid;gap:3px;padding:4px;background:#21192e;border:1px solid #705589;border-radius:5px;max-height:215px;overflow:auto}
 html body .game-choice .game-choice-option[aria-pressed=true],html body #console .game-choice .game-choice-option[aria-pressed=true]{background:#ddeb99;color:#21192e;border-color:#e6f1b5}
 .game-choice button:focus-visible{outline:2px solid #eafa99;outline-offset:1px}
+html body .game-choice>.game-choice-options:not([hidden]),
+html body #console .game-choice>.game-choice-options:not([hidden]){
+ position:fixed;inset:auto;z-index:90;margin:0;display:grid;grid-template-columns:minmax(0,1fr);
+ box-sizing:border-box;overflow:auto;overscroll-behavior:contain;color:#fff0da;box-shadow:3px 4px 0 #110d1bf0;
+}
+html body .game-choice>.game-choice-options>.game-choice-option,
+html body #console .game-choice>.game-choice-options>.game-choice-option{display:block;min-width:0;min-height:38px;border-radius:2px}

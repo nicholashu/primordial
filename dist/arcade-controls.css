@@ -220,3 +220,52 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #creator .gene-settings{align-items:start;padding-top:8px}
 #console .console-tools #fullscreen{display:grid;place-items:center;width:48px;min-width:44px;min-height:40px;padding:0}
 #console .console-tools #fullscreen svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:square}
+#console #creator .gene-identity{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#console #creator label[for=specimen-name]{font:14px/1.25 var(--pixel);text-transform:uppercase;letter-spacing:.025em;margin:0}
+
+/* The field card slots into a single camera rail, not a stack of web cards. */
+#console #creator .gene-card-studio{gap:0;padding:0;border:1px solid #695579;border-radius:0;background:#171120}
+#console #creator .gene-card-heading{min-height:44px;flex-wrap:nowrap;padding:0 8px;border-bottom:1px solid #5b486c;background:#251b32}
+#console #creator .gene-card-heading h4{font-size:15px;text-transform:uppercase;letter-spacing:.06em}
+#console #creator #gene-card{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:44px;border:0;border-radius:0;background:none;box-shadow:none;color:#e7d897;font:12px/1 var(--pixel);text-shadow:none}
+#console #creator #gene-card:hover{background:#44354d;color:#fff5c2}
+#console #creator #gene-card svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:square}
+#console #creator #gene-card-preview{border:0;border-radius:0}
+#console #creator .field-camera-rail{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;border-top:1px solid #695579;background:#251b32}
+#console #creator .gene-card-controls{gap:0}
+#console #creator .gene-card-controls button{min-width:44px;min-height:44px;border:0;border-right:1px solid #5b486c;border-radius:0;background:#2c213a;box-shadow:none;color:#eadbb4}
+#console #creator .gene-card-controls button:hover{background:#403153;color:#fff2b6}
+#console #creator .gene-card-controls svg{width:16px;height:16px}
+#console #creator .gene-card-zoom{grid-template-columns:minmax(0,1fr) auto;gap:6px;min-width:0;margin:0 8px}
+#console #creator .gene-card-zoom label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#console #creator #gene-card-zoom{font:11px/1 var(--pixel);min-width:30px}
+#console #creator #gene-card-distance{min-height:44px;padding:0;border:0;background:none;box-shadow:none;appearance:none}
+#console #creator #gene-card-distance::-webkit-slider-runnable-track{height:5px;border:1px solid #706086;background:#342743}
+#console #creator #gene-card-distance::-moz-range-track{height:4px;border:1px solid #706086;background:#342743}
+#console #creator #gene-card-distance::-webkit-slider-thumb{appearance:none;margin-top:-5px;width:9px;height:13px;border:1px solid #f3efa8;background:#d7de88;border-radius:0}
+#console #creator #gene-card-distance::-moz-range-thumb{width:9px;height:13px;border:1px solid #f3efa8;background:#d7de88;border-radius:0}
+#console #creator .gene-notes dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px 9px;padding:5px 3px 8px;border-bottom:1px solid #544264;font:12px/1.35 var(--pixel)}
+#console #creator .gene-notes dt{color:#dac1e5}
+#console #creator .gene-notes dd{margin:0;color:#e2eaa1}
+#console #creator .preference-range{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px;background:#281d36;border-bottom:1px solid #6b567d;padding:6px 8px 0}
+#console #creator .preference-range label,#console #creator .preference-range output{font:12px/1.2 var(--pixel);margin:0;text-transform:uppercase}
+#console #creator .preference-range output{color:#e5ea9e}
+#console #creator .preference-range input{grid-column:1/-1;min-height:44px;margin:0}
+
+/* Sections read as one in-game panel; only interactive controls have chrome. */
+#console #creator .gene-page .gene-section{border:0;background:none;border-radius:0}
+#console #creator .gene-page .gene-section > summary{min-height:40px;padding:7px 4px;border:0;border-radius:0;background:none;box-shadow:none;text-shadow:none;align-content:center}
+#console #creator .gene-page .gene-section > summary:hover{background:#322441}
+#console #creator .gene-page .gene-section > .gene-details{padding-inline:4px;padding-bottom:12px}
+#console #creator .gene-notes dl{border:0;padding-bottom:5px}
+#console #creator .preference-range{border:0;background:none;padding-inline:0}
+
+#console #creator #rig-panel .rig-action-row{display:flex;justify-content:flex-end}
+#console #creator #rig-panel #rig-add{min-width:104px;min-height:44px}
+#console #creator #rig-panel [hidden]{display:none!important}
+#console #creator #rig-panel .rig-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:9px}
+#console #creator #rig-panel #rig-more{border:0;background:none;padding:0;margin:0;min-width:0}
+#console #creator #rig-panel #rig-more summary{min-height:44px;cursor:pointer;align-content:center;font:12px/1.2 var(--pixel);color:#e2cde9;overflow-wrap:anywhere}
+#console #creator #rig-panel .rig-more-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#console #creator #rig-panel .rig-more-actions button{min-height:44px;overflow-wrap:anywhere}
+#console #creator #rig-walk{min-height:44px}
