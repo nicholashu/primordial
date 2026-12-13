@@ -29,7 +29,10 @@
 <button id="orbit-right" type="button" aria-label="Orbit camera right" title="Orbit camera right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 6 6-6 6m6-6h-9a5 5 0 0 0-5 5v4"/></svg></button>
 <button id="burrow-crouch" type="button" aria-pressed="false" title="Crouch or stand (C)" hidden>Crouch</button><button id="orbit-home" type="button" aria-label="Recenter camera" title="Recenter camera"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
 </div>
-<button id="habitat-mode" type="button" hidden>Free roam</button><button id="sandbox-exit" type="button" hidden>Exit course</button>
+<button id="habitat-mode" type="button" hidden>Free roam</button><section id="jump-trail" aria-label="Jump practice and trial" hidden>
+ <div><strong id="jump-trail-title">Practice rail</strong><span id="jump-trail-score"></span></div><p id="jump-trail-note" role="status"></p>
+ <div class="jump-trail-actions"><button id="jump-lineup" type="button">Line up</button><button id="jump-yards" type="button">Jump Marsh</button><button id="jump-run" type="button" hidden>Run lane</button></div>
+</section><button id="sandbox-exit" type="button" hidden>Exit course</button>
 <div class="touch" aria-label="Movement controls"><button data-key="ArrowUp" aria-label="Move up">▲</button><button data-key="ArrowLeft" aria-label="Move left">◀</button><button data-key="ArrowDown" aria-label="Move down">▼</button><button data-key="ArrowRight" aria-label="Move right">▶</button><button type="button" id="habitat-jump" aria-label="Jump" title="Jump (Space)">Jump</button></div>
 </section>
 <aside id="creator" aria-label="Manual character creator"><div class="specimen">SPECIMEN / <span id="speciesNo">001</span></div><h2 id="species">Bogbean</h2><p id="speciesCopy">A curious little amphibian built for a soft landing.</p>
@@ -199,7 +202,8 @@
 <header class="lab-top"><div><span class="lab-kicker">PRIMORDIAL / CHOOSE A MODE</span><h2 id="mode-menu-title">Where to?</h2></div><button type="button" id="game-modes-close">Close</button></header>
 <div class="game-modes-grid">
 <button id="mode-expedition" type="button"><strong>Expedition</strong><small>Cross three habitats and record discoveries.</small></button>
-<button id="mode-roam" type="button"><strong>Free Walk</strong><small>Explore and investigate the island. No test to pass.</small></button>
+<button id="mode-roam" type="button"><strong>Free Walk</strong><small>Open sandbox: three discovery spots and a practice jump rail.</small></button>
+<button id="mode-jumpyard" type="button"><strong>Jump Marsh</strong><small>Clear three rising ledges in the jump trial.</small></button>
 <button id="mode-evolution" type="button"><strong>Evolution Lab</strong><small>Compare creatures, footwork and recorded trials.</small></button>
 <button id="mode-gait" type="button"><strong>Gait Trials</strong><small>Watch an automatic stride experiment.</small></button>
 <a href="./course-builder.html"><strong>Course Builder</strong><small>Design and play a custom crossing in 3D.</small></a>

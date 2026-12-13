@@ -1,3 +1,4 @@
+import {LEAPFEN,PRACTICE_LEDGE,newJumpCourse,traverseJumps,drawJumpCourse} from './jump-course.mjs';
 import {GROUNDED,jumpRoom,startJump,advanceJump} from './jump.mjs';
 import {makeReplayGhost} from './replay-ghost.mjs';
 import {TRAIL_PIGMENTS,earnedPigments} from './trail-rewards.mjs';
@@ -178,6 +179,8 @@ const level=()=>inSandbox()?{
  },
 }:HABITATS[stage];
 const expedition=$('#expedition-journal');
+const yardSpawn=()=>({x:0,z:2.26,face:Math.PI,power:0});
+let yardPlayer=yardSpawn(),yardState=newJumpCourse(),practiceState=newJumpCourse(),trailLineUp=null,trailStatus='';
 let roamPlayer=creature,burrowPlayer=newBurrow(),habitat='burrow',coursePoints=[],chosenLane=null,noticeUntil=0;
 const isBurrow=()=>screen==='play'&&habitat==='burrow';
 const courseInitial='Pick a route to approach it, then steer. Turn on Assist for a full guided run.';
@@ -335,6 +338,7 @@ function bakeScene(key,emit){
  if(!sceneMeshes[key]){emit();sceneMeshes[key]=verts.slice();}
  else{const mesh=sceneMeshes[key];for(let i=0;i<mesh.length;i++)verts[i]=mesh[i];}
 }
+const inJumpYard=()=>screen==='play'&&habitat==='jumpyard';
 function drawRoam(){
  bakeScene('roam',()=>{
  roamWorld.backdrop();
@@ -359,6 +363,17 @@ function drawRoam(){
  }
  });
  roamWorld.effects(t);fieldMarks.draw(t,drawTools);
+ if(inJumpYard()){
+  quad([-1.26,.027,2.9],[1.26,.027,2.9],[1.26,.027,-2.93],[-1.26,.027,-2.93],rgb(0x796d68),false);
+  for(const x of [-1.14,1.14]){
+   for(let z=-2.78;z<2.9;z+=.39)disc(x,.036,z,.035,.094,rgb(0xa8d2a3),5);
+   stalk([x,.034,-2.53],[x,.78,-2.53],.035,.028,rgb(0x514359),5);
+   orb(x,.78,-2.53,.09,.068,.09,rgb(0xc8dfa2),0,0,6,4);
+  }
+  drawJumpCourse(LEAPFEN,drawTools,yardState.cleared);return;
+ }
+ drawJumpCourse([PRACTICE_LEDGE],drawTools,practiceState.cleared);
+
  drawFreewalkActivities(freewalkState,t,{disc,orb,quad,tri});
  for(let i=0;i<3;i++){const o=seeds[i];if(o.found)continue;
   const b=.34+.12*Math.sin(t*2.3+i);disc(o.x,.027,o.z,.24,.19,rgb(0x8c8a4d),10);
@@ -555,22 +570,23 @@ function selectScreen(next,wantedHabitat='burrow'){
     const bank=creature.z>(COURSE.near+COURSE.far)*.5?COURSE.near+.42:COURSE.far-.42;
     burrowPlayer={...creature,z:bank,sink:0,power:0};
    }
-  }else roamPlayer=creature;
+  }else if(habitat==='jumpyard')yardPlayer=creature;else roamPlayer=creature;
  }
  if(race&&next!=='trials')endTrial();
  if(wander)wanderMode(false);
- goal=null;keys.clear();clearRoute();orbitPointer=null;delete screenCanvas.dataset.spinning;
+ goal=null;trailLineUp=null;keys.clear();clearRoute();orbitPointer=null;delete screenCanvas.dataset.spinning;
  if(next!=='lab')anatomy.setOpen(false);
  if(next!=='play'&&walkTest){walkTest.status.hidden=true;walkTest=null;}
  stepState=newStepState();fieldMarks.clear();landedFeet.clear();lastFieldHint='';crouchOn=false;crouchVisual=0;jumpState=GROUNDED;
  screen=next;lastChomp=-Infinity;document.body.dataset.screen=screen;
- if(next==='play'){roamTraits=null;habitat=wantedHabitat;creature=habitat==='burrow'?burrowPlayer:roamPlayer;}
+ if(next==='play'){roamTraits=null;habitat=wantedHabitat;creature=habitat==='burrow'?burrowPlayer:habitat==='jumpyard'?yardPlayer:roamPlayer;}
  document.body.dataset.habitat=next==='play'?habitat:'';
  document.body.dataset.course=next==='play'&&habitat==='burrow'?String(inSandbox()?0:stage):'';
  screenCanvas.setAttribute('aria-label',next==='play'?'Live habitat. Drag to orbit the camera, tap terrain to move, and press Space to jump.':'Live 3D creature. Drag in the workshop to rotate.');
  $('#burrow-hud').hidden=!isBurrow();$('#habitat-mode').hidden=next!=='play';
  $('#habitat-camera').hidden=next!=='play';syncCrouch();
- $('#habitat-mode').textContent=inSandbox()?'Course Builder':habitat==='burrow'?'Free roam':level().name;
+ $('#habitat-mode').textContent=inSandbox()?'Course Builder':habitat==='burrow'?'Free Walk':habitat==='jumpyard'?'Free Walk':level().name;
+ syncJumpTrail(true);
  $('#sandbox-exit').hidden=!sandbox;
  for(const b of document.querySelectorAll('[data-screen-link]'))b.setAttribute('aria-pressed',String(b.dataset.screenLink===screen));
  if(screen==='lab'){setClose(true);targetAngle=.28;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
@@ -578,7 +594,7 @@ function selectScreen(next,wantedHabitat='burrow'){
   setClose(false);angle=targetAngle=burrowYaw;noticeUntil=0;
   courseNote(creature.found?(inSandbox()?'Course cleared. Restart to try another route.':'The glow seed is yours. '+(stage<2?'The next habitat is open.':'Your expedition is complete.')):courseInitial,creature.found?'win':'hint');
   courseHud();
- }else if(screen==='play'){setClose(false);targetAngle=.17;if(walkMeters===0)creature.face=.99;$('#mode').textContent='HABITAT 01';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}
+ }else if(screen==='play'){setClose(false);targetAngle=.08;if(inJumpYard()){angle=.08;$('#mode').textContent='JUMP MARSH';$('#status').textContent='Clear the three marked rails.';}else{if(walkMeters===0)creature.face=.99;$('#mode').textContent='FREE WALK';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}}
  if(screen==='trials'){setClose(false);angle=targetAngle=.16;creature={x:trackX(0),z:0,face:Math.PI/2,power:0};$('#mode').textContent='TIDEWALK TRIALS';$('#status').textContent='Select Run evolution to begin.';}
  refreshHud();resize();window.scrollTo(0,0);
 }
@@ -655,6 +671,47 @@ function toggleCrouch(){
 }
 const jumpControl=$('#habitat-jump');
 function spaceAbove(){return jumpRoom(creature,{burrow:isBurrow(),stage,layout:inSandbox()?sandbox:undefined});}
+function syncJumpTrail(force=false){
+ const panel=$('#jump-trail'),yard=inJumpYard();
+ panel.hidden=screen!=='play'||isBurrow()||!!labReplay;
+ if(panel.hidden)return;
+ const state=yard?yardState:practiceState,goalCount=yard?LEAPFEN.length:1;
+ const note=state.cleared.length===goalCount?(yard?'Course cleared. Try a different build.':'Practice clear. Try Jump Marsh next.'):
+  state.blocked?'Jump while moving to clear the rail.':
+  yard?'Head down the lane. Jump each ledge.':'Try hopping over the low gold rail.';
+ const linedUp=!yard&&Math.hypot(creature.x-PRACTICE_LEDGE.x,creature.z-(PRACTICE_LEDGE.z+.78))<.20;
+ const key=[yard,state.cleared.length,note,!!trailLineUp,linedUp].join('|');
+ if(!force&&key===trailStatus)return;trailStatus=key;
+ $('#jump-trail-title').textContent=yard?'Jump Marsh':'Practice rail';
+ $('#jump-trail-score').textContent=state.cleared.length+' / '+goalCount;
+ $('#jump-trail-note').textContent=note;
+ $('#jump-lineup').textContent=yard?'Retry course':trailLineUp?'Lining up…':linedUp?'Run at rail':'Line up';
+ $('#jump-yards').textContent=yard?'Free Walk':'Jump Marsh';
+ $('#jump-run').hidden=!yard;
+}
+function openJumpYard(){
+ yardPlayer=yardSpawn();yardState=newJumpCourse();selectScreen('play','jumpyard');
+}
+$('#jump-lineup').addEventListener('click',()=>{
+ if(inJumpYard()){openJumpYard();return;}
+ if(screen==='play'&&!isBurrow()){
+  const at=[PRACTICE_LEDGE.x,PRACTICE_LEDGE.z+.78];
+  if(Math.hypot(creature.x-at[0],creature.z-at[1])<.20){trailLineUp=null;goal=[PRACTICE_LEDGE.x,PRACTICE_LEDGE.z-.76];}
+  else{trailLineUp=at;goal=at;}
+  syncJumpTrail(true);
+ }
+});
+$('#jump-yards').addEventListener('click',()=>inJumpYard()?selectScreen('play','roam'):openJumpYard());
+$('#jump-run').addEventListener('click',()=>{if(inJumpYard()){trailLineUp=null;goal=[0,-2.83];}});
+
+// Pointer-operated course buttons shouldn't keep Space bound to their old action.
+screenCanvas.tabIndex=-1;
+$('.view').addEventListener('click',e=>{
+ const b=e.target instanceof Element?e.target.closest('button'):null;
+ if(e.detail>0&&b&&document.activeElement===b&&screen==='play'&&!document.querySelector('dialog[open]')){
+  screenCanvas.focus({preventScroll:true});
+ }
+});
 function requestJump(){
  if(screen!=='play'||labReplay||walkTest||document.querySelector('dialog[open]'))return;
  const next=startJump(jumpState,{room:spaceAbove(),crouched:crouchOn||creature.crouched===true,sink:creature.sink??0});
@@ -741,7 +798,7 @@ function update(dt){
  const v=Number(has('ArrowRight','d'))-Number(has('ArrowLeft','a')),w=Number(has('ArrowUp','w'))-Number(has('ArrowDown','s'));
  if(isBurrow()){updateBurrow(dt,v,w);stepFieldJump(dt);return;}
  let [dx,dz]=cameraMove(v,w,angle);
- if(v||w){if(walkTest){walkTest.status.hidden=true;walkTest=null;}if(close)setClose(false);if(wander)wanderMode(false);goal=null;}
+ if(v||w){trailLineUp=null;if(walkTest){walkTest.status.hidden=true;walkTest=null;}if(close)setClose(false);if(wander)wanderMode(false);goal=null;}
  else{
   if(walkTest){
    const dest=walkTest.turn>.5?-.94:.94,err=dest-creature.x;
@@ -750,10 +807,17 @@ function update(dt){
    else{dx=err;dz=-creature.z;}
   }
   if(wander&&!goal){const near=seeds.filter(x=>!x.found).sort((a,b)=>length(a.x-creature.x,a.z-creature.z)-length(b.x-creature.x,b.z-creature.z))[0];if(near)goal=[near.x,near.z];}
-  if(goal){dx=goal[0]-creature.x;dz=goal[1]-creature.z;if(length(dx,dz)<.075){dx=0;dz=0;goal=null;}}
+  if(goal){dx=goal[0]-creature.x;dz=goal[1]-creature.z;if(length(dx,dz)<.075){dx=0;dz=0;goal=null;trailLineUp=null;}}
  }
- const before=creature;creature=stepCreature(creature,dx,dz,dt,BODIES[form].speed+stretch*.7);
- stepFieldJump(dt);walkMeters+=length(creature.x-before.x,creature.z-before.z);if(creature.z<-2.15)ridge=true;
+ const before=creature,yard=inJumpYard(),oldCourse=yard?yardState:practiceState;
+ const candidate=stepCreature(creature,dx,dz,dt,BODIES[form].speed+stretch*.7);
+ const jumpTravel=traverseJumps(oldCourse,creature,candidate,jumpState.height,yard?LEAPFEN:[PRACTICE_LEDGE],{track:yard});
+ creature=jumpTravel.player;
+ if(yard)yardState=jumpTravel.state;else practiceState=jumpTravel.state;
+ if(jumpTravel.state.cleared.length>oldCourse.cleared.length)fieldFX.play('seed');
+ stepFieldJump(dt);syncJumpTrail();
+ if(yard){cycle+=dt*(7+stretch*4)*creature.power;return;}
+ walkMeters+=length(creature.x-before.x,creature.z-before.z);if(creature.z<-2.15)ridge=true;
  cycle+=dt*(7+stretch*4)*creature.power;if(t-hudTick>.10){refreshHud();hudTick=t;}
  const trail=stepFreewalkActivities(freewalkState,{...creature,traits:roamTraits??=burrowTraits(partsLibrary,design),dt,t});
  if(trail.justCompleted){try{db?.setItem('primordial.freewalk.v1',JSON.stringify(trail.completed));}catch{}fieldFX.play('seed');lastChomp=performance.now();}
@@ -833,7 +897,7 @@ previewChomp.addEventListener('click',()=>{lastChomp=performance.now();});
 $('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play'||isBurrow())selectScreen('play','roam');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
 $('#hatch').addEventListener('click',()=>{fieldFX.play('hatch');if(sandbox)launchSandbox();else if(replaying)launchHabitat(stage);else if(campaign?.finished)openJournal();else launchHabitat();});
-$('#habitat-mode').addEventListener('click',()=>{if(sandbox){location.assign('./course-builder.html');return;}if(isBurrow())selectScreen('play','roam');else launchHabitat(stage);});
+$('#habitat-mode').addEventListener('click',()=>{if(sandbox){location.assign('./course-builder.html');return;}if(isBurrow()||inJumpYard())selectScreen('play','roam');else launchHabitat(stage);});
 $('#route-assist').addEventListener('click',()=>{
  if(!isBurrow()||creature.found)return;
  assistedCrossing=!assistedCrossing;
@@ -1185,6 +1249,7 @@ const chooseMode=(id,action)=>$('#'+id).addEventListener('click',()=>{modeMenu.c
 if(sandbox)$('#mode-expedition strong').textContent='Test course';
 chooseMode('mode-expedition',()=>{if(sandbox)launchSandbox();else if(campaign?.finished)openJournal();else launchHabitat();});
 chooseMode('mode-roam',()=>selectScreen('play','roam'));
+chooseMode('mode-jumpyard',openJumpYard);
 chooseMode('mode-evolution',()=>evolutionLab.open(stage));
 chooseMode('mode-gait',()=>selectScreen('trials'));
 for(const id of ['open-evolution-lab','gene-lab'])$('#'+id).addEventListener('click',()=>evolutionLab.open(stage));

@@ -118,3 +118,35 @@ body[data-screen=play] .view #habitat-jump[data-airborne=true]{background:#67533
 @media(max-height:520px) and (orientation:landscape){
  body[data-screen=play] .view #habitat-jump{min-height:40px}
 }
+
+/* Practice board belongs to the sandbox and never covers the steering pad. */
+#jump-trail[hidden]{display:none}
+#jump-trail{position:absolute;z-index:8;left:var(--field-safe-left,12px);top:clamp(120px,22vh,184px);width:min(224px,40vw);padding:6px 8px;box-sizing:border-box;background:#241d35ed;border:1px solid #977da3;border-radius:6px;color:#f8eadc}
+#jump-trail>div:first-child{display:flex;justify-content:space-between;gap:5px;align-items:baseline}
+#jump-trail strong{font:700 13px/1.2 system-ui,sans-serif}
+#jump-trail-score{color:#ffdb9a;font-size:11px;white-space:nowrap}
+#jump-trail p{margin:4px 0;font:12px/1.2 system-ui,sans-serif}
+.jump-trail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#jump-trail button{box-sizing:border-box;min-width:0;min-height:36px;padding:3px;font:650 12px/1.1 system-ui,sans-serif;color:#fff0da;background:#413452;border:1px solid #b093b8;border-radius:4px}
+#jump-trail button:last-child{color:#22192a;background:#f1cf94;border-color:#fae0b5}
+body[data-habitat=jumpyard] :is(.game-objectives,.game-evolution,.view-bottom){display:none!important}
+body[data-habitat=jumpyard] #jump-trail{top:clamp(96px,16vh,144px)}
+#scene:focus{outline:none}
+@media(max-width:780px),(pointer:coarse){
+ #jump-trail button{min-height:44px}
+ #jump-trail{left:var(--field-safe-left,10px);width:min(194px,51vw);top:114px}
+ body[data-habitat=jumpyard] #jump-trail{top:92px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #jump-trail,body[data-habitat=jumpyard] #jump-trail{top:86px}
+}
+#jump-trail #jump-run{grid-column:1/-1}
+#jump-trail #jump-run[hidden]{display:none}
+body[data-habitat=jumpyard] .game-profile{display:none!important}
+body[data-habitat=jumpyard] #jump-trail{top:clamp(68px,12vh,116px)}
+body[data-habitat=roam] #jump-trail{top:clamp(228px,30vh,290px)}
+@media(max-width:780px),(pointer:coarse){body[data-habitat=roam] #jump-trail{top:136px}}
+@media(max-height:460px) and (orientation:landscape){
+ body[data-habitat=roam] #jump-trail{top:108px}
+ body[data-habitat=jumpyard] #jump-trail{top:51px}
+}
