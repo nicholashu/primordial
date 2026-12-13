@@ -1,0 +1,76 @@
+/* CRT glass is a quiet edge treatment in the field, not a second layer of
+   lighting. The world and HUD no longer inherit the workshop's dark bezel. */
+body:is([data-screen=play],[data-screen=trials]) #console::after,
+body:is([data-screen=play],[data-screen=trials]) #console .view::after{
+ background:none;box-shadow:none;opacity:1;
+}
+body[data-crt=on]:is([data-screen=play],[data-screen=trials]) #console::after{
+ box-shadow:inset 0 0 13px #0c092631;
+}
+body[data-crt=on][data-scanlines=normal]:is([data-screen=play],[data-screen=trials]) #console .view::after{
+ background:repeating-linear-gradient(0deg,#100f2012 0 1px,transparent 1px 5px);opacity:1;
+}
+body[data-crt=on][data-scanlines=low]:is([data-screen=play],[data-screen=trials]) #console .view::after{
+ background:repeating-linear-gradient(0deg,#100f2009 0 1px,transparent 1px 6px);opacity:1;
+}
+#creator .gene-page{display:grid;gap:9px;padding:6px 1px 2px;min-width:0}
+#creator .gene-page h3{font:600 clamp(21px,2vw,30px)/1.1 var(--pixel);margin:0;color:#f8e7ff}
+#creator .gene-page p{margin:4px 0 0;color:#d7c9e1;font:13px/1.35 system-ui,sans-serif}
+#creator .gene-page label{display:block;margin:0 0 3px;font:600 13px/1.2 system-ui,sans-serif;color:#eddbf7}
+#creator .gene-page :is(input,select,button){min-width:0;min-height:40px;max-width:100%;font:600 13px/1.2 system-ui,sans-serif}
+#creator .gene-page input:not([hidden]),#creator .gene-page select{width:100%;box-sizing:border-box}
+#creator .gene-page>div{margin:0}
+#creator .gene-featured,#creator .gene-actions,#creator .gene-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#creator .gene-featured button:first-child{background:#ddeb99;color:#22182b;border-color:#e6f1b5}
+#creator .gene-page details{margin:0;border-color:#715d86}
+#creator .gene-section{border:1px solid #715d86;border-radius:5px;background:#211b2f}
+#creator .gene-section>summary{cursor:pointer;padding:8px 10px;font:600 14px/1.25 system-ui,sans-serif;color:#f5e1ff;min-height:21px;list-style:none}
+#creator .gene-section>summary::after{content:'+';float:right;color:#ddeb99}
+#creator .gene-section[open]>summary::after{content:'−'}
+#creator .gene-details{padding:0 8px 8px}
+#creator .gene-load{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:8px}
+#creator .gene-settings label{min-width:0}
+#creator .gene-page .workshop-inspect{margin-top:7px}
+#evolution-lab{color:#f5eafb;background:#211a31;scrollbar-color:#9076a4 #211a31;scroll-padding:1rem}
+#evolution-lab .lab-shell{padding:clamp(12px,2vw,22px)}
+#evolution-lab .lab-top{align-items:start;gap:8px}
+#evolution-lab .lab-top h2{font-size:clamp(24px,4vw,39px);line-height:1.05}
+#evolution-lab :is(.lab-top p,.lab-step p,.lab-advanced>p,.lab-journal-filter label){color:#dbcae5;font:14px/1.45 system-ui,sans-serif}
+#evolution-lab .lab-kicker{display:none}
+#evolution-lab button{font:600 13px/1.25 system-ui,sans-serif;min-height:44px}
+#evolution-lab :is(button,summary,select,input):focus-visible,#creator .gene-page :is(button,summary,select,input):focus-visible{outline:2px solid #e6efa4;outline-offset:2px}
+#evolution-lab .lab-pages{display:flex;gap:8px;border-bottom:1px solid #715d86;margin-top:16px;padding-bottom:7px}
+#evolution-lab .lab-pages button{min-width:min(126px,45%);padding:5px 11px}
+#evolution-lab .lab-pages button[aria-pressed=true]{background:#ddeb99;border-color:#ecf0b9;color:#22182b}
+#evolution-lab .lab-status{margin:10px 0 13px;min-height:1.4em;color:#eed4f5;font:14px/1.45 system-ui,sans-serif}
+#evolution-lab .lab-workflow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+#evolution-lab .lab-step{display:grid;align-content:start;justify-items:start;min-width:0;gap:8px;padding:14px;border:1px solid #735f87;border-radius:7px;background:#2d213c}
+#evolution-lab .lab-step h3{margin:0;color:#fff0fa;font:700 18px/1.2 system-ui,sans-serif}
+#evolution-lab .lab-step p{margin:0}
+#evolution-lab .lab-fields{display:grid;width:100%;margin:0;min-width:0;grid-template-columns:minmax(0,1fr);gap:8px}
+#evolution-lab .lab-route-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+#evolution-lab .lab-fields label,#evolution-lab .lab-locks{font:600 13px/1.3 system-ui,sans-serif;color:#f2dffb}
+#evolution-lab .lab-locks{margin:0;gap:4px 9px;padding:3px 0;min-width:0}
+#evolution-lab .lab-advanced{margin:13px 0}
+#evolution-lab .lab-advanced .lab-fields{max-width:330px}
+#evolution-lab .lab-advanced .lab-commands{margin-top:8px}
+#evolution-lab .lab-journal-filter{display:flex;gap:8px;align-items:center;margin:7px 0 12px;flex-wrap:wrap}
+#evolution-lab .lab-journal-filter select{color:#f5eafb;background:#251d35;border:1px solid #8f76a5;border-radius:4px;padding:5px 8px;min-height:42px}
+#evolution-lab .lab-stop-row:has(button:not([hidden])){position:sticky;bottom:0;background:#251d35;padding:7px;border-top:1px solid #806692}
+@media(max-width:560px){
+ #evolution-lab .lab-workflow{grid-template-columns:minmax(0,1fr);gap:9px}
+ #evolution-lab .lab-step{padding:11px;gap:6px}
+ #evolution-lab .lab-pages{margin-top:9px}
+ #creator .gene-page :is(input,select,button),#creator .gene-section>summary{min-height:44px;box-sizing:border-box}
+}
+@media(max-width:370px){#evolution-lab .lab-route-fields{grid-template-columns:minmax(0,1fr)}}
+/* Override the setup-specific bezel for explicit scanline preferences too. */
+body[data-crt=on]:is([data-scanlines],[data-motion]):is([data-screen=play],[data-screen=trials]) main#console::after{
+ background:none;box-shadow:inset 0 0 13px #0c092631;opacity:1;
+}
+#creator .gene-section>summary{display:block}
+@media(max-width:560px){
+ #evolution-lab .lab-record{grid-template-columns:repeat(2,minmax(0,1fr));padding:9px 0;gap:6px}
+ #evolution-lab .lab-record :is(.lab-record-main,output,.lab-replay-manage){grid-column:1/-1;min-width:0}
+ #evolution-lab .lab-record :is(output,small){font:13px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
+}

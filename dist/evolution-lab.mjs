@@ -22,7 +22,12 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  const $=s=>root.querySelector(s),status=$('#lab-log'),stageSelect=$('#lab-stage'),routeSelect=$('#lab-route');
  let pins=pinnedLineage(storage);
  let lineage=readLineage(storage),parentId=null,workingParent=null,list=[],last=[],busy=false,task=null,nonce=1,challengeSeed=null;
- const reportArea=$('#lab-director-notes');
+ const reportArea=$('#lab-director-notes'),journalStage=$('#lab-journal-stage');
+ const pages=[...root.querySelectorAll('[data-lab-page]')];
+ for(const b of pages)b.addEventListener('click',()=>{
+  for(const link of pages)link.setAttribute('aria-pressed',String(link===b));
+  for(const section of root.querySelectorAll('[data-lab-section]'))section.hidden=section.dataset.labSection!==b.dataset.labPage;
+ });
  let report=readDirectorReport(storage),reportSaved=true;
  function notes(){
   const rows=directorReportMessages(report);
@@ -95,7 +100,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  }
  function archive(){
   renderTree();
-  const stage=Number(stageSelect.value);
+  const stage=Number(journalStage.value);
   const records=lineage.trials.filter(t=>t.result.stage===stage).slice().reverse();
   const rows=records.map(t=>{
    const creature=lineage.specimens.find(s=>s.id===t.specimenId),p=lineage.specimens.find(s=>s.id===creature?.parentId);
@@ -214,8 +219,9 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   }
   finally{busy=false;task=null;showCandidates();archive();}
  }
- for(const [i,h] of HABITATS.entries())stageSelect.add(new Option(h.name,i));
- stageSelect.addEventListener('change',()=>{challengeSeed=null;remakeRoutes();clearResult();});
+ for(const [i,h] of HABITATS.entries()){stageSelect.add(new Option(h.name,i));journalStage.add(new Option(h.name,i));}
+ journalStage.addEventListener('change',archive);
+ stageSelect.addEventListener('change',()=>{challengeSeed=null;journalStage.value=stageSelect.value;remakeRoutes();clearResult();});
  routeSelect.addEventListener('change',clearResult);
  $('#lab-footwork').addEventListener('change',clearResult);
  $('#lab-close').addEventListener('click',()=>root.close());
@@ -271,7 +277,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   if(!pieces)return;
   if(!busy){
    if(!workingParent||!same(workingParent,getDesign())){list=[];last=[];capture();}
-   if(stage!==null&&String(stage)!==stageSelect.value){challengeSeed=null;stageSelect.value=String(stage);remakeRoutes();}
+   if(stage!==null&&String(stage)!==stageSelect.value){challengeSeed=null;stageSelect.value=String(stage);journalStage.value=stageSelect.value;remakeRoutes();}
    showCandidates();archive();
   }
   if(!root.open)root.showModal();

@@ -7,6 +7,7 @@ import {newFreewalkActivities,stepFreewalkActivities,drawFreewalkActivities} fro
 import {createEvolutionLab} from './evolution-lab.mjs';
 import {makeBuildHistory,specimenEnvelopeJSON,parseSpecimenEnvelope} from './build-history.mjs';
 import {makeSpecimenCard} from './field-cards.mjs';
+import {FIELD_PORTRAIT,fieldPortraitFraming} from './field-portrait.mjs';
 import {makeFieldFX,makeFieldMarks} from './field-fx.mjs';
 import {campaignFraming,trialFraming} from './camera-framing.mjs';
 import {makeRoamWorld} from './roam-world.mjs';
@@ -42,7 +43,8 @@ noiseTile.width=noiseTile.height=43;
 }
 function displayScene(){
  drawCurve(frameContext,canvas,crt);
- frameContext.save();frameContext.globalCompositeOperation='source-atop';frameContext.fillStyle=frameContext.createPattern(noiseTile,'repeat');frameContext.fillRect(0,0,screenCanvas.width,screenCanvas.height);frameContext.restore();
+ // Keep the dither on the stationary field-card artwork only. In motion,
+ // the handpainted mesh colours travel with the parts, not the display.
 }
 const canvas=document.createElement('canvas');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true});
@@ -54,22 +56,21 @@ if(gl){
 program=gl.createProgram();
 gl.attachShader(program,shader(gl.VERTEX_SHADER,`
 attribute vec3 p; attribute vec3 c; varying vec3 col; varying float depth;
-uniform vec3 eye,right,up,forward; uniform vec2 scale,pixels;
+uniform vec3 eye,right,up,forward; uniform vec2 scale,pixels,offset;
 void main(){vec3 q=p-eye; float z=dot(q,forward); vec2 xy=vec2(dot(q,right),dot(q,up))*scale;
 if(z>.2){xy=(floor(xy/z*pixels+.5)/pixels)*z;}
-gl_Position=vec4(xy,1.002*z-.19,z);col=c;depth=z;}`));
+gl_Position=vec4(xy+offset*z,1.002*z-.19,z);col=c;depth=z;}`));
 gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
 precision mediump float; varying vec3 col; varying float depth; uniform vec3 fogColor;
 void main(){
-vec2 p=mod(gl_FragCoord.xy,2.0);float d=(p.x+2.0*p.y-1.5)*.009;
 vec3 pix=mix(col,fogColor,smoothstep(10.,28.,depth)*.63);
-gl_FragColor=vec4(clamp(pix+d,0.,1.),1.);}`));
+gl_FragColor=vec4(clamp(pix,0.,1.),1.);}`));
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
 buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
 const pa=gl.getAttribLocation(program,'p'),ca=gl.getAttribLocation(program,'c');
 gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,24,0);
 gl.enableVertexAttribArray(ca);gl.vertexAttribPointer(ca,3,gl.FLOAT,false,24,12);
-for(const k of ['eye','right','up','forward','scale','pixels','fogColor'])u[k]=gl.getUniformLocation(program,k);
+for(const k of ['eye','right','up','forward','scale','pixels','offset','fogColor'])u[k]=gl.getUniformLocation(program,k);
 }
 const rgb=(i)=>[(i>>16&255)/255,(i>>8&255)/255,(i&255)/255];
 const unit=a=>{let d=length(...a)||1;return a.map(v=>v/d)};
@@ -440,15 +441,15 @@ function drawCreature(){
   line:(a,b,ra,rb,col,n)=>stalk(transform(a),transform(b),ra*sz,rb*sz,col,n),
   bead:(p,[a,b,c],col,n,l)=>orb(...transform(p),a*sz,b*ht,c*sz,col,face,0,n,l)});
 }
-function softwareDraw(){
+function softwareDraw(a,fog){
  const w=canvas.width,h=canvas.height,pro=[];
  ctx.clearRect(0,0,w,h);
- const a=camera,fog=sceneFog();
+ const [dx,dy]=a.offset??[0,0];
  for(let i=0;i<verts.length;i+=18){
   const q=[];let depth=0;
   for(let j=0;j<18;j+=6){const v=[verts[i+j]-a.eye[0],verts[i+j+1]-a.eye[1],verts[i+j+2]-a.eye[2]],z=dot(v,a.forward);
    if(z<=.20)break;
-   q.push([Math.round((1+dot(v,a.right)*a.scale[0]/z)*w*.5),Math.round((1-dot(v,a.up)*a.scale[1]/z)*h*.5)]);depth+=z;
+   q.push([Math.round((1+dx+dot(v,a.right)*a.scale[0]/z)*w*.5),Math.round((1-dy-dot(v,a.up)*a.scale[1]/z)*h*.5)]);depth+=z;
   }
   if(q.length<3)continue;
   const area=(q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0]);
@@ -466,13 +467,49 @@ function render(){
  camera=cameraState();
  anatomy.redraw();
  verts.length=0;if(screen==='lab')drawStage();else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else drawRoam();if(isBurrow())fieldMarks.draw(t,drawTools);drawCreature();
- if(!gl){softwareDraw();displayScene();return;}
+ drawGeometry(camera,sceneFog());displayScene();
+}
+function drawGeometry(view,fog){
+ if(!gl){softwareDraw(view,fog);return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- const {eye,right,up,forward,scale}=camera;
+ const {eye,right,up,forward,scale,offset=[0,0]}=view;
  for(const [key,val] of Object.entries({eye,right,up,forward}))gl.uniform3fv(u[key],val);
- gl.uniform3fv(u.fogColor,sceneFog());gl.uniform2fv(u.scale,scale);gl.uniform2f(u.pixels,canvas.width*.54,canvas.height*.54);
+ gl.uniform3fv(u.fogColor,fog);gl.uniform2fv(u.scale,scale);gl.uniform2fv(u.offset,offset);const snap=view.offset ? .70 : .54;gl.uniform2f(u.pixels,canvas.width*snap,canvas.height*snap);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
- gl.drawArrays(gl.TRIANGLES,0,verts.length/6);displayScene();
+ gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
+}
+function fieldCardPortrait(recipe){
+ if(!partsLibrary)return screenCanvas;
+ const {width,height,yaw,mouth,time,eye,target}=FIELD_PORTRAIT;
+ const portrait=document.createElement('canvas');portrait.width=width;portrait.height=height;
+ const ink=portrait.getContext('2d');if(!ink)return screenCanvas;
+ const oldW=canvas.width,oldH=canvas.height;
+ try{
+  canvas.width=width;canvas.height=height;
+  verts.length=0;
+  const triangles=[],view=BODIES[recipe.form].preview??1;
+  const sz=recipe.size*view,ht=recipe.height*view;
+  const orient=([x,y,z])=>position(x*sz,y*ht,z*sz,0,0,0,yaw);
+  assemble(partsLibrary,{design:recipe,palette:palettes[recipe.pal],time,phase:0,power:0,mouth,
+   emit:(a,b,c,col,lit)=>triangles.push([orient(a),orient(b),orient(c),col,lit])});
+  const points=triangles.flatMap(([a,b,c])=>[a,b,c]),floor=Math.min(...points.map(p=>p[1]));
+  const wide=Math.max(...points.map(p=>Math.abs(p[0])));
+  for(const p of points)p[1]-=floor-.047;
+  drawStage();
+  const platform=clamp(wide*.63,.58,1.05);
+  for(let i=0;i<verts.length;i+=6){verts[i]*=platform;verts[i+2]*=platform;}
+  disc(0,.035,0,.72*sz,.40*sz,rgb(0x45394c),20);
+  for(const [a,b,c,col,lit] of triangles)tri(a,b,c,col,lit);
+  const forward=unit(sub(target,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
+  const frame={eye,forward,right,up};
+  const bounds=Array.from({length:verts.length/6},(_,i)=>verts.slice(i*6,i*6+3));
+  drawGeometry({...frame,...fieldPortraitFraming(bounds,frame)},[.60,.53,.45]);
+  ink.imageSmoothingEnabled=false;ink.drawImage(canvas,0,0);
+  ink.globalCompositeOperation='source-atop';ink.fillStyle=ink.createPattern(noiseTile,'repeat');ink.fillRect(0,0,width,height);
+  return portrait;
+ }finally{
+  canvas.width=oldW;canvas.height=oldH;
+ }
 }
 function resize(){
  const b=screenCanvas.getBoundingClientRect(),w=Math.round(clamp(b.width*.78,280,650)),h=Math.round(w*b.height/Math.max(1,b.width));
@@ -856,7 +893,8 @@ $('#build-undo').addEventListener('click',()=>{showDesign(buildHistory.undo(),tr
 $('#build-redo').addEventListener('click',()=>{showDesign(buildHistory.redo(),true,true,false);syncHistory();});
 function saveFieldCard(){
  try{
-  makeSpecimenCard({design:specimen({...design,name:$('#specimen-name').value}),viewCanvas:screenCanvas,stage}).toBlob(blob=>{
+  const recipe=specimen({...design,name:$('#specimen-name').value});
+  makeSpecimenCard({design:recipe,viewCanvas:fieldCardPortrait(recipe),stage}).toBlob(blob=>{
    if(!blob){$('#creator-status').textContent='Could not make the field card.';return;}
    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='primordial-field-card.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1600);
   },'image/png');
