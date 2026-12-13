@@ -1,10 +1,12 @@
-import {COURSE as c} from './burrow.mjs';
+import {COURSE as c,normalizeBurrowLayout} from './burrow.mjs';
+import {makeCustomLaneArt} from './custom-course-art.mjs';
 const tau=Math.PI*2;
 export const BASIN_LIP=6.37;
 const rgb=n=>[(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];
 const tones=a=>a.map(rgb);
 // Cache the set between frames; water glints and the seed are the only moving props.
-export function makeBurrowScenery(draw,stageIndex=0){
+export function makeBurrowScenery(draw,stageIndex=0,rawLayout){
+ const layout=rawLayout&&normalizeBurrowLayout(rawLayout);
  const marsh=stageIndex===1,moon=stageIndex===2;
  const {tri,quad,stalk,disc,orb}=draw,commands=[];
  const ground=tones(marsh?[0x335d62,0x396b6d,0x437776,0x498279,0x30575e,0x568982]:moon?[0x615065,0x67596e,0x726078,0x7b657e,0x584c63,0x866e81]:[0x6b7755,0x747e57,0x7c8158,0x83865d,0x667250,0x909061]);
@@ -47,6 +49,7 @@ export function makeBurrowScenery(draw,stageIndex=0){
  }
 
  // Mossy mud on the east side; irregular surface follows the same crossing bounds.
+ if(!layout){
  const pooled=Array.from({length:9},(_,j)=>Array.from({length:7},(_,i)=>{
   const x=.91+i*.425,z=c.far-.09+j*((c.near-c.far+.18)/8);
   return [x+(rnd()-.5)*.10,.024,z+(rnd()-.5)*.11];
@@ -58,6 +61,7 @@ export function makeBurrowScenery(draw,stageIndex=0){
  for(let i=0;i<25;i++){
   const x=.98+rnd()*2.48,z=c.far+rnd()*(c.near-c.far),k=.03+rnd()*.15;
   push(disc,x,.029,z,k*1.55,k,wet[i%2?1:3],6);
+ }
  }
  // Rock and root mass separates the two lanes. Tall walls lead the eye to the openings.
  const rock=(x,z,sx,sz,h)=>{
@@ -76,6 +80,7 @@ export function makeBurrowScenery(draw,stageIndex=0){
   rock(-3.49+(rnd()-.5)*.19,z,.38,.44,.43+rnd()*.35);
   if(i%2===0)rock(3.62,z,.51,.48,.29+rnd()*.32);
  }
+ if(!layout){
  const x=c.tunnelX;
  // A low hollow root arch. Narrow opening, warm interior and a mossy crown.
  const arched=(z,rise=0)=>[
@@ -140,11 +145,14 @@ export function makeBurrowScenery(draw,stageIndex=0){
    push(orb,xx,.039+r*.18,z,r,r*.59,r*.75,stone[i%stone.length],rnd()*tau,0,5,3);
   }
  }
+ }
+ const laneEffects=layout?makeCustomLaneArt(draw,layout,push):null;
  // Gravel, mushrooms and reed beds make the level feel like a little habitat.
  for(let i=0;i<63;i++){
   const x=-3.58+rnd()*7.16,z=-4.74+rnd()*9.42;
   if((z>c.far-.24&&z<c.near+.23)&&Math.abs(x)>1)continue;
   if(Math.abs(x)<2.75&&(z>1.69&&z<3.85||z<-2.35&&z>-4.45))continue;
+  if(layout&&(Math.hypot(x-layout.seed.x,z-layout.seed.z)<.91||Math.hypot(x-layout.spawn.x,z-layout.spawn.z)<.67))continue;
   const h=.10+rnd()*.32;
   if(i%4===0){
    push(stalk,[x,.018,z],[x+.036,h,z],.028,.016,grass[2],4);
@@ -164,14 +172,15 @@ export function makeBurrowScenery(draw,stageIndex=0){
   }
  }
  for(const [x,z,r] of [[-3.5,3.80,.49],[3.4,3.81,.5],[-2.7,-3.62,.73],[2.8,-3.45,.66],[-3.5,-2.4,.49],[3.52,-1.9,.48],[-2.7,4.71,.47],[2.37,4.62,.38]])rock(x,z,r,r*.76,r*.8);
- for(const [x0,col] of [[c.tunnelX,0x8edce2],[c.mudX,0xeac582]]){
+ if(!layout)for(const [x0,col] of [[c.tunnelX,0x8edce2],[c.mudX,0xeac582]]){
   for(const s of [-1,1]){
    const x=x0+s*.56,z=c.near+.46;
    push(stalk,[x,.01,z],[x,.46,z],.046,.027,root[1],5);
    push(orb,x,.44,z,.084,.103,.077,rgb(col),0,0,5,3);
   }
  }
- const sx=c.seed.x,sz=c.seed.z;
+ const destination=layout?.seed??c.seed;
+ const sx=destination.x,sz=destination.z;
  push(disc,sx,.033,sz,.84,.65,grass[3],11);push(disc,sx,.047,sz,.61,.43,grass[0],10);
  for(let i=0;i<13;i++){
   const a=i/13*tau,k=.69+(rnd()-.5)*.1;
@@ -180,7 +189,8 @@ export function makeBurrowScenery(draw,stageIndex=0){
  const ripples=Array.from({length:24},()=>[1.05+rnd()*2.19,c.far+.12+rnd()*2.93,.09+rnd()*.19,rnd()*tau]);
  const backdrop=()=>{for(const [f,a] of commands)f(...a);};
  const effects=(t,found)=>{
-  if(!moon)for(const [x,z,k,p] of ripples){const f=Math.sin(t*1.8+p);if(f<.10)continue;const zz=z+.02*f;
+  if(laneEffects)laneEffects(t);
+  else if(!moon)for(const [x,z,k,p] of ripples){const f=Math.sin(t*1.8+p);if(f<.10)continue;const zz=z+.02*f;
    quad([x-k,.033,zz],[x+k,.033,zz],[x+k*.63,.033,zz+.022],[x-k*.66,.033,zz+.022],wet[f>.72?1:2],false);}
   if(!found){
    const y=.66+.09*Math.sin(t*2.5);

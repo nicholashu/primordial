@@ -1,3 +1,4 @@
+import {courseFromHash,courseHints,courseNames} from './course-data.mjs';
 import {newFreewalkActivities,stepFreewalkActivities,drawFreewalkActivities} from './freewalk-activities.mjs';
 import {createEvolutionLab} from './evolution-lab.mjs';
 import {makeBuildHistory,specimenEnvelopeJSON,parseSpecimenEnvelope} from './build-history.mjs';
@@ -138,8 +139,18 @@ const trialWorld=makeTrialWorld(drawTools,TRACK.map(s=>({...s,at:s.at-TRACK_END/
 const portraitLayout=matchMedia('(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait)');
 
 const courseMeshes=[];
+const sandbox=courseFromHash(location.hash);
+const sandboxArt=sandbox?makeBurrowScenery(drawTools,0,sandbox):null;
+let sandboxMesh=null;
+const inSandbox=()=>!!sandbox&&!labReplay;
 function drawCourse(){
  // The environment stays in world space. Bake its lighting once for either renderer.
+ if(inSandbox()){
+  if(!sandboxMesh){campaignWorld[0].backdrop();sandboxArt.backdrop();sandboxMesh=verts.slice();}
+  else for(let i=0;i<sandboxMesh.length;i++)verts[i]=sandboxMesh[i];
+  campaignWorld[0].effects(t);sandboxArt.effects(t,creature.found);
+  return;
+ }
  if(!courseMeshes[stage]){campaignWorld[stage].backdrop();burrowArt[stage].backdrop();courseMeshes[stage]=verts.slice();}
  else{const bake=courseMeshes[stage];for(let i=0;i<bake.length;i++)verts[i]=bake[i];}
  campaignWorld[stage].effects(t);burrowArt[stage].effects(t,creature.found);
@@ -151,9 +162,16 @@ let form=3,pal=4,stretch=.59,wander=false,goal=null,t=0,cycle=0,angle=.28,target
 let design=specimen(DEFAULT),screen='lab',crt=true;
 let creature={x:0,z:.1,face:.17,power:0};
 let campaign=null,stage=0,campaignWrite=0,campaignSaved=true,replaying=false;
-const level=()=>HABITATS[stage];
+const level=()=>inSandbox()?{
+ name:sandbox.title,left:sandbox.left,right:sandbox.right,leftName:courseNames[sandbox.left],rightName:courseNames[sandbox.right],
+ brief:'Test course · Find the glow seed on the far bank.',tips:{
+  align:'Line up with the centre of the lane.',bank:'The bank blocks the middle. Use either crossing.',
+  mud:'Back on dry ground. Spread the load with broader feet, more legs, or a smaller body.',
+  balance:'This ridge needs feet on both sides.',grip:'The loose stone needs a more stable build with grippier feet.',
+ },
+}:HABITATS[stage];
 const expedition=$('#expedition-journal');
-let roamPlayer=creature,burrowPlayer=newBurrow(),habitat='burrow',coursePoints=[],chosenRoute=null,noticeUntil=0;
+let roamPlayer=creature,burrowPlayer=newBurrow(),habitat='burrow',coursePoints=[],chosenLane=null,noticeUntil=0;
 const isBurrow=()=>screen==='play'&&habitat==='burrow';
 const courseInitial='Tap or steer to explore. Route buttons run with steering assist.';
 function courseNote(text,kind='hint'){
@@ -163,7 +181,7 @@ function courseNote(text,kind='hint'){
 }
 function furthest(){const next=campaign?.medals.findIndex(r=>!r)??0;return next<0?HABITATS.length-1:next;}
 function persistCampaign(immediate=false){
- if(!campaign||labReplay)return;
+ if(!campaign||labReplay||sandbox)return;
  campaign.design=specimen({...design,name:$('#specimen-name').value});
  clearTimeout(campaignWrite);
  const store=()=>{
@@ -174,6 +192,7 @@ function persistCampaign(immediate=false){
 }
 function syncCampaignButton(){
  const h=$('#hatch'),unlocked=furthest();h.disabled=!partsLibrary;
+ if(sandbox){h.textContent='▶ TEST COURSE';h.title='Restart this course with the current specimen';return;}
  h.textContent=replaying?'▶ RETURN':campaign?.finished?'▶ JOURNAL':campaign&&unlocked>0?'▶ CONTINUE':'▶ HATCH';
  h.title=replaying?level().name:campaign?.finished?'Open the expedition journal':HABITATS[unlocked].name;
 }
@@ -198,6 +217,7 @@ function openJournal(){
 }
 function launchHabitat(index=furthest(),fresh=false){
  if(!partsLibrary)return;
+ if(sandbox){launchSandbox();return;}
  if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
  if(index!==stage||fresh){
   replaying=!!campaign.medals[index];
@@ -207,28 +227,45 @@ function launchHabitat(index=furthest(),fresh=false){
  }
  syncCampaignButton();persistCampaign(true);selectScreen('play');
 }
+function launchSandbox(){
+ if(!sandbox||!partsLibrary)return;
+ if(labReplay)restoreLabReplay();
+ const clean=newBurrow(sandbox);burrowYaw=0;burrowPlayer=clean;
+ if(isBurrow())creature=clean;
+ selectScreen('play','burrow');
+}
+const terrainIcons={tunnel:'M2 18V12a12 10 0 0 1 24 0v6h-6v-6a6 5 0 0 0-12 0v6z',crosswind:'M2 18v-6q0-8 12-8t12 8v6m-18 0v-6q0-3 6-3t6 3v6',ridge:'M2 17 11 7h6l9 10M11 7l-6 10m12-10 6 10',mud:'M2 4h24M5 10h17M2 16h24',reeds:'M3 17h22M9 17V5m0 7L5 8m13 9V3m0 8 5-4',scree:'M2 17l6-6 4 4 6-10 8 12'};
 function courseHud(){
  const h=level();
- $('#burrow-stage').textContent='HABITAT 0'+(stage+1)+' / 03';
+ $('#burrow-stage').textContent=inSandbox()?'COURSE BUILDER / PLAYTEST':'HABITAT 0'+(stage+1)+' / 03';
  $('#burrow-title').textContent=h.name;
  $('#burrow-left-name').textContent=h.leftName;$('#burrow-right-name').textContent=h.rightName;
- const hintLeft=['Low passage','Narrow footing','Very low arch'][stage],hintRight=['Soft mud','Deep, soft mud','Loose stone'][stage];
+ const hintLeft=inSandbox()?courseHints[h.left]:['Low passage','Narrow footing','Very low arch'][stage],hintRight=inSandbox()?courseHints[h.right]:['Soft mud','Deep, soft mud','Loose stone'][stage];
  $('#burrow-tunnel-hint').textContent=hintLeft;$('#burrow-mud-hint').textContent=hintRight;
  $('#burrow-tunnel').title='Assisted run: '+h.leftName;$('#burrow-mud').title='Assisted run: '+h.rightName;
+ for(const [control,terrain] of [['tunnel',h.left],['mud',h.right]]){
+  const button=$('#burrow-'+control),path=button.querySelector('svg path');
+  if(path.getAttribute('d')!==terrainIcons[terrain])path.setAttribute('d',terrainIcons[terrain]);
+  const side=control==='tunnel'?'Left':'Right',hint=control==='tunnel'?hintLeft:hintRight;
+  if(inSandbox())button.setAttribute('aria-label',side+' route: '+courseNames[terrain]+'. '+hint);
+  else button.removeAttribute('aria-label');
+ }
  for(const k of ['tunnel','mud'])delete $('#burrow-'+k).dataset.fit;
  $('#burrow-seed').textContent=creature.found?'Glow seed found!':h.brief;
- const next=$('#burrow-restart');next.hidden=!creature.found;next.textContent=stage<2?'Next habitat':'Finish expedition';
- for(const [route,id] of [[h.left,'tunnel'],[h.right,'mud']]){
-  const button=$('#burrow-'+id);button.setAttribute('aria-pressed',String(chosenRoute===route));button.disabled=creature.found;
+ const next=$('#burrow-restart');next.hidden=!creature.found&&!inSandbox();next.textContent=inSandbox()?'Restart course':stage<2?'Next habitat':'Finish expedition';
+ for(const [lane,id] of [['left','tunnel'],['right','mud']]){
+  const button=$('#burrow-'+id);button.setAttribute('aria-pressed',String(chosenLane===lane));button.disabled=creature.found;
  }
 }
-function clearRoute(){coursePoints=[];chosenRoute=null;}
-function routeTo(route){
+function clearRoute(){coursePoints=[];chosenLane=null;}
+function routeTo(lane){
  if(!isBurrow()||creature.found)return;
- goal=null;keys.clear();chosenRoute=route;coursePoints=routePoints(creature,route,stage);noticeUntil=0;
- courseNote('Heading to '+routeNames(stage)[route]+'.');courseHud();
+ const h=level(),route=h[lane];
+ goal=null;keys.clear();chosenLane=lane;coursePoints=routePoints(creature,route,stage,inSandbox()?sandbox:undefined,lane);noticeUntil=0;
+ courseNote('Heading to '+h[lane+'Name']+'.');courseHud();
 }
 function nextHabitat(){
+ if(inSandbox()){launchSandbox();return;}
  if(!isBurrow()||!creature.found)return;
  if(stage>=2){openJournal();return;}
  launchHabitat(stage+1,true);
@@ -395,7 +432,7 @@ function softwareDraw(){
  ctx.lineJoin='round';ctx.lineWidth=.66;
  for(const {q,col} of pro){const style='rgb('+col.join(',')+')';ctx.strokeStyle=ctx.fillStyle=style;ctx.beginPath();ctx.moveTo(...q[0]);ctx.lineTo(...q[1]);ctx.lineTo(...q[2]);ctx.closePath();ctx.fill();ctx.stroke();}
 }
-const sceneFog=()=>screen==='trials'?[.53,.40,.47]:isBurrow()?[[.43,.47,.62],[.40,.55,.60],[.54,.45,.66]][stage]:screen==='play'?[.43,.48,.63]:[.60,.53,.45];
+const sceneFog=()=>screen==='trials'?[.53,.40,.47]:isBurrow()?[[.43,.47,.62],[.40,.55,.60],[.54,.45,.66]][inSandbox()?0:stage]:screen==='play'?[.43,.48,.63]:[.60,.53,.45];
 function render(){
  camera=cameraState();
  anatomy.redraw();
@@ -454,16 +491,17 @@ function selectScreen(next,wantedHabitat='burrow'){
  screen=next;lastChomp=-Infinity;document.body.dataset.screen=screen;
  if(next==='play'){roamTraits=null;habitat=wantedHabitat;creature=habitat==='burrow'?burrowPlayer:roamPlayer;}
  document.body.dataset.habitat=next==='play'?habitat:'';
- document.body.dataset.course=next==='play'&&habitat==='burrow'?String(stage):'';
+ document.body.dataset.course=next==='play'&&habitat==='burrow'?String(inSandbox()?0:stage):'';
  screenCanvas.setAttribute('aria-label',next==='play'?'Live habitat. Drag to orbit the camera, tap terrain to move.':'Live 3D creature. Drag in the workshop to rotate.');
  $('#burrow-hud').hidden=!isBurrow();$('#habitat-mode').hidden=next!=='play';
  $('#habitat-camera').hidden=next!=='play';
- $('#habitat-mode').textContent=habitat==='burrow'?'Free roam':level().name;
+ $('#habitat-mode').textContent=inSandbox()?'Course Builder':habitat==='burrow'?'Free roam':level().name;
+ $('#sandbox-exit').hidden=!sandbox;
  for(const b of document.querySelectorAll('[data-screen-link]'))b.setAttribute('aria-pressed',String(b.dataset.screenLink===screen));
  if(screen==='lab'){setClose(true);targetAngle=.28;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
  if(isBurrow()){
   setClose(false);angle=targetAngle=burrowYaw;noticeUntil=0;
-  courseNote(creature.found?'The glow seed is yours. '+(stage<2?'The next habitat is open.':'Your expedition is complete.'):courseInitial,creature.found?'win':'hint');
+  courseNote(creature.found?(inSandbox()?'Course cleared. Restart to try another route.':'The glow seed is yours. '+(stage<2?'The next habitat is open.':'Your expedition is complete.')):courseInitial,creature.found?'win':'hint');
   courseHud();
  }else if(screen==='play'){setClose(false);targetAngle=.17;if(walkMeters===0)creature.face=.99;$('#mode').textContent='HABITAT 01';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}
  if(screen==='trials'){setClose(false);angle=targetAngle=.16;creature={x:trackX(0),z:0,face:Math.PI/2,power:0};$('#mode').textContent='TIDEWALK TRIALS';$('#status').textContent='Select Run evolution to begin.';}
@@ -532,13 +570,13 @@ function updateTrial(dt){
 }
 function updateBurrow(dt,side,up){
  let [dx,dz]=cameraMove(side,up,angle);
- if(side||up){if(chosenRoute){clearRoute();courseHud();}goal=null;}
+ if(side||up){if(chosenLane){clearRoute();courseHud();}goal=null;}
  else{
   const p=coursePoints[0]??goal;
   if(p){dx=p[0]-creature.x;dz=p[1]-creature.z;if(Math.hypot(dx,dz)<.050){if(coursePoints.length)coursePoints.shift();else goal=null;dx=dz=0;}}
  }
  const old=creature;
- creature=advanceBurrow(old,dx,dz,dt,1.95+stretch*.68,burrowTraits(partsLibrary,design),stage);burrowPlayer=creature;
+ creature=advanceBurrow(old,dx,dz,dt,1.95+stretch*.68,burrowTraits(partsLibrary,design),stage,inSandbox()?sandbox:undefined);burrowPlayer=creature;
  cycle+=dt*(7+stretch*4)*creature.power;
  const f=creature.feedback;
  if(f){
@@ -554,7 +592,7 @@ function updateBurrow(dt,side,up){
   const blocked=['high','wide','mud','balance','grip'].includes(f);
   if((blocked||f==='sinking')&&f!==lastFieldHint)fieldFX.play(f==='mud'||f==='sinking'?'mud':f==='grip'?'scree':'bonk');
   lastFieldHint=f;
-  if((blocked||f==='bank'||f==='align')&&chosenRoute){clearRoute();courseHud();}
+  if((blocked||f==='bank'||f==='align')&&chosenLane){clearRoute();courseHud();}
   if(blocked)goal=null;
   if(!creature.found&&(blocked||f==='sinking'||t>noticeUntil)){courseNote(notes[f]??'Try another build or take the other route.',blocked?'blocked':'hint');noticeUntil=t+(blocked?4.5:1.1);}
  }else if(creature.via!==old.via&&creature.via&&!creature.found){
@@ -562,6 +600,7 @@ function updateBurrow(dt,side,up){
  }
  if(!old.found&&creature.found){
   lastChomp=performance.now();fieldFX.play('seed');goal=null;clearRoute();
+  if(inSandbox()){courseNote('Course cleared! Your expedition is unchanged.','win');courseHud();return;}
   if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
   campaign.medals[stage]=creature.via??level().left;
   campaign.stage=furthest();campaign.finished=campaign.medals.every(Boolean);
@@ -672,12 +711,13 @@ $('#spin-prev').addEventListener('click',()=>turnPreview(-1));
 previewChomp.addEventListener('click',()=>{lastChomp=performance.now();});
 $('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play'||isBurrow())selectScreen('play','roam');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
-$('#hatch').addEventListener('click',()=>{fieldFX.play('hatch');if(replaying)launchHabitat(stage);else if(campaign?.finished)openJournal();else launchHabitat();});
-$('#habitat-mode').addEventListener('click',()=>{if(isBurrow())selectScreen('play','roam');else launchHabitat(stage);});
-$('#burrow-tunnel').addEventListener('click',()=>routeTo(level().left));
-$('#burrow-mud').addEventListener('click',()=>routeTo(level().right));
+$('#hatch').addEventListener('click',()=>{fieldFX.play('hatch');if(sandbox)launchSandbox();else if(replaying)launchHabitat(stage);else if(campaign?.finished)openJournal();else launchHabitat();});
+$('#habitat-mode').addEventListener('click',()=>{if(sandbox){location.assign('./course-builder.html');return;}if(isBurrow())selectScreen('play','roam');else launchHabitat(stage);});
+$('#burrow-tunnel').addEventListener('click',()=>routeTo('left'));
+$('#burrow-mud').addEventListener('click',()=>routeTo('right'));
 $('#burrow-edit').addEventListener('click',()=>selectScreen('lab'));
 $('#burrow-restart').addEventListener('click',nextHabitat);
+$('#sandbox-exit').addEventListener('click',()=>location.assign('./'));
 $('#campaign-journal').addEventListener('click',openJournal);
 $('#expedition-close').addEventListener('click',()=>expedition.close());
 $('#expedition-workshop').addEventListener('click',()=>{replaying=false;expedition.close();syncCampaignButton();selectScreen('lab');});
@@ -924,6 +964,8 @@ if(!partsLibrary){$('#creator-status').textContent='Part library could not load.
 try{crt=window.localStorage.getItem('primordial.crt')!=='false';}catch{}
 document.body.dataset.crt=crt?'on':'off';$('#crt-toggle').setAttribute('aria-pressed',String(crt));
 selectScreen('lab');
+if(sandbox)launchSandbox();
+else if(location.hash.startsWith('#sandbox='))$('#creator-status').textContent='Course link could not be opened.';
 showEmpty();
 $('#trial-start').addEventListener('click',beginTrial);
 $('#trial-reset').addEventListener('click',()=>selectScreen('play'));

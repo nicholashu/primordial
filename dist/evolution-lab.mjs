@@ -6,6 +6,7 @@ import {addSpecimen,addTrial,decodeLineage,encodeLineage,LINEAGE_LIMITS,readLine
 import {HABITATS} from './burrow.mjs';
 import {describeChanges} from './build-history.mjs';
 import {specimen} from './creator.mjs';
+import {addDirectorEvent,directorReportMessages,readDirectorReport,startDirectorReport,writeDirectorReport} from './director-report.mjs';
 
 const el=(tag,text,cls)=>{
  const node=document.createElement(tag);
@@ -18,18 +19,17 @@ const same=(a,b)=>JSON.stringify(specimen(a))===JSON.stringify(specimen(b));
 export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,renderCreature,openGait}){
  const $=s=>root.querySelector(s),status=$('#lab-log'),stageSelect=$('#lab-stage'),routeSelect=$('#lab-route');
  let lineage=readLineage(storage),parentId=null,workingParent=null,list=[],last=[],busy=false,task=null,nonce=1,challengeSeed=null;
- const reportKey='primordial.director-report.v1',reportArea=$('#lab-director-notes');
- let report=[];
- try{
-  const raw=storage.getItem(reportKey);
-  if(raw&&raw.length<10000){const a=JSON.parse(raw);if(Array.isArray(a))report=a.filter(x=>typeof x==='string'&&x.length<=400).slice(-20);}
- }catch{}
+ const reportArea=$('#lab-director-notes');
+ let report=readDirectorReport(storage),reportSaved=true;
  function notes(){
-  reportArea.replaceChildren(...(report.length?report.map(text=>el('li',text)):[el('li','No director experiments yet.')]));
+  const rows=directorReportMessages(report);
+  if(!reportSaved)rows.push('Browser storage is unavailable. This report may disappear on reload.');
+  reportArea.replaceChildren(...rows.map(text=>el('li',text)));
  }
- function recordNote(line){
-  report.push(String(line).slice(0,400));if(report.length>20)report.shift();notes();
-  try{storage.setItem(reportKey,JSON.stringify(report));}catch{}
+ function recordEvent(event){
+  const next=addDirectorEvent(report,event);
+  if(next===report)return;
+  report=next;reportSaved=writeDirectorReport(storage,report);notes();
  }
  notes();
  function statusText(note){status.textContent=note;}
@@ -151,32 +151,32 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   capture();
   task=new AbortController();busy=true;last=[];sync();
   statusText('Local director running. No model provider is connected here.');
+  let replayMisses=0;
   try{
-   const {stage,seed}=scenario(),names=new Map();
-   report=[];recordNote('Local experiment: '+HABITATS[stage].name+' · budget 8');
+   const {stage,seed}=scenario(),candidates=new Map();
+   report=startDirectorReport({stage,seed,maxTrials:8});reportSaved=writeDirectorReport(storage,report);notes();
    const out=await runDirector({pieces,parent:workingParent,stage,seed,maxTrials:8,signal:task.signal,onEvent(e){
-    if(e.type==='candidate')names.set(e.candidate.id,e.candidate.label);
+    recordEvent(e);
+    if(e.type==='candidate')candidates.set(e.candidate.id,{
+     label:e.candidate.label,description:e.candidate.description,design:e.candidate.design,isParent:same(e.candidate.design,workingParent),
+    });
     if(e.type==='trial'){
      const h=HABITATS[e.result.stage],route=e.route===h.left?h.leftName:h.rightName;
-     const line=(e.heldOut?'Unseen route · ':e.baseline?'Parent control · ':'')+(names.get(e.candidateId)||'Creature')+' on '+route+': '+outcome(e.result);
-     statusText(line);recordNote(line);
+     const c=candidates.get(e.candidateId);
+     statusText((e.heldOut?'Unseen route · ':e.baseline?'Parent control · ':'')+(c?.label??'Creature')+' on '+route+': '+outcome(e.result));
+     // Persist finished replays immediately. A closed tab cannot wait for runDirector to resolve.
+     if(!c||!storeTrial(c,e.result)||root.dataset.storage==='volatile')replayMisses++;
     }
-    if(e.type==='end')recordNote('Finished with '+e.trialsUsed+' recorded runs ('+e.status+').');
    }});
-   const mapped=new Map();
-   list=[{label:'Parent',description:'The unchanged workshop build.',design:workingParent,isParent:true}];
-   for(const c of out.candidates??[]){
-    if(same(c.design,workingParent)){mapped.set(c.id,list[0]);continue;}
-    const tile={label:c.label,description:c.description,design:c.design};
-    mapped.set(c.id,tile);list.push(tile);
-   }
-   last=(out.trials??[]).map(r=>({c:mapped.get(r.candidateId),result:r.result})).filter(x=>x.c&&x.result);
-   const order=[...last].sort((a,b)=>a.c.isParent===b.c.isParent?0:a.c.isParent?-1:1);
-   let saved=0;for(const {c,result} of order)if(storeTrial(c,result))saved++;
-   if(saved<order.length)recordNote('Replay storage full or unavailable; the results above remain in the report.');
-   statusText(out.status==='cancelled'||out.status==='aborted'||out.status==='stopped'?'Stopped. Completed evidence is kept.':
+   list=[...candidates.values()];
+   last=(out.trials??[]).map(r=>({c:candidates.get(r.candidateId),result:r.result})).filter(x=>x.c&&x.result);
+   if(replayMisses)recordEvent({type:'note',reason:'Some replays could not be saved. Recorded trial summaries remain in this report.'});
+   statusText(out.status==='cancelled'||out.status==='deadline'||out.status==='stopped'?'Stopped. Completed evidence is kept.':
     (out.best?'Local director kept '+out.best.label+'. ':'Local director finished. ')+(out.heldOut?'Second route: '+outcome(out.heldOut.result)+'.':''));
-  }catch(e){statusText('The lab stopped: '+String(e.message||'Trial interrupted.').slice(0,150));}
+  }catch(e){
+   recordEvent({type:'end',status:'error',trialsUsed:report?.events.filter(ev=>ev.type==='trial').length??0,bestId:null});
+   statusText('The lab stopped: '+String(e.message||'Trial interrupted.').slice(0,150));
+  }
   finally{busy=false;task=null;showCandidates();archive();}
  }
  for(const [i,h] of HABITATS.entries())stageSelect.add(new Option(h.name,i));

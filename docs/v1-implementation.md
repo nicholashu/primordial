@@ -36,12 +36,12 @@ Scope: all 70 numbered items in **Primordial: what I’d keep, cut and build nex
 | Critique items | Deliverable | Evidence |
 | --- | --- | --- |
 | 64, 68 | PNG specimen card, challenge code, replay/ghost comparison, private by default. | Anonymous challenge opens as a preview and runs the same route; any claimed result is explicitly unverified until replayed. |
-| 65 | Course Builder with editable landmarks and obstacle pairs, portable courses, and two-fixture validation. | Standard and custom courses run shared headless physics. Custom courses do not yet have a playable 3D scene. |
+| 65 | Course Builder with editable landmarks and obstacle pairs, portable courses, and two-fixture validation. | Standard and custom courses run shared headless physics. Play in 3D loads the custom course, with the selected obstacle on each side and the moved spawn/seed. Playtests do not modify campaign state. |
 | 66 | Ability-based unlocks that reward alternatives without making the base set unwinnable. | Earn a reward for a different successful route; replay and reload keep it. |
 | 70 | Defer multiplayer, economy, arbitrary mesh generation and public accounts until there is a good reason to add them. | Document exclusions; none may block offline first play. |
 
 ## Current implementation checkpoint
 
 - **Integrated in this tranche:** local prompt/seed variants with trait locks, same-course parent/child trial comparisons, persistent lineage and replay, automatic local director, external executable model adapter and bounded mock tests, recipe import/export, undo/redo, field cards and challenge codes, optional sound/haptics and contact marks, fixed Trials camera, three optional Free Walk discoveries, and a first Course Builder.
-- **Not equivalent to complete polish:** custom courses are simulated, not playable in 3D, external provider is not connected to the hosted UI, some campaign mechanics are threshold approximations, and more content/art/UX work is still open. A browser preview and green tests are not same as a physical Android session. Do not describe the whole 70-point list as done.
-- **Next finish work:** 3D playback for custom courses; persisted director sessions, real model run and fair report while keeping the private site credential-safe; more distinctive level geometry and reactions; more targeted per-joint history and a full parent ghost model; tangible route/lineage reward; measured QA on phone and desktop.
+- **Not equivalent to complete polish:** external provider is not connected to the hosted UI, some campaign mechanics are threshold approximations, and more content/art/UX work is still open. A browser preview and green tests are not same as a physical Android session. Do not describe the whole 70-point list as done.
+- **Next finish work:** custom course playtest replay recording; real model run and fair report while keeping the private site credential-safe; more distinctive level geometry and reactions; more targeted per-joint history and a full parent ghost model; tangible route/lineage reward; measured QA on phone and desktop.

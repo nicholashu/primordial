@@ -74,3 +74,7 @@ body[data-lab-replay=on] #burrow-hud,body[data-lab-replay=on] .touch,body[data-l
 .workshop-inspect dd{margin:0;color:#ebfab7}
 #creator .workshop-inspect p{min-height:0;margin:5px 0;font-size:11px}
 :is(button,a,summary,input,select,textarea):focus-visible{outline:2px solid #e4fa9b;outline-offset:2px}
+
+#sandbox-exit[hidden]{display:none}
+#sandbox-exit{position:absolute;z-index:12;top:8px;right:10px;min-height:34px;background:#21172f;color:#f7eddd;border:1px solid #9b82b3;padding:4px 9px}
+@media(max-width:700px) and (orientation:portrait){#sandbox-exit{top:4px;right:4px;min-height:33px}}

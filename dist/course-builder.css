@@ -24,3 +24,5 @@ button:hover,.import:hover{background:#433146}button:focus-visible,select:focus-
 .check{color:#92dfc6;border-color:#6fa598}#results{margin:.9rem 0 .2rem;padding:0;list-style:none}#results li{display:grid;gap:.25rem;border-top:1px solid #5f4b62;padding:.65rem 0;line-height:1.35;margin:0}
 #results strong{color:#f3a0a0;font-size:.72rem;letter-spacing:.07em}#results strong[data-pass=true]{color:#9de3c5}
 @media(max-width:680px){main{grid-template-columns:1fr}svg{max-height:none}header span{font-size:.65rem}header a{font-size:.82rem}}
+
+.test-actions{display:flex;gap:.55rem;flex-wrap:wrap}.play-test{color:#201a2c;background:#ace7cf;border-color:#dcf4d7}.play-test:hover{color:#110e19;background:#ddf5d5}

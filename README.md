@@ -18,7 +18,7 @@ The expedition saves unlocked habitats, the most recent route chosen for each se
 
 Enter a brief and lock the traits you want to keep. The offline generator proposes editable designs from the same parts as the workshop. You can run parent and child through the same route, replay the result, fork an ancestor, or export a specimen recipe. Trials have a separate browser-local journal. Free Walk has three optional discoveries; different builds reach them at different speeds.
 
-The browser's Local Director runs a bounded comparison on campaign physics and checks its winning candidate against the parent on a second route. For a headless run: `node tools/director-cli.mjs --seed=42 --trials=8`. An optional local Ollama adviser can be connected via the CLI; the browser never asks for a provider key. Course Builder runs the same headless physics on custom routes, but custom courses are not yet playable in 3D.
+The browser's Local Director runs a bounded comparison on campaign physics and checks its winning candidate against the parent on a second route. For a headless run: `node tools/director-cli.mjs --seed=42 --trials=8`. An optional local Ollama adviser can be connected via the CLI; the browser never asks for a provider key. Course Builder can place a spawn and glow seed, mix any two crossings, test two reference creatures or launch your custom course in the same third-person view. Playtests do not change expedition saves. The browser remembers completed Local Director runs even if a reload cuts the experiment short.
 
 ## Run and verify
 

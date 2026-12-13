@@ -1,55 +1,10 @@
 import {loadPieces} from './assembly.mjs';
-import {COURSE,HABITATS,newBurrow} from './burrow.mjs';
+import {COURSE,HABITATS} from './burrow.mjs';
 import {specimen,DEFAULT} from './creator.mjs';
 import {runHeadlessTrial} from './headless.mjs';
 
-export const BUILDER_KEY='primordial.sandbox-course.v1';
-const spawn=newBurrow();
-const names=Object.freeze(Object.fromEntries(HABITATS.flatMap(h=>[[h.left,h.leftName],[h.right,h.rightName]])));
-const rules=Object.freeze({
- tunnel:'Low and narrow enough to fit.',
- mud:'Enough supporting foot area to float.',
- ridge:'Narrow body and balanced feet.',
- reeds:'Strong foot support and at least four feet.',
- crosswind:'Very low, with enough room through the arch.',
- scree:'Grippy feet and a balanced stance.',
-});
-const pointDefault={spawn:{x:spawn.x,z:spawn.z},seed:COURSE.seed};
-const allowed=(s)=>typeof s==='string'&&Object.hasOwn(names,s);
-const finite=(n,d)=>Number.isFinite(n)?n:d;
-const bounded=(n,d,min,max)=>Math.max(min,Math.min(max,finite(n,d)));
-const title=s=>typeof s==='string'?(s.trim().slice(0,40)||'Uncharted Crossing'):'Uncharted Crossing';
-export function coursePreset(stage=0){
- const h=HABITATS[stage]??HABITATS[0];
- return {version:1,title:h.name,left:h.left,right:h.right,spawn:{...pointDefault.spawn},seed:{...pointDefault.seed}};
-}
-export function normalizeCourse(raw){
- const safe=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
- const point=(kind,min,max)=>({
-  x:bounded(safe[kind]?.x,pointDefault[kind].x,-COURSE.half+.2,COURSE.half-.2),
-  z:bounded(safe[kind]?.z,pointDefault[kind].z,min,max),
- });
- return {version:1,title:title(safe.title),left:allowed(safe.left)?safe.left:'tunnel',right:allowed(safe.right)?safe.right:'mud',
-  spawn:point('spawn',COURSE.near+.25,COURSE.back-.2),seed:point('seed',COURSE.front+.3,COURSE.far-.25)};
-}
-export function readCourse(storage){
- try{return importCourse(storage.getItem(BUILDER_KEY));}catch{return coursePreset();}
-}
-export function writeCourse(storage,course){
- try{storage.setItem(BUILDER_KEY,JSON.stringify(normalizeCourse(course)));return true;}catch{return false;}
-}
-export function importCourse(json){
- if(typeof json!=='string'||json.length>10000)throw Error('Invalid course file.');
- const c=JSON.parse(json);
- if(!c||typeof c!=='object'||c.version!==1||!allowed(c.left)||!allowed(c.right))throw Error('This is not a Primordial course (version 1).');
- return normalizeCourse(c);
-}
-export function exportCourse(course){return JSON.stringify(normalizeCourse(course),null,2)+'\n';}
-export function matchingStage(course){
- const c=normalizeCourse(course);
- if(['spawn','seed'].some(k=>c[k].x!==pointDefault[k].x||c[k].z!==pointDefault[k].z))return -1;
- return HABITATS.findIndex(h=>c.left===h.left&&c.right===h.right);
-}
+import {coursePreset,normalizeCourse,readCourse,writeCourse,importCourse,exportCourse,matchingStage,courseNames as names,courseHints as rules,courseLaunchHash} from './course-data.mjs';
+export {BUILDER_KEY,coursePreset,normalizeCourse,readCourse,writeCourse,importCourse,exportCourse,matchingStage} from './course-data.mjs';
 const fixtures=[
  {name:'Low Scout',design:specimen({...DEFAULT,height:.75,head:.75,size:.75,stride:0})},
  {name:'Webbed Hauler',design:specimen({...DEFAULT,legPiece:'legs-web'})},
@@ -94,12 +49,13 @@ if(typeof document!=='undefined'){
    $(k+'-marker').setAttribute('transform',`translate(${x} ${y})`);
    $(inputs[k][0]).value=Number(draft[k].x.toFixed(2));$(inputs[k][1]).value=Number(draft[k].z.toFixed(2));
   }
-  $('result-label').textContent=matchingStage(draft)<0?
-   'Custom layout · Run real movement physics at 60 Hz. 3D preview is not available here.':
-   'Standard layout · Run actual movement physics at 60 Hz.';
+  $('result-label').textContent=(matchingStage(draft)<0?'Custom layout':'Standard layout')+' · Check two test creatures, or play it with your own.';
   $('results').replaceChildren();
  }
- $('title').addEventListener('change',e=>update({title:e.target.value}));
+ $('title').addEventListener('input',e=>{
+  draft=normalizeCourse({...draft,title:e.target.value});persist();
+ });
+ $('title').addEventListener('blur',()=>{$('title').value=draft.title;});
  for(const side of ['left','right'])$(side).addEventListener('change',e=>update({[side]:e.target.value}));
  $('preset').addEventListener('change',e=>{
   if(e.target.value==='')return;
@@ -134,6 +90,7 @@ if(typeof document!=='undefined'){
   }catch{$('result-label').textContent='Could not load the creature meshes. Try again.';}
   finally{btn.disabled=false;}
  });
+ $('play-3d').addEventListener('click',()=>{persist();location.assign('./'+courseLaunchHash(draft));});
  $('export').addEventListener('click',()=>{
   const url=URL.createObjectURL(new Blob([exportCourse(draft)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='primordial-course.json';link.click();
