@@ -1,0 +1,26 @@
+/* Sky only: all nearby landmarks, banks, water and track scenery are world geometry. */
+body[data-habitat="roam"][data-screen="play"] .view{
+ background:linear-gradient(179deg,#211b3b 0%,#504273 34%,#775e89 58%,#4c5c88 76%,#3c506f 100%);
+}
+body[data-screen="trials"] .layout .view{
+ background:linear-gradient(180deg,#252032 0%,#4a3346 36%,#976978 65%,#4e3c53 100%);
+}
+body[data-screen="trials"] .view .view-top{top:clamp(43px,8.4dvh,85px)}
+body[data-screen="trials"] .console-head .brand h1{font-size:clamp(23px,4vw,47px)}
+body[data-screen="trials"] .console-head .brand .eyebrow,
+body[data-screen="trials"] .view #seeds,
+body[data-screen="trials"] .view #view,
+body[data-habitat="roam"] .view .game-evolution{display:none}
+@media (max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
+ body[data-screen="lab"] .console-head .console-nav{
+  display:flex;width:auto;right:clamp(67px,12vw,132px);top:7px;
+ }
+ body[data-screen="lab"] .console-head .console-nav [data-screen-link="trials"]{
+  display:block;min-height:32px;padding-inline:7px;
+ }
+ body[data-screen="trials"] .console-head .console-nav{top:46px}
+ body[data-screen="trials"] .view .view-top{top:82px}
+}
+@media(max-width:380px) and (orientation:portrait){
+ body[data-screen="lab"] .console-head .brand h1{font-size:clamp(17px,5.25vw,20px)}
+}

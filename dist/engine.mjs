@@ -1,3 +1,5 @@
+import {makeRoamWorld} from './roam-world.mjs';
+import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,writeCampaign} from './campaign-save.mjs';
 import {COURSE,HABITATS,newBurrow,burrowTraits,advanceBurrow,routePoints,routeNames} from './burrow.mjs';
 import {makeBurrowScenery} from './burrow-art.mjs';
@@ -46,17 +48,17 @@ void main(){vec3 q=p-eye; float z=dot(q,forward); vec2 xy=vec2(dot(q,right),dot(
 if(z>.2){xy=(floor(xy/z*pixels+.5)/pixels)*z;}
 gl_Position=vec4(xy,1.002*z-.19,z);col=c;depth=z;}`));
 gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
-precision mediump float; varying vec3 col; varying float depth;
+precision mediump float; varying vec3 col; varying float depth; uniform vec3 fogColor;
 void main(){
 vec2 p=mod(gl_FragCoord.xy,2.0);float d=(p.x+2.0*p.y-1.5)*.009;
-vec3 fog=vec3(.60,.53,.45);vec3 pix=mix(col,fog,smoothstep(10.,28.,depth)*.63);
+vec3 pix=mix(col,fogColor,smoothstep(10.,28.,depth)*.63);
 gl_FragColor=vec4(clamp(pix+d,0.,1.),1.);}`));
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
 buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
 const pa=gl.getAttribLocation(program,'p'),ca=gl.getAttribLocation(program,'c');
 gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,24,0);
 gl.enableVertexAttribArray(ca);gl.vertexAttribPointer(ca,3,gl.FLOAT,false,24,12);
-for(const k of ['eye','right','up','forward','scale','pixels'])u[k]=gl.getUniformLocation(program,k);
+for(const k of ['eye','right','up','forward','scale','pixels','fogColor'])u[k]=gl.getUniformLocation(program,k);
 }
 const rgb=(i)=>[(i>>16&255)/255,(i>>8&255)/255,(i&255)/255];
 const unit=a=>{let d=length(...a)||1;return a.map(v=>v/d)};
@@ -101,8 +103,6 @@ const rings=[0,1.25,2.55,3.55,4.0,4.55]; const island= rings.map((r,i)=>Array.fr
 }));
 const foliage=Array.from({length:50},()=>{let a=rng()*TAU,r=2.3+rng()*1.8;return {x:Math.cos(a)*r,z:Math.sin(a)*r,s:.1+rng()*.24,t:rng(),h:rng()}});
 const decor=[[-3.05,-1.5,.31],[-2.8,-1.88,.23],[2.8,1.26,.42],[3.24,1.27,.22],[.9,-3.25,.34],[1.22,-3.3,.16],[-.3,3.56,.23],[-.68,3.39,.31],[-3.6,.2,.18],[2.78,-2,.26]];
-const mounds=[[-17,-19,7,4],[-9,-24,6,3.4],[2,-25,7,5],[12,-22,8,3.9],[21,-14,7,3.8],[-22,1,6,3.6],[23,8,7,4.2],[15,18,7,3.1],[-12,19,6,3.4]];
-const ripples=Array.from({length:92},()=>{const a=rng()*TAU,r=4.55+rng()*18;return [r*Math.cos(a),r*Math.sin(a),.1+rng()*.7,rng()*TAU]});
 const seeds=[{x:-1.6,z:.9},{x:1.75,z:.25},{x:.74,z:-1.78}].map(o=>({...o,found:false}));
 const paletteDefs=[
  [0x8db565,0xe7d783,0x536d4a,0xf2a151,'Fern','#8fab64'],
@@ -120,7 +120,12 @@ for(const sectionId of ['#quick-colours','#full-colours']){
  legend.textContent='COLOUR';row.className='swatches';field.append(legend,row);
  [4,2,5,1,7,0,3,6].forEach((i)=>{const item=paletteDefs[i];const b=document.createElement('button');b.type='button';b.className='sw';b.dataset.pal=String(i);b.style.setProperty('--sw',i===4?'#9a6bd0':item[5]);b.title=item[4];b.setAttribute('aria-label',item[4]);b.setAttribute('aria-pressed',String(i===4));row.append(b);});$(sectionId).append(field);
 }
-const burrowArt=HABITATS.map((_,i)=>makeBurrowScenery({tri,quad,stalk,disc,orb},i));
+const drawTools={tri,quad,stalk,disc,orb};
+const burrowArt=HABITATS.map((_,i)=>makeBurrowScenery(drawTools,i));
+const roamWorld=makeRoamWorld(drawTools);
+const trialWorld=makeTrialWorld(drawTools,TRACK.map(s=>({...s,at:s.at-TRACK_END/2,end:s.end-TRACK_END/2})));
+const portraitLayout=matchMedia('(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait)');
+
 const courseMeshes=[];
 function drawCourse(){
  // The environment stays in world space. Bake its lighting once for either renderer.
@@ -224,7 +229,7 @@ const trackX=x=>x-TRACK_END/2;const keys=new Set();let camera;
 const names=FORMS;
 const copy=BODIES.map(b=>b.tip);
 function cameraState(){
- const lab=screen==='lab',play=screen==='play',portrait=matchMedia('(max-width:780px) and (orientation:portrait)').matches;
+ const lab=screen==='lab',play=screen==='play',portrait=portraitLayout.matches;
  if(isBurrow()){
   const aspect=canvas.width/canvas.height;
   const x=creature.x*(portrait?.26:.16),z=creature.z*.22;
@@ -234,22 +239,31 @@ function cameraState(){
   const focal=Math.min(2.53,aspect*2.65);
   return {eye,forward,right,up,scale:[focal/aspect,focal]};
  }
- const r=lab?(portrait?5.17:4.82):play?5.25:lerp(9.65,4.1,zoom),h=lab?2.17:play?1.98:lerp(6.15,2.50,zoom);
- const follow=play?.79:zoom;
- const origin=lab?[portrait?0:1.26,portrait?.94:1.04,0]:[creature.x*follow,play?(portrait?1.64:1.27):lerp(.28,.8,zoom),creature.z*follow];
+ const aspect=canvas.width/canvas.height;
+ if(screen==='trials'){
+  const r=7.1,x=(race?creature.x*.27:0);
+  const eye=[x+Math.sin(angle)*r,4.18,Math.cos(angle)*r],origin=[x,.29,0];
+  const forward=unit(sub(origin,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
+  const focal=Math.min(2.50,aspect*2.47);
+  return {eye,forward,right,up,scale:[focal/aspect,focal]};
+ }
+ const r=lab?(portrait?5.17:4.82):5.48,h=lab?2.17:2.45;
+ const follow=.84;
+ const origin=lab?[portrait?0:1.26,portrait?.94:1.04,0]:[creature.x*follow,portrait?1.24:1.05,creature.z*follow];
  const eye=[(lab?0:origin[0])+Math.sin(angle)*r+(lab&&!portrait?.81:0),h,origin[2]+Math.cos(angle)*r],forward=unit(sub(origin,eye));
  const right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
- const aspect=canvas.width/canvas.height;const baseFocal=lab?(portrait?2.27:2.51):play?2.35:lerp(2.53,2.22,zoom);
+ const baseFocal=lab?(portrait?2.27:2.51):2.19;
  const focal=baseFocal*(play?clamp(aspect/.87,.52,1):lab&&portrait?clamp(aspect/1.10,.60,1):1);return {eye,forward,right,up,scale:[focal/aspect,focal]};
 }
-function environment(){
- const painted=screen==='play'&&document.body.dataset.valley==='on';
- const blue=rgb(0x455788);if(!painted){quad([-60,-.32,-60],[-60,-.32,60],[60,-.32,60],[60,-.32,-60],blue,false);
- if(!painted)for(let j=0;j<mounds.length;j++){const [x,z,r,h]=mounds[j];orb(x,-.85,z,r,h,r*.6,rgb(j%2?0x68568c:0x776495),.3*j,0,6,3)}
- if(!painted)for(let j=0;j<ripples.length;j++){const [x,z,w,p]=ripples[j],a=Math.sin(t*.9+p)*.018;const y=-.308;
-  const col=j%5===0?0x8297be:j%3===0?0x697eaa:0x586d97;
-  quad([x-w,y,z+a],[x+w,y,z+a],[x+w*.8,y,z+.032+a],[x-w*.65,y,z+.032+a],rgb(col),false);
- }
+const sceneMeshes={};
+const backTrack=()=>rgb(0x705b45);
+function bakeScene(key,emit){
+ if(!sceneMeshes[key]){emit();sceneMeshes[key]=verts.slice();}
+ else{const mesh=sceneMeshes[key];for(let i=0;i<mesh.length;i++)verts[i]=mesh[i];}
+}
+function drawRoam(){
+ bakeScene('roam',()=>{
+ roamWorld.backdrop();
  for(let i=1;i<island.length;i++)for(let j=0;j<36;j++){
   const k=(j+1)%36,a=island[i-1][j],b=island[i-1][k],c=island[i][k],d=island[i][j];
   const col=i===5?rgb(j%5===0?0xa59c5d:0x777448):sand[(i*3+j)%sand.length];
@@ -262,7 +276,24 @@ function environment(){
   if(k<.13){stalk([x,.01,z],[x+s*.1,s*.85,z],s*.1,s*.067,rgb(0xc6af6b));orb(x+s*.1,s*.8,z,s*.52,s*.22,s*.43,rgb(h>.55?0xe6965c:0xe5b467),0,0,6,4);}
   else for(let i=0;i<4;i++){const a=(i+2*k)*1.7,dx=Math.cos(a)*s*.45,dz=Math.sin(a)*s*.45,y=s*(.45+i*.17);tri([x-dz*.26,.018,z+dx*.26],[x+dz*.26,.018,z-dx*.26],[x+dx,y,z+dz],c,false);}
  }
- if(race){
+ for(const [x,z,sz] of [[-3.08,.67,.63],[2.95,.61,.50],[-2.11,-1.9,.43],[1.97,-1.95,.52],[-1.34,2.82,.55],[2.5,2.48,.34]]){
+  const top=[x,.55*sz+.08,z];
+  stalk([x,.02,z],top,.032,.024,rgb(0x52743d),5);
+  for(let i=0;i<5;i++){const a=i*TAU/5;const e=[x+Math.cos(a)*sz*.48,top[1]+.13*sz,z+Math.sin(a)*sz*.48];const v=[x+Math.cos(a+.29)*sz*.31,top[1]+.16*sz,z+Math.sin(a+.29)*sz*.31];const w=[x+Math.cos(a-.29)*sz*.31,top[1]+.09*sz,z+Math.sin(a-.29)*sz*.31];
+   tri(top,v,e,rgb(0xf485c9),false);tri(top,e,w,rgb(0xcd579c),false);}
+  orb(...top,.12*sz,.10*sz,.12*sz,rgb(0xffd06c),0,0,6,4);
+ }
+ });
+ roamWorld.effects(t);
+ for(let i=0;i<3;i++){const o=seeds[i];if(o.found)continue;
+  const b=.34+.12*Math.sin(t*2.3+i);disc(o.x,.027,o.z,.24,.19,rgb(0x8c8a4d),10);
+  orb(o.x,b,o.z,.107,.17,.107,rgb(0xffd765),t*2,0,5,4);orb(o.x,b,o.z,.052,.09,.052,rgb(0xfff8a7),-t,0,5,4);
+  for(let k=0;k<3;k++){const a=t*1.8+k*TAU/3;orb(o.x+Math.cos(a)*.23,b-.04+k*.07,o.z+Math.sin(a)*.23,.021,.026,.021,rgb(0xfff0a0),0,0,4,3);}
+ }
+}
+function drawTrial(){
+ bakeScene('trial',()=>{
+ trialWorld.backdrop();
   const colors=[0xbb965d,0x8a8462,0xaa9d87].map(rgb);
   TRACK.forEach((segment,i)=>{const a=trackX(segment.at),b=trackX(segment.end);
    quad([a,.043,-.48],[a,.043,.48],[b,.043,.48],[b,.043,-.48],colors[i],false);
@@ -274,43 +305,8 @@ function environment(){
    stalk([x,.06,.59],[x,.60,.59],.035,.026,backTrack());
    stalk([x,.54,-.61],[x,.54,.59],.031,.031,rgb(0xf8d182));
   }
- }
- if(screen==='play'&&!painted)drawVista();}
- for(let i=0;i<3;i++){if(race)break;const o=seeds[i];if(o.found)continue;
-  const b=.34+.12*Math.sin(t*2.3+i);disc(o.x,.027,o.z,.24,.19,rgb(0x8c8a4d),10);
-  orb(o.x,b,o.z,.107,.17,.107,rgb(0xffd765),t*2,0,5,4);orb(o.x,b,o.z,.052,.09,.052,rgb(0xfff8a7),-t,0,5,4);
-  for(let k=0;k<3;k++){const a=t*1.8+k*TAU/3;orb(o.x+Math.cos(a)*.23,b-.04+k*.07,o.z+Math.sin(a)*.23,.021,.026,.021,rgb(0xfff0a0),0,0,4,3);}
- }
-}
-const backTrack=()=>rgb(0x705b45);
-function drawVista(){
- const lilac=rgb(0x8873a7), shadow=rgb(0x64557b), wet=rgb(0x748546);
- const cliff=(x,z,sz,high)=>{
-  for(let i=0;i<9;i++){
-   const a=i/9*TAU,b=(i+1)/9*TAU,r=sz*(.89+.12*Math.sin(i*4+1)),rb=sz*(.89+.12*Math.sin((i+1)*4+1));
-   const h=high*(.86+.14*Math.sin(i*2.4)),hy=high*(.86+.14*Math.sin((i+1)*2.4));
-   const p=[x+Math.cos(a)*r,-.32,z+Math.sin(a)*r],q=[x+Math.cos(b)*rb,-.32,z+Math.sin(b)*rb];
-   const u=[x+Math.cos(a)*r*.85,h,z+Math.sin(a)*r*.85],v=[x+Math.cos(b)*rb*.85,hy,z+Math.sin(b)*rb*.85];
-   quad(p,q,v,u,i%2?shadow:lilac);tri(u,v,[x,high+.12,z],wet);
-  }
- };
- cliff(-4.55,-6.05,1.78,2.0);cliff(-2.25,-8.05,2.35,2.99);cliff(2.62,-7.8,2.75,2.35);
- cliff(6,-3.55,1.28,1.19);cliff(6.5,3.6,2.05,1.1);
- // Live waterfall and fine foam; all geometry, no baked game screen.
- for(let j=0;j<7;j++){
-  const f=Math.sin(t*6+j*1.9),x=-3.20+j*.13,y=2.55+(j%2)*.08,z=-6.01+.025*f;
-  quad([x,y,z],[x+.21,y,z],[x+.25,-.24,z+.45],[x-.02,-.24,z+.45],rgb(j%2?0xa5d1f5:0x739fde),false);
-  const y2=((t*(2.0+j*.1)+j*.43)%2.65);
-  quad([x+.045,y2,z+.11],[x+.088,y2+.03,z+.11],[x+.115,y2-.24,z+.13],[x+.065,y2-.24,z+.13],rgb(0xd0e7ff),false);
- }
- for(let i=0;i<11;i++){const a=i*TAU/11+t;disc(-2.78+.53*Math.cos(a),-.292,-5.53+.22*Math.sin(a),.11,.055,rgb(0x9fc9f1),7);}
- for(const [x,z,sz] of [[-3.08,.67,.63],[2.95,.61,.50],[-2.11,-1.9,.43],[1.97,-1.95,.52],[-1.34,2.82,.55],[2.5,2.48,.34]]){
-  const top=[x,.55*sz+.08,z];
-  stalk([x,.02,z],top,.032,.024,rgb(0x52743d),5);
-  for(let i=0;i<5;i++){const a=i*TAU/5;const e=[x+Math.cos(a)*sz*.48,top[1]+.13*sz,z+Math.sin(a)*sz*.48];const v=[x+Math.cos(a+.29)*sz*.31,top[1]+.16*sz,z+Math.sin(a+.29)*sz*.31];const w=[x+Math.cos(a-.29)*sz*.31,top[1]+.09*sz,z+Math.sin(a-.29)*sz*.31];
-   tri(top,v,e,rgb(0xf485c9),false);tri(top,e,w,rgb(0xcd579c),false);}
-  orb(...top,.12*sz,.10*sz,.12*sz,rgb(0xffd06c),0,0,6,4);
- }
+ });
+ trialWorld.effects(t);
 }
 function drawStage(){
  const n=24,R=[2.12,2.05,1.93,1.78],Y=[-.327,-.225,-.036,.012];
@@ -333,7 +329,7 @@ function drawCreature(){
  const workshop=screen==='lab';
  const {x,z,face,power}=workshop?{x:0,z:0,face:labHeading,power:0}:creature;
  const view=(workshop?.92:1)*(BODIES[form].preview??1),sz=design.size*view,ht=design.height*view;
- const sunk=isBurrow()?(creature.sink??0)*.64:0;
+ const sunk=isBurrow()?(creature.sink??0)*.64:screen==='trials'?-.035:0;
  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,-sunk,z,face,race?raceTilt:0);
  if(sunk<.13)disc(x-(workshop?0:.18*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.71)*sz,(workshop?.81:.43)*sz,rgb(workshop?0x45394c:0x414638),18);
  const elapsed=(performance.now()-lastChomp)/1000;
@@ -359,11 +355,8 @@ function drawCreature(){
 function softwareDraw(){
  const w=canvas.width,h=canvas.height,pro=[];
  ctx.clearRect(0,0,w,h);
- const horizon=(1-camera.scale[1]*camera.up[2]/camera.forward[2])*h*.5;
- const painted=screen==='play'&&document.body.dataset.valley==='on';
- if(screen!=='lab'&&!painted){ctx.fillStyle='#455788';ctx.fillRect(0,Math.max(0,horizon),w,h);}
- const a=camera;
- for(let i=(screen==='lab'||painted)?0:36;i<verts.length;i+=18){
+ const a=camera,fog=sceneFog();
+ for(let i=0;i<verts.length;i+=18){
   const q=[];let depth=0;
   for(let j=0;j<18;j+=6){const v=[verts[i+j]-a.eye[0],verts[i+j+1]-a.eye[1],verts[i+j+2]-a.eye[2]],z=dot(v,a.forward);
    if(z<=.20)break;
@@ -373,22 +366,23 @@ function softwareDraw(){
   const area=(q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0]);
   if(Math.abs(area)<1)continue;
   const mix=clamp((depth/3-10)/18,0,1)*.62;
-  const col=mixed(verts.slice(i+3,i+6),[.60,.53,.45],mix).map(x=>Math.round(255*x));
+  const col=mixed(verts.slice(i+3,i+6),fog,mix).map(x=>Math.round(255*x));
   pro.push({q,depth,col});
  }
  pro.sort((a,b)=>b.depth-a.depth);
  ctx.lineJoin='round';ctx.lineWidth=.66;
  for(const {q,col} of pro){const style='rgb('+col.join(',')+')';ctx.strokeStyle=ctx.fillStyle=style;ctx.beginPath();ctx.moveTo(...q[0]);ctx.lineTo(...q[1]);ctx.lineTo(...q[2]);ctx.closePath();ctx.fill();ctx.stroke();}
 }
+const sceneFog=()=>screen==='trials'?[.53,.40,.47]:screen==='play'&&!isBurrow()?[.43,.48,.63]:[.60,.53,.45];
 function render(){
  camera=cameraState();
  anatomy.redraw();
- verts.length=0;if(screen==='lab')drawStage();else if(isBurrow())drawCourse();else environment();drawCreature();
+ verts.length=0;if(screen==='lab')drawStage();else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else drawRoam();drawCreature();
  if(!gl){softwareDraw();displayScene();return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const {eye,right,up,forward,scale}=camera;
  for(const [key,val] of Object.entries({eye,right,up,forward}))gl.uniform3fv(u[key],val);
- gl.uniform2fv(u.scale,scale);gl.uniform2f(u.pixels,canvas.width*.54,canvas.height*.54);
+ gl.uniform3fv(u.fogColor,sceneFog());gl.uniform2fv(u.scale,scale);gl.uniform2f(u.pixels,canvas.width*.54,canvas.height*.54);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
  gl.drawArrays(gl.TRIANGLES,0,verts.length/6);displayScene();
 }
@@ -447,7 +441,7 @@ function selectScreen(next,wantedHabitat='burrow'){
   courseNote(creature.found?'The glow seed is yours. '+(stage<2?'The next habitat is open.':'Your expedition is complete.'):courseInitial,creature.found?'win':'hint');
   courseHud();
  }else if(screen==='play'){setClose(false);targetAngle=.17;if(walkMeters===0)creature.face=.99;$('#mode').textContent='HABITAT 01';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}
- if(screen==='trials'){$('#mode').textContent='TIDEWALK TRIALS';$('#status').textContent='Select Run evolution to begin.';}
+ if(screen==='trials'){setClose(false);angle=targetAngle=.16;creature={x:trackX(0),z:0,face:Math.PI/2,power:0};$('#mode').textContent='TIDEWALK TRIALS';$('#status').textContent='Select Run evolution to begin.';}
  refreshHud();resize();window.scrollTo(0,0);
 }
 function showTrialLog(){
@@ -482,7 +476,7 @@ function beginTrial(){
  selectScreen('trials');wanderMode(false);setClose(false);targetAngle=.10;keys.clear();
  race=evolve({form,stride:stretch});raceGen=0;raceComplete=false;raceReplay=false;creature={x:trackX(0),z:0,face:Math.PI/2,power:0};
  setRaceControls(true);setTrial();
- if(window.innerWidth<700)canvas.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ if(portraitLayout.matches)window.scrollTo(0,0);
 }
 function endTrial(){
  race=null;raceComplete=false;raceReplay=false;raceTilt=0;setRaceControls(false);

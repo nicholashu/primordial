@@ -85,7 +85,7 @@ body[data-screen=play] .game-map{width:clamp(60px,13vw,176px);height:clamp(60px,
 body[data-screen=trials] .game-dock,body[data-screen=trials] .game-control-legend,body[data-screen=trials] footer{display:none}
 body[data-screen=trials] .layout{bottom:39%}body[data-screen=trials] .view{height:100%}body[data-screen=trials] .view-top{top:85px}
 body[data-screen=trials] #evolution{position:absolute;inset:auto 2.7% 3% 2.7%;height:35%;overflow:auto;z-index:7}.trial-top h2{font-family:var(--pixel)}
-@media(max-width:780px) and (orientation:portrait){
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
  main#console{border-radius:19px}
  .console-head{padding:9px 2.8% 0;height:15%}
  .brand{gap:6px}.brand h1{font-size:clamp(24px,6.4vw,48px)}.brand .logo{font-size:clamp(24px,7.1vw,55px)}.brand .eyebrow{font-size:11px}
@@ -129,8 +129,8 @@ body[data-screen=lab] .brand .eyebrow{margin-top:2px}
 .game-hud-controls{display:none}
 body[data-screen=play] .game-hud-controls{display:flex;gap:4px;position:absolute;left:43%;bottom:3.4%;z-index:7}
 .game-hud-controls button{font:9px var(--pixel);border:1px solid #b698b7;color:#eeead8;background:#251d3cbd;min-height:25px;padding:3px 6px}
-@media(max-width:780px) and (orientation:portrait){header.console-head{padding-top:10px}body[data-screen=lab] .brand h1{font-size:clamp(23px,6vw,37px)}#creator .eye-options button::before{width:23%}.game-dock #hatch{font-size:14px}.game-hud-controls{display:none!important}}
-@media(max-width:780px) and (orientation:portrait){body[data-screen=play] .touch{display:grid}}
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){header.console-head{padding-top:10px}body[data-screen=lab] .brand h1{font-size:clamp(23px,6vw,37px)}#creator .eye-options button::before{width:23%}.game-dock #hatch{font-size:14px}.game-hud-controls{display:none!important}}
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){body[data-screen=play] .touch{display:grid}}
 
 /* Artwork composition: subdued CRT over a clean image; sculpt stays on the plinth as it turns. */
 main#console::after{background:radial-gradient(ellipse at center,#0000 62%,#12092017 76%,#07060a77 91%,#020205ed 100%),repeating-linear-gradient(0deg,#05021312 0 1px,transparent 1px 4px)}
@@ -150,7 +150,7 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
 #creator .forms button:before{width:75%;height:67%;margin:0 auto}
 #creator .eye-options button::before{width:min(62%,60px);margin:auto}
 #creator .eye-options button:nth-child(2)::before{background:linear-gradient(90deg,transparent 42%,#141025 45% 53%,transparent 56%),radial-gradient(circle at 33% 28%,#f8e9ee 0 9%,transparent 11%),radial-gradient(circle,#ac91ce 19%,#865fa9 55%,#6d507e 69%,transparent 71%)}
-@media(min-width:781px), (orientation:landscape){
+@media(min-width:781px) and (aspect-ratio > 3/4), (orientation:landscape){
  body[data-screen=lab] header.console-head{padding-top:2.5dvh}
  body[data-screen=lab] .brand{gap:.65vw;transform:rotate(-3deg)}
  body[data-screen=lab] .brand h1{font-size:clamp(24px,4.6vw,72px)}
@@ -176,7 +176,7 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
  .game-dock #save-specimen{min-width:12.3vw}
  .game-dock #hatch{min-width:20.3vw}
 }
-@media(max-width:780px) and (orientation:portrait){
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
  body[data-screen=lab] .view .lab-props{background-size:cover;background-position:33% center!important}
  body[data-screen=lab] .stage-controls{top:auto;bottom:12%;left:5%;right:5%}
  .stage-controls button{background:#1f172b88;border-color:#655074}
@@ -190,7 +190,7 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
  #creator .forms button,#creator .eye-options button{min-height:34px}
  #creator .sw{min-height:0;height:22px}
 }
-@media(max-width:780px) and (orientation:portrait){
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
  body[data-screen=lab] .layout .view{inset:0 0 53%;height:auto!important;min-height:0}
  #creator .eye-options button{min-height:43px}
  #creator .eye-options button::before{width:min(28%,32px)}
@@ -198,7 +198,7 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
 }
 
 /* Compact console: preserve one viewport, but let the controls scroll independently. */
-@media(max-width:780px) and (orientation:portrait){
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
  body[data-screen=lab] main#console{
   --stage-height:clamp(170px,43dvh,390px);
   --dock-space:calc(62px + env(safe-area-inset-bottom,0px));
@@ -219,7 +219,7 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
  body[data-screen=lab] .stage-controls{top:auto;bottom:4px;left:5%;right:5%}
  body[data-screen=lab] #creator{
   top:var(--stage-height);bottom:var(--dock-space);
-  left:8px;right:8px;
+  left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));width:auto;
   display:flex;flex-direction:column;min-height:0;gap:0;
   padding:0;overflow:hidden;clip-path:none;border-radius:11px;
  }
@@ -240,7 +240,7 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
   background:#171226;border-top:1px solid #58446b;
  }
  #creator .specimen-readout button{min-height:21px}
- .game-dock{bottom:calc(9px + env(safe-area-inset-bottom,0px));left:8px;right:8px}
+ .game-dock{bottom:calc(9px + env(safe-area-inset-bottom,0px));left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px))}
  .game-dock button{min-height:44px;min-width:0;font-size:clamp(10px,3vw,15px)}
  .game-dock #hatch{font-size:clamp(12px,3.35vw,16px)}
  .game-control-legend{display:none}
@@ -312,7 +312,7 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
   grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,40px);gap:2px;
  }
 }
-@media(max-width:780px) and (orientation:portrait){
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
  body[data-screen=play] .console-head .console-nav button[data-screen-link=lab]::after{content:none}
 }
 
@@ -372,7 +372,7 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
 #creator .body-caption{min-height:1.6em}
 #creator .choice-label{max-width:72%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #creator .specimen-actions{display:flex;flex-wrap:wrap;gap:6px}
-@media (min-width:781px) and (min-height:521px){
+@media (min-width:781px) and (min-height:521px) and (aspect-ratio > 3/4){
  body[data-screen=lab] #creator{overflow:hidden}
  #creator .builder-nav{position:relative;flex:none}
  #creator .maker-panels{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding-bottom:7px}
@@ -442,7 +442,7 @@ body[data-screen=lab][data-rig-edit=on] #rig-overlay{display:block}
  min-height:0;margin:6px 0;padding:5px 7px;border:1px solid #675176;border-radius:3px;
  color:#f1e2fb;font:clamp(10px,1vw,14px)/1.35 var(--pixel);overflow-wrap:anywhere;
 }
-@media (max-width:780px) and (orientation:portrait), (max-height:520px) and (orientation:landscape){
+@media (max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait), (max-height:520px) and (orientation:landscape){
  #creator #rig-panel{padding:6px 7px 8px}
  #creator #rig-toggle{min-height:34px;font-size:11px}
  #creator #rig-panel button{min-height:34px;font-size:11px}
@@ -450,7 +450,7 @@ body[data-screen=lab][data-rig-edit=on] #rig-overlay{display:block}
 }
 .walk-badge{position:absolute;z-index:7;bottom:7%;left:50%;transform:translateX(-50%);padding:7px 10px;border:1px solid #e1cc83;background:#20162be9;color:#fff2bd;font:clamp(10px,1.25vw,18px) var(--pixel);white-space:nowrap;pointer-events:none}
 .walk-badge[hidden]{display:none}
-@media(max-width:780px) and (orientation:portrait){.walk-badge{bottom:17%;left:9px;transform:none;font-size:10px}}
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){.walk-badge{bottom:17%;left:9px;transform:none;font-size:10px}}
 
 /* Test the expression without leaving the workshop. */
 .view .stage-controls .chomp-preview{display:none}
@@ -506,7 +506,7 @@ body[data-habitat=burrow] .view .view-top{display:none}
 #burrow-edit{background:#d4ec84;color:#22182b;border-color:#ebf7b0;box-shadow:inset 0 -3px #a4b25b}
 #habitat-mode{position:absolute;z-index:6;left:clamp(11px,2.7vw,36px);bottom:clamp(11px,3.8vh,45px)}
 body[data-habitat=roam] #habitat-mode{bottom:auto;top:7.1vh;left:auto;right:3%}
-@media(max-width:780px) and (orientation:portrait){
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
  .burrow-mission{top:43px;left:8px;padding:6px 9px;max-width:54%}
  .burrow-route-list{top:43px;right:8px;gap:4px}
  .burrow-route-list button{min-height:44px;padding:4px 5px;grid-template-columns:19px 1fr;gap:1px 4px;}
@@ -541,7 +541,7 @@ body[data-habitat=roam] #habitat-mode{bottom:auto;top:7.1vh;left:auto;right:3%}
 body[data-screen=play] #scene{cursor:grab}
 body[data-screen=play] #scene[data-spinning=true]{cursor:grabbing}
 body[data-habitat=roam] #habitat-camera{left:auto;bottom:auto;right:3%;top:calc(7.1vh + 43px)}
-@media(max-width:780px) and (orientation:portrait){
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
  #habitat-camera{bottom:129px;left:8px}
  body[data-habitat=roam] #habitat-camera{top:auto;right:auto;bottom:82px;left:8px}
 }
@@ -573,7 +573,7 @@ body[data-habitat=roam] #habitat-camera{left:auto;bottom:auto;right:3%;top:calc(
 #expedition-journal button:disabled{opacity:.45;cursor:default}
 #expedition-workshop{margin-top:13px}
 #expedition-journal #expedition-workshop{background:#e4ee94;color:#21192d;border-color:#f5f8b2}
-@media(max-width:780px) and (orientation:portrait){
+@media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){
  .burrow-message{bottom:calc(8px + env(safe-area-inset-bottom,0px))}
  .burrow-message[data-kind=win]{display:grid;grid-template-columns:1fr 1fr}
  .burrow-message[data-kind=win] p{grid-column:1/-1}
@@ -600,4 +600,30 @@ body[data-habitat=roam] #habitat-camera{left:auto;bottom:auto;right:3%;top:calc(
 }
 @media(max-height:520px) and (orientation:landscape) and (pointer:coarse){
  body[data-habitat=burrow] .view .touch{bottom:calc(59px + env(safe-area-inset-bottom,0px))}
+}
+
+/* Android can expose a wide layout viewport while chrome is visible.
+   Keep the portrait stack and scale its controls with that viewport. */
+@media (min-width:781px) and (max-aspect-ratio:3/4) and (orientation:portrait){
+ body[data-screen=lab] main#console{
+  --stage-height:clamp(310px,43dvh,760px);
+  --dock-space:calc(93px + env(safe-area-inset-bottom,0px));
+ }
+ body[data-screen=lab] header.console-head{padding-top:max(10px,env(safe-area-inset-top,0px))}
+ body[data-screen=lab] .brand h1{font-size:clamp(37px,5.5vw,56px)}
+ body[data-screen=lab] .brand .eyebrow{font-size:16px}
+ #creator .builder-nav button{min-height:52px;font-size:18px}
+ #creator .maker-panels{padding-inline:16px}
+ #creator legend,#creator .range,#creator label{font-size:16px}
+ #creator .choice-rail button,#creator .piece-choice .choice-rail button{min-height:62px;max-height:78px}
+ #creator .eye-options button{min-height:56px}
+ #creator .eye-options button::before{width:min(43%,44px)}
+ #creator .sw{height:32px}
+ #creator #rig-toggle,#creator #rig-panel button{min-height:47px;font-size:16px}
+ .game-dock{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+ .game-dock button{min-height:62px;font-size:19px}
+ .game-dock #hatch{font-size:21px}
+ body[data-screen=play] .view .touch{
+  grid-template-columns:repeat(3,60px);grid-template-rows:repeat(2,60px);gap:5px;
+ }
 }
