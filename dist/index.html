@@ -32,7 +32,9 @@
 <button id="habitat-mode" type="button" hidden>Free roam</button><section id="jump-trail" aria-label="Jump practice and trial" hidden>
  <div><strong id="jump-trail-title">Practice rail</strong><span id="jump-trail-score"></span></div><p id="jump-trail-note" role="status"></p>
  <div class="jump-trail-actions"><button id="jump-lineup" type="button">Line up</button><button id="jump-yards" type="button">Jump Marsh</button><button id="jump-run" type="button" hidden>Run lane</button></div>
-</section><button id="sandbox-exit" type="button" hidden>Exit course</button>
+<details id="terrain-range"><summary>Terrain tests</summary><div class="terrain-sites">
+ <button type="button" aria-pressed="false" data-terrain-test="tunnel">Tunnel</button><button type="button" aria-pressed="false" data-terrain-test="mud">Mud</button><button type="button" aria-pressed="false" data-terrain-test="water">Deep water</button>
+ </div><p id="terrain-readout" role="status">Pick a site to line up, then walk through it.</p><button id="terrain-cross" type="button" hidden>Move through</button></details></section><button id="sandbox-exit" type="button" hidden>Exit course</button>
 <div class="touch" aria-label="Movement controls"><button data-key="ArrowUp" aria-label="Move up">▲</button><button data-key="ArrowLeft" aria-label="Move left">◀</button><button data-key="ArrowDown" aria-label="Move down">▼</button><button data-key="ArrowRight" aria-label="Move right">▶</button><button type="button" id="habitat-jump" aria-label="Jump" title="Jump (Space)">Jump</button></div>
 </section>
 <aside id="creator" aria-label="Manual character creator"><div class="specimen">SPECIMEN / <span id="speciesNo">001</span></div><h2 id="species">Bogbean</h2><p id="speciesCopy">A curious little amphibian built for a soft landing.</p>

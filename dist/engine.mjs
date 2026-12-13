@@ -1,3 +1,4 @@
+import {TERRAIN_RANGE,freewalkRoof,terrainStart,terrainEnd,stepFreewalkTerrain,drawFreewalkTerrain} from './freewalk-terrain.mjs';
 import {LEAPFEN,PRACTICE_LEDGE,newJumpCourse,traverseJumps,drawJumpCourse} from './jump-course.mjs';
 import {GROUNDED,jumpRoom,startJump,advanceJump} from './jump.mjs';
 import {makeReplayGhost} from './replay-ghost.mjs';
@@ -373,6 +374,7 @@ function drawRoam(){
   drawJumpCourse(LEAPFEN,drawTools,yardState.cleared);return;
  }
  drawJumpCourse([PRACTICE_LEDGE],drawTools,practiceState.cleared);
+ drawFreewalkTerrain(drawTools,t);
 
  drawFreewalkActivities(freewalkState,t,{disc,orb,quad,tri});
  for(let i=0;i<3;i++){const o=seeds[i];if(o.found)continue;
@@ -420,7 +422,7 @@ function drawCreature(){
  const {x,z,face,power}=workshop?{x:0,z:0,face:labHeading,power:0}:creature;
  const view=(workshop?.92:1)*(BODIES[form].preview??1),sz=design.size*view;
  const ht=design.height*view*(workshop?1:lerp(1,CROUCH_SCALE,crouchVisual));
- const sunk=isBurrow()?(creature.sink??0)*.64:screen==='trials'?-.035:0;
+ const sunk=screen==='play'?(creature.sink??0)*.76:screen==='trials'?-.035:0;
  const lift=screen==='play'&&!labReplay?jumpState.height:0;
  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,-sunk+lift,z,face,race?raceTilt:0);
  const shadowSize=1-.31*Math.min(1,lift/.52);
@@ -661,16 +663,16 @@ function updateTrial(dt){
 }
 function syncCrouch(){
  const b=$('#burrow-crouch'),pressed=crouchOn||creature.crouched===true,underRoof=pressed&&!crouchOn;
- b.hidden=!isBurrow()||!!labReplay;b.disabled=underRoof||!!creature.found;
+ b.hidden=screen!=='play'||inJumpYard()||!!labReplay;b.disabled=underRoof||(isBurrow()&&!!creature.found);
  b.setAttribute('aria-pressed',String(pressed));
  b.textContent=underRoof?'Under roof':pressed?'Stand':'Crouch';
 }
 function toggleCrouch(){
- if(!isBurrow()||creature.found||labReplay||(!crouchOn&&creature.crouched===true))return;
+ if(screen!=='play'||inJumpYard()||(isBurrow()&&creature.found)||labReplay||(!crouchOn&&creature.crouched===true))return;
  crouchOn=!crouchOn;syncCrouch();
 }
 const jumpControl=$('#habitat-jump');
-function spaceAbove(){return jumpRoom(creature,{burrow:isBurrow(),stage,layout:inSandbox()?sandbox:undefined});}
+function spaceAbove(){return jumpRoom(creature,{burrow:isBurrow(),stage,layout:inSandbox()?sandbox:undefined})&&(habitat!=='roam'||!freewalkRoof(creature.x,creature.z,.18));}
 function syncJumpTrail(force=false){
  const panel=$('#jump-trail'),yard=inJumpYard();
  panel.hidden=screen!=='play'||isBurrow()||!!labReplay;
@@ -688,6 +690,7 @@ function syncJumpTrail(force=false){
  $('#jump-lineup').textContent=yard?'Retry course':trailLineUp?'Lining up…':linedUp?'Run at rail':'Line up';
  $('#jump-yards').textContent=yard?'Free Walk':'Jump Marsh';
  $('#jump-run').hidden=!yard;
+ $('#terrain-range').hidden=yard;
 }
 function openJumpYard(){
  yardPlayer=yardSpawn();yardState=newJumpCourse();selectScreen('play','jumpyard');
@@ -712,6 +715,34 @@ $('.view').addEventListener('click',e=>{
   screenCanvas.focus({preventScroll:true});
  }
 });
+let terrainTarget=null,terrainMessage='';
+const terrainNote=$('#terrain-readout'),terrainCross=$('#terrain-cross');
+for(const control of document.querySelectorAll('[data-terrain-test]'))control.addEventListener('click',()=>{
+ if(screen!=='play'||habitat!=='roam')return;
+ const site=TERRAIN_RANGE.find(s=>s.id===control.dataset.terrainTest);if(!site)return;
+ const [x,z]=terrainStart(site);
+ creature=roamPlayer={x,z,face:Math.PI,power:0,sink:0,lastDry:[x,z],crouched:crouchOn};
+ terrainTarget=site;for(const b of document.querySelectorAll('[data-terrain-test]'))b.setAttribute('aria-pressed',String(b===control));terrainCross.hidden=false;goal=null;trailLineUp=null;jumpState=GROUNDED;
+ goal=null;stepState=newStepState();landedFeet.clear();targetAngle=0;
+ terrainMessage=site.name+' · ready. Move through or steer yourself.';
+ terrainNote.textContent=terrainMessage;
+});
+terrainCross.addEventListener('click',()=>{
+ if(screen==='play'&&habitat==='roam'&&terrainTarget){trailLineUp=null;goal=terrainEnd(terrainTarget);}
+});
+function roamTerrain(candidate,dt){
+ const before=creature;
+ const state=stepFreewalkTerrain(creature,candidate,roamTraits??=burrowTraits(partsLibrary,design),{dt,crouch:crouchOn});
+ creature=state.player;
+ if(before.crouched!==creature.crouched)syncCrouch();
+ if(state.rescued){goal=null;trailLineUp=null;fieldFX.play('mud');}
+ else if(state.surface==='tunnel'&&state.feedback?.startsWith('Roof'))goal=null;
+ if(state.feedback){
+  const label=state.feedback+(state.surface==='water'||state.surface==='mud'?' · '+Math.round((state.peakSink??creature.sink)*100)+'% sink':'');
+  if(label!==terrainMessage){terrainMessage=label;terrainNote.textContent=label;}
+  if(state.rescued)$('#status').textContent=state.feedback;
+ }
+}
 function requestJump(){
  if(screen!=='play'||labReplay||walkTest||document.querySelector('dialog[open]'))return;
  const next=startJump(jumpState,{room:spaceAbove(),crouched:crouchOn||creature.crouched===true,sink:creature.sink??0});
@@ -789,7 +820,7 @@ function update(dt){
  const reduced=motionPrefs.reduced();
  t+=dt;if(screen==='lab'&&!spinPointer)labHeading=reduced?labTarget:wrap(labHeading+wrap(labTarget-labHeading)*Math.min(1,dt*11));
  zoom=reduced?Number(close):lerp(zoom,close?1:0,Math.min(1,dt*5));
- const lower=isBurrow()&&!!creature.crouched?1:0;
+ const lower=screen==='play'&&!!creature.crouched?1:0;
  crouchVisual=reduced?lower:lerp(crouchVisual,lower,Math.min(1,dt*15));
  angle=reduced?targetAngle:angle+wrap(targetAngle-angle)*Math.min(1,dt*6);
  if(race){updateTrial(dt);return;}
@@ -812,7 +843,7 @@ function update(dt){
  const before=creature,yard=inJumpYard(),oldCourse=yard?yardState:practiceState;
  const candidate=stepCreature(creature,dx,dz,dt,BODIES[form].speed+stretch*.7);
  const jumpTravel=traverseJumps(oldCourse,creature,candidate,jumpState.height,yard?LEAPFEN:[PRACTICE_LEDGE],{track:yard});
- creature=jumpTravel.player;
+ if(yard)creature=jumpTravel.player;else roamTerrain(jumpTravel.player,dt);
  if(yard)yardState=jumpTravel.state;else practiceState=jumpTravel.state;
  if(jumpTravel.state.cleared.length>oldCourse.cleared.length)fieldFX.play('seed');
  stepFieldJump(dt);syncJumpTrail();
@@ -829,7 +860,7 @@ function update(dt){
   refreshHud();if(n===3){if(wander)wanderMode(false);$('#mode').textContent='HABITAT COMPLETE';}
  }
 }
-window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.code==='Space'&&screen==='play'&&!(e.target instanceof HTMLElement&&e.target.closest('button,input,textarea,select,a,[contenteditable]'))){e.preventDefault();if(!e.repeat)requestJump();return;}if(e.key.toLowerCase()==='c'&&isBurrow()&&!(e.target instanceof HTMLInputElement)){if(!e.repeat)toggleCrouch();return;}if(e.key==='Escape'&&labReplay){endLabReplay();return;}if((e.key==='Escape'||e.key.toLowerCase()==='b')&&screen!=='lab'){selectScreen('lab');return;}if(e.key.toLowerCase()==='r'&&!(e.target instanceof HTMLInputElement)){turnPreview(1);return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
+window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.code==='Space'&&screen==='play'&&!(e.target instanceof HTMLElement&&e.target.closest('button,input,textarea,select,a,[contenteditable]'))){e.preventDefault();if(!e.repeat)requestJump();return;}if(e.key.toLowerCase()==='c'&&screen==='play'&&!inJumpYard()&&!(e.target instanceof HTMLInputElement)){if(!e.repeat)toggleCrouch();return;}if(e.key==='Escape'&&labReplay){endLabReplay();return;}if((e.key==='Escape'||e.key.toLowerCase()==='b')&&screen!=='lab'){selectScreen('lab');return;}if(e.key.toLowerCase()==='r'&&!(e.target instanceof HTMLInputElement)){turnPreview(1);return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('[data-key]').forEach(b=>{
  const key=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(key);});

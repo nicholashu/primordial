@@ -150,3 +150,13 @@ body[data-habitat=roam] #jump-trail{top:clamp(228px,30vh,290px)}
  body[data-habitat=roam] #jump-trail{top:108px}
  body[data-habitat=jumpyard] #jump-trail{top:51px}
 }
+#terrain-range[hidden],#terrain-cross[hidden]{display:none}
+#terrain-range{border-top:1px solid #897798;margin-top:6px;padding-top:4px}
+#terrain-range summary{font:700 12px/1.4 system-ui,sans-serif;cursor:pointer;color:#f6dbb2}
+#terrain-range[open] summary{margin-bottom:4px}
+.terrain-sites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#jump-trail .terrain-sites button{font-size:11px;padding:2px;overflow-wrap:anywhere}
+#terrain-cross{width:100%}
+#jump-trail .terrain-sites button{color:#fff0da;background:#413452;border-color:#b093b8}
+#jump-trail .terrain-sites button[aria-pressed=true]{color:#22192a;background:#f1cf94;border-color:#fae0b5}
+#jump-trail #terrain-cross{color:#fff1db;background:#53416a;border-color:#c5a5d1}
