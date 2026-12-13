@@ -1,10 +1,16 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Build a tiny creature and take your first steps in a retro 3D tidal pool."><title>Primordial | Creature Lab</title><link rel="stylesheet" href="./style.css"></head>
-<body><main>
-<header><div class="brand"><span class="logo" aria-hidden="true">✳</span><div><span class="eyebrow">TIDEPOOL FIELD STATION</span><h1>Primordial<span>.</span></h1></div></div><a href="#evolution" class="build jump"><b>02</b> <span>EVOLUTION TRIAL<br>OPEN FIELD NOTES ↘</span></a></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Build a tiny creature and take your first steps in a retro 3D tidal pool."><title>Primordial | Creature Lab</title><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./console.css"></head>
+<body data-screen="lab" data-crt="on"><main id="console">
+<header class="console-head"><div class="brand"><span class="logo" aria-hidden="true">◉</span><div><span class="eyebrow">TIDEPOOL FIELD STATION</span><h1>Primordial<span>.</span></h1></div></div>
+<nav class="console-nav" aria-label="Game screens"><button type="button" data-screen-link="lab" aria-pressed="true">WORKSHOP</button><button type="button" data-screen-link="play" aria-pressed="false">HABITAT</button><button type="button" data-screen-link="trials" aria-pressed="false">EVOLVE</button></nav>
+<div class="console-tools"><button id="crt-toggle" type="button" aria-pressed="true" title="Toggle CRT distortion and scan lines">CRT</button><button id="fullscreen" type="button" title="Toggle browser fullscreen" aria-label="Toggle fullscreen">⛶</button></div></header>
 <div class="layout">
 <section class="view" aria-label="3D creature playground">
+<div class="lab-props" aria-hidden="true"><div class="lab-window"><i></i></div><div class="lab-tank"><i></i><b></b></div><div class="lab-scope"><i>⌁</i></div><div class="lab-lamp"></div><div class="lab-pipe"></div><div class="lab-charts"></div></div>
 <canvas width="640" height="440" id="scene" aria-label="Low-poly creature on a tidal island"></canvas>
 <div class="view-top"><span class="scene-tag"><i></i><span id="mode">HABITAT 01</span></span><div class="camera-controls"><button id="view" type="button" aria-pressed="true">◎ Close-up</button><button id="camera" type="button" title="Rotate camera">↻ <span>Camera</span></button></div></div>
+<div class="game-panel game-profile" aria-hidden="true"><small>TIDEPOOL EXPLORER</small><strong id="hud-name">Bogbean</strong><span id="hud-body">BEAN CLASS</span><div class="hud-bars"><i></i><i></i><i></i><i></i><i></i></div></div>
+<div class="game-panel game-objectives"><b>◆ HABITAT TASK</b><span><i id="hud-check">◇</i> Find glow seeds <strong id="hud-food">0 / 3</strong></span><span class="hud-help">WASD / TOUCH TO MOVE</span></div>
+<div class="game-map" aria-label="Creature position"><span>N</span><div id="map-dot"></div></div>
 <div class="view-bottom"><span id="status">Find the three glow seeds.</span><output id="seeds" aria-label="Glow seeds collected">◇ ◇ ◇</output></div>
 <div class="touch" aria-label="Movement controls"><button data-key="ArrowUp" aria-label="Move up">▲</button><button data-key="ArrowLeft" aria-label="Move left">◀</button><button data-key="ArrowDown" aria-label="Move down">▼</button><button data-key="ArrowRight" aria-label="Move right">▶</button></div>
 </section>
@@ -24,7 +30,8 @@
 </div></div>
 <div class="builder-actions"><button id="shuffle-specimen" type="button">⤨ Shuffle</button><button id="reset-specimen" type="button">Reset</button></div>
 <div class="specimen-save"><label for="specimen-name">SPECIMEN NAME</label><div><input id="specimen-name" maxlength="28" placeholder="Name your creature"><button id="save-specimen" type="button">Save</button></div><label for="saved-specimens">LOCAL COLLECTION</label><div><select id="saved-specimens" aria-label="Saved creatures"><option value="">No saved creatures</option></select><button id="load-specimen" type="button" disabled>Load</button></div><small id="creator-status" role="status">Saved in this browser only.</small></div>
-<button class="primary" id="wander" type="button" aria-pressed="false"><span>▶</span> Let it wander</button>
+<div class="lab-launch"><button type="button" class="primary" id="hatch">▶ HATCH</button><button id="wander" type="button" aria-pressed="false">Auto-walk</button></div>
+<div class="lab-caption"><span><b>A</b> SELECT</span><span><b>R</b> ROTATE</span><span><b>Esc</b> WORKSHOP</span></div>
 </aside></div>
 <section id="evolution" aria-labelledby="trial-title">
 <div class="trial-top"><div><div class="eyebrow">FIELD NOTES / 02</div><h2 id="trial-title">The tidewalk trials</h2><p>Choose a body above. Six generations try the same course; each starts from the best gait so far.</p></div>
@@ -33,4 +40,4 @@
 <div class="trial-track" aria-hidden="true"><span>Sand</span><span>Mud</span><span>Shells</span><i id="trial-marker"></i></div>
 <div id="trial-log" class="trial-log" aria-label="Six generation results"></div>
 <p id="trial-note" role="status" aria-live="polite">Try your creature as it is, then change its leg length and run again. Distance, slipping and balance all count.</p>
-</section><footer><span><b>MOVE</b> WASD / arrows <small>·</small> click or tap the habitat</span><span><b>GOAL</b> Collect three glow seeds</span></footer></main><script type="module" src="./engine.mjs"></script></body></html>
+</section><footer aria-label="Controls"><span><b>MOVE</b> WASD / arrows <small>·</small> click or tap the habitat</span><span><b>GOAL</b> Collect three glow seeds</span></footer></main><script type="module" src="./engine.mjs"></script></body></html>

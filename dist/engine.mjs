@@ -1,7 +1,10 @@
 import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap} from './core.mjs';
 import {TRACK,TRACK_END,evolve} from './gait.mjs';
+import {curveInverse,drawCurve} from './crt.mjs';
 import {DEFAULT,FORMS,PARTS,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
-const canvas=document.querySelector('#scene');
+const screenCanvas=document.querySelector('#scene');
+const frameContext=screenCanvas.getContext('2d');
+const canvas=document.createElement('canvas');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true});
 const $=s=>document.querySelector(s);
 const ctx=gl?null:canvas.getContext('2d',{alpha:true});
@@ -63,7 +66,7 @@ function stalk(a,b,ra,rb,col,n=5){
  for(let i=0;i<n;i++){quad(p(a,ra,i),p(b,rb,i),p(b,rb,i+1),p(a,ra,i+1),col);tri(b,p(b,rb,i+1),p(b,rb,i),col);}
 }
 let seed=5321;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-const sand=[0xd8b475,0xe0bf82,0xd2a96c,0xe6c487,0xdab579].map(rgb),fol=[0x708047,0x82934e,0x47653d,0xa3a461].map(rgb),stone=[0x95806c,0xb39b7b,0x796c62].map(rgb);
+const sand=[0x8f954e,0x8f9b54,0x7c8947,0xa3a859,0x8f9751].map(rgb),fol=[0x688c43,0x9eb54f,0x466b4d,0xb4aa5c].map(rgb),stone=[0x82779d,0xa390b6,0x655679].map(rgb);
 const rings=[0,1.25,2.55,3.55,4.0,4.55]; const island= rings.map((r,i)=>Array.from({length:36},(_,j)=>{
  const t=j*TAU/36,R=(r+(rng()-.5)*Math.min(.26,r/3))*(1+.04*Math.sin(t*3+.7));
  return [Math.cos(t)*R,i===5?-.24:i===4?-.048:i===3?.005:i===0?-.012:(rng()-.5)*.025,Math.sin(t)*R];
@@ -75,33 +78,35 @@ const ripples=Array.from({length:92},()=>{const a=rng()*TAU,r=4.55+rng()*18;retu
 const seeds=[{x:-1.6,z:.9},{x:1.75,z:.25},{x:.74,z:-1.78}].map(o=>({...o,found:false}));
 const palettes=[[0x8db565,0xe7d783,0x536d4a,0xf2a151],[0xd78776,0xffd8a1,0x8b535b,0xefe080],[0xa691d2,0xe7c3df,0x62618f,0xd9e58d],[0x6db8a3,0xd0df9d,0x4e8c86,0xf2a377]].map(p=>p.map(rgb));
 let form=0,pal=0,stretch=.3,wander=false,goal=null,t=0,cycle=0,angle=.28,targetAngle=.28,zoom=1,close=true;
-let design=specimen(DEFAULT);
+let design=specimen(DEFAULT),screen='lab',crt=true;
 let creature={x:0,z:.1,face:.17,power:0};
 let race=null,raceGen=0,raceTime=0,racePhase=0,raceTilt=0,racePaused=false,raceComplete=false,raceReplay=false;
 const trackX=x=>x-TRACK_END/2;const keys=new Set();let camera;
 const names=FORMS;
 const copy=['A curious little amphibian built for a soft landing.','An upright explorer with a little more bounce.','Low to the ground, fast on its little feet.'];
 function cameraState(){
- const r=lerp(9.65,3.40,zoom),h=lerp(6.15,2.22,zoom);
- const origin=[creature.x*zoom,lerp(.28,.80,zoom),creature.z*zoom];
+ const lab=screen==='lab',play=screen==='play';
+ const r=lab?3.83:play?5.45:lerp(9.65,4.1,zoom),h=lab?2.06:play?2.62:lerp(6.15,2.50,zoom);
+ const follow=play?.79:zoom;
+ const origin=lab?[0,.93,0]:[creature.x*follow,play?.73:lerp(.28,.8,zoom),creature.z*follow];
  const eye=[origin[0]+Math.sin(angle)*r,h,origin[2]+Math.cos(angle)*r],forward=unit(sub(origin,eye));
  const right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
- const aspect=canvas.width/canvas.height;const focal=lerp(2.53,2.22,zoom);return {eye,forward,right,up,scale:[focal/aspect,focal]};
+ const aspect=canvas.width/canvas.height;const focal=lab?2.43:play?2.13:lerp(2.53,2.22,zoom);return {eye,forward,right,up,scale:[focal/aspect,focal]};
 }
 function environment(){
- const blue=rgb(0x546e66);quad([-60,-.32,-60],[-60,-.32,60],[60,-.32,60],[60,-.32,-60],blue,false);
- for(let j=0;j<mounds.length;j++){const [x,z,r,h]=mounds[j];orb(x,-.85,z,r,h,r*.6,rgb(j%2?0x627268:0x6e7763),.3*j,0,6,3)}
+ const blue=rgb(0x455788);quad([-60,-.32,-60],[-60,-.32,60],[60,-.32,60],[60,-.32,-60],blue,false);
+ for(let j=0;j<mounds.length;j++){const [x,z,r,h]=mounds[j];orb(x,-.85,z,r,h,r*.6,rgb(j%2?0x68568c:0x776495),.3*j,0,6,3)}
  for(let j=0;j<ripples.length;j++){const [x,z,w,p]=ripples[j],a=Math.sin(t*.9+p)*.018;const y=-.308;
-  const col=j%5===0?0x718a71:j%3===0?0x638274:0x5d796d;
+  const col=j%5===0?0x8297be:j%3===0?0x697eaa:0x586d97;
   quad([x-w,y,z+a],[x+w,y,z+a],[x+w*.8,y,z+.032+a],[x-w*.65,y,z+.032+a],rgb(col),false);
  }
  for(let i=1;i<island.length;i++)for(let j=0;j<36;j++){
   const k=(j+1)%36,a=island[i-1][j],b=island[i-1][k],c=island[i][k],d=island[i][j];
-  const col=i===5?rgb(j%5===0?0xe4c886:0xc19f68):sand[(i*3+j)%sand.length];
+  const col=i===5?rgb(j%5===0?0xa59c5d:0x777448):sand[(i*3+j)%sand.length];
   tri(a,b,c,col);tri(a,c,d,i<5?sand[(i+j+1)%sand.length]:col);
  }
- for(let j=0;j<36;j++){const a=island[5][j],b=island[5][(j+1)%36];let a2=a.map((v,k)=>k===1?-.31:v*1.012),b2=b.map((v,k)=>k===1?-.31:v*1.012);quad(a,a2,b2,b,rgb(j%3===0?0xc8af72:0xa58b5c),false);}
- for(const [x,z,s] of decor){disc(x,.021,z,s*1.35,s*.76,rgb(0xaa915c),8);orb(x,.1,z,s,.18+s*.26,s*.76,stone[Math.round(Math.abs(x)*3)%3],x,0,7,4);}
+ for(let j=0;j<36;j++){const a=island[5][j],b=island[5][(j+1)%36];let a2=a.map((v,k)=>k===1?-.31:v*1.012),b2=b.map((v,k)=>k===1?-.31:v*1.012);quad(a,a2,b2,b,rgb(j%3===0?0x837486:0x6b5e7d),false);}
+ for(const [x,z,s] of decor){disc(x,.021,z,s*1.35,s*.76,rgb(0x676c42),8);orb(x,.1,z,s,.18+s*.26,s*.76,stone[Math.round(Math.abs(x)*3)%3],x,0,7,4);}
  for(const g of foliage){
   const {x,z,s,t:k,h}=g;if(Math.hypot(x,z)>4.1)continue;const c=fol[Math.floor(k*4)];
   if(k<.13){stalk([x,.01,z],[x+s*.1,s*.85,z],s*.1,s*.067,rgb(0xc6af6b));orb(x+s*.1,s*.8,z,s*.52,s*.22,s*.43,rgb(h>.55?0xe6965c:0xe5b467),0,0,6,4);}
@@ -120,21 +125,65 @@ function environment(){
    stalk([x,.54,-.61],[x,.54,.59],.031,.031,rgb(0xf8d182));
   }
  }
+ if(screen==='play')drawVista();
  for(let i=0;i<3;i++){if(race)break;const o=seeds[i];if(o.found)continue;
-  const b=.34+.12*Math.sin(t*2.3+i);disc(o.x,.027,o.z,.24,.19,rgb(0xc9a459),10);
+  const b=.34+.12*Math.sin(t*2.3+i);disc(o.x,.027,o.z,.24,.19,rgb(0x8c8a4d),10);
   orb(o.x,b,o.z,.107,.17,.107,rgb(0xffd765),t*2,0,5,4);orb(o.x,b,o.z,.052,.09,.052,rgb(0xfff8a7),-t,0,5,4);
   for(let k=0;k<3;k++){const a=t*1.8+k*TAU/3;orb(o.x+Math.cos(a)*.23,b-.04+k*.07,o.z+Math.sin(a)*.23,.021,.026,.021,rgb(0xfff0a0),0,0,4,3);}
  }
 }
 const backTrack=()=>rgb(0x705b45);
+function drawVista(){
+ const lilac=rgb(0x8873a7), shadow=rgb(0x64557b), wet=rgb(0x748546);
+ const cliff=(x,z,sz,high)=>{
+  for(let i=0;i<9;i++){
+   const a=i/9*TAU,b=(i+1)/9*TAU,r=sz*(.89+.12*Math.sin(i*4+1)),rb=sz*(.89+.12*Math.sin((i+1)*4+1));
+   const h=high*(.86+.14*Math.sin(i*2.4)),hy=high*(.86+.14*Math.sin((i+1)*2.4));
+   const p=[x+Math.cos(a)*r,-.32,z+Math.sin(a)*r],q=[x+Math.cos(b)*rb,-.32,z+Math.sin(b)*rb];
+   const u=[x+Math.cos(a)*r*.85,h,z+Math.sin(a)*r*.85],v=[x+Math.cos(b)*rb*.85,hy,z+Math.sin(b)*rb*.85];
+   quad(p,q,v,u,i%2?shadow:lilac);tri(u,v,[x,high+.12,z],wet);
+  }
+ };
+ cliff(-4.55,-6.05,1.78,2.0);cliff(-2.25,-8.05,2.35,2.99);cliff(2.62,-7.8,2.75,2.35);
+ cliff(6,-3.55,1.28,1.19);cliff(6.5,3.6,2.05,1.1);
+ // Live waterfall and fine foam; all geometry, no baked game screen.
+ for(let j=0;j<7;j++){
+  const f=Math.sin(t*6+j*1.9),x=-3.20+j*.13,y=2.55+(j%2)*.08,z=-6.01+.025*f;
+  quad([x,y,z],[x+.21,y,z],[x+.25,-.24,z+.45],[x-.02,-.24,z+.45],rgb(j%2?0xa5d1f5:0x739fde),false);
+  const y2=((t*(2.0+j*.1)+j*.43)%2.65);
+  quad([x+.045,y2,z+.11],[x+.088,y2+.03,z+.11],[x+.115,y2-.24,z+.13],[x+.065,y2-.24,z+.13],rgb(0xd0e7ff),false);
+ }
+ for(let i=0;i<11;i++){const a=i*TAU/11+t;disc(-2.78+.53*Math.cos(a),-.292,-5.53+.22*Math.sin(a),.11,.055,rgb(0x9fc9f1),7);}
+ for(const [x,z,sz] of [[-3.08,.67,.63],[2.95,.61,.50],[-2.11,-1.9,.43],[1.97,-1.95,.52],[-1.34,2.82,.55],[2.5,2.48,.34]]){
+  const top=[x,.55*sz+.08,z];
+  stalk([x,.02,z],top,.032,.024,rgb(0x52743d),5);
+  for(let i=0;i<5;i++){const a=i*TAU/5;const e=[x+Math.cos(a)*sz*.48,top[1]+.13*sz,z+Math.sin(a)*sz*.48];const v=[x+Math.cos(a+.29)*sz*.31,top[1]+.16*sz,z+Math.sin(a+.29)*sz*.31];const w=[x+Math.cos(a-.29)*sz*.31,top[1]+.09*sz,z+Math.sin(a-.29)*sz*.31];
+   tri(top,v,e,rgb(0xf485c9),false);tri(top,e,w,rgb(0xcd579c),false);}
+  orb(...top,.12*sz,.10*sz,.12*sz,rgb(0xffd06c),0,0,6,4);
+ }
+}
+function drawStage(){
+ const n=32,R=[2.12,2.0,1.67,1.51],Y=[-.64,-.38,-.066,.012];
+ for(let j=0;j<n;j++){
+  const a=j*TAU/n,b=(j+1)*TAU/n;
+  const p=(i,t)=>[R[i]*Math.cos(t),Y[i],R[i]*Math.sin(t)*.86];
+  quad(p(0,a),p(0,b),p(1,b),p(1,a),rgb(j%2?0x513f68:0x3d3154));
+  quad(p(1,a),p(1,b),p(2,b),p(2,a),rgb(j%2?0x786087:0x624d72));
+  quad(p(2,a),p(2,b),p(3,b),p(3,a),rgb(j%2?0xd291bd:0xb57aa7),false);
+  tri([0,.014,0],p(3,b),p(3,a),rgb(j%2?0x726186:0x665779),false);
+  if(j%5===0){const v=(t,y)=>[1.91*Math.cos(t),y,1.91*Math.sin(t)*.86];quad(v(a+.025,-.285),v(b-.025,-.285),v(b-.025,-.408),v(a+.025,-.408),rgb(j%2?0xf58fcd:0x85e3d7),false);}
+ }
+ disc(0,.022,0,1.24,1.01,rgb(0x776388),48);
+ disc(0,.026,0,1.07,.84,rgb(0x685778),48);
+}
 function drawCreature(){
- const {x,z,face:p,power}=creature;const [coat,belly,back,petal]=palettes[pal];
+ const {x,z,face:p,power}=screen==='lab'?{x:0,z:0,face:-.43,power:0}:creature;const [coat,belly,back,petal]=palettes[pal];
  const step=Math.sin(race?racePhase:cycle),gait=power>0?.09*power*Math.abs(step):0;
  const tall=form===1?1.26:form===2?.79:1,wide=form===1?.88:form===2?1.13:1;
  const footLen=.10+stretch*.31,base=.66+(stretch-.3)*.35, b=(base+gait+.022*Math.sin(t*2.5))*tall;
  const focal=(u,v,w)=>position(u,v,w,x,0,z,p,race?raceTilt:0);
  const shape=(u,v,w,rx,ry,rz,c,tilt=0,n=10,l=6)=>{const q=focal(u,v,w);orb(...q,rx,ry,rz,c,p,tilt,n,l);};
- disc(x,.035,z,.67*wide,.50,rgb(0xa99760),14);
+ disc(x,.035,z,.67*wide,.50,rgb(screen==='lab'?0x453b54:0x606441),14);
  for(const side of [-1,1]){
   const w=step*side*power;
   const bend=(i)=>{let hx=side*(.37+i*.06)*wide,hz=.13-i*.49,idx=.17-i*.37;
@@ -213,9 +262,9 @@ function softwareDraw(){
  const w=canvas.width,h=canvas.height,pro=[];
  ctx.clearRect(0,0,w,h);
  const horizon=(1-camera.scale[1]*camera.up[2]/camera.forward[2])*h*.5;
- ctx.fillStyle='#546e66';ctx.fillRect(0,Math.max(0,horizon),w,h);
+ if(screen!=='lab'){ctx.fillStyle='#455788';ctx.fillRect(0,Math.max(0,horizon),w,h);}
  const a=camera;
- for(let i=36;i<verts.length;i+=18){
+ for(let i=screen==='lab'?0:36;i<verts.length;i+=18){
   const q=[];let depth=0;
   for(let j=0;j<18;j+=6){const v=[verts[i+j]-a.eye[0],verts[i+j+1]-a.eye[1],verts[i+j+2]-a.eye[2]],z=dot(v,a.forward);
    if(z<=.20)break;
@@ -234,24 +283,41 @@ function softwareDraw(){
 }
 function render(){
  camera=cameraState();
- verts.length=0;environment();drawCreature();
- if(!gl){softwareDraw();return;}
+ verts.length=0;if(screen==='lab')drawStage();else environment();drawCreature();
+ if(!gl){softwareDraw();drawCurve(frameContext,canvas,crt);return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const {eye,right,up,forward,scale}=camera;
  for(const [key,val] of Object.entries({eye,right,up,forward}))gl.uniform3fv(u[key],val);
  gl.uniform2fv(u.scale,scale);gl.uniform2f(u.pixels,canvas.width*.54,canvas.height*.54);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,verts.length/6);drawCurve(frameContext,canvas,crt);
 }
 function resize(){
- const b=canvas.getBoundingClientRect(),w=Math.round(clamp(b.width*.78,280,650)),h=Math.round(w*b.height/Math.max(1,b.width));
- if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;}
+ const b=screenCanvas.getBoundingClientRect(),w=Math.round(clamp(b.width*.78,280,650)),h=Math.round(w*b.height/Math.max(1,b.width));
+ if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;screenCanvas.width=w;screenCanvas.height=h;}
 }
-new ResizeObserver(resize).observe(canvas);
+new ResizeObserver(resize).observe(screenCanvas);
 const moves=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'];const has=(a,b)=>keys.has(a)||keys.has(b);
 const messages=['Find the three glow seeds.','One seed! Two more to find.','Two seeds! One more to find.','All three seeds found. Nice work!'];
 function setClose(v){close=v;$('#view').setAttribute('aria-pressed',String(v));$('#view').textContent=v?'◎ Close-up':'◎ Habitat';}
-function wanderMode(value){if(value)setClose(false);wander=value;goal=null;$('#wander').setAttribute('aria-pressed',String(wander));$('#wander').innerHTML=wander?'<span>■</span> Take control':'<span>▶</span> Let it wander';$('#mode').textContent=wander?'AUTONOMOUS WALK':'HABITAT 01';}
-function resetSeeds(){seeds.forEach(s=>s.found=false);$('#seeds').textContent='◇ ◇ ◇';$('#status').textContent=messages[0];}
+function wanderMode(value){if(value)setClose(false);wander=value;goal=null;$('#wander').setAttribute('aria-pressed',String(wander));$('#wander').textContent=wander?'Take control':'Auto-walk';$('#mode').textContent=wander?'AUTONOMOUS WALK':'HABITAT 01';}
+function refreshHud(){
+ const n=seeds.filter(s=>s.found).length;
+ $('#hud-food').textContent=n+' / 3';$('#hud-check').textContent=n===3?'✓':'◇';
+ $('#hud-name').textContent=design.name||names[form];$('#hud-body').textContent=['BEAN CLASS','SPROUT CLASS','SKITTER CLASS'][form];
+ $('#map-dot').style.left=(50+creature.x*10).toFixed(1)+'%';$('#map-dot').style.top=(50+creature.z*10).toFixed(1)+'%';
+}
+function resetSeeds(){seeds.forEach(s=>s.found=false);$('#seeds').textContent='◇ ◇ ◇';$('#status').textContent=messages[0];refreshHud();}
+function selectScreen(next){
+ if(!['lab','play','trials'].includes(next))return;
+ if(race&&next!=='trials')endTrial();
+ if(wander)wanderMode(false);
+ screen=next;document.body.dataset.screen=screen;
+ for(const b of document.querySelectorAll('[data-screen-link]'))b.setAttribute('aria-pressed',String(b.dataset.screenLink===screen));
+ if(screen==='lab'){setClose(true);targetAngle=.31;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
+ if(screen==='play'){setClose(false);targetAngle=.12;$('#mode').textContent='HABITAT 01';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}
+ if(screen==='trials'){$('#mode').textContent='TIDEWALK TRIALS';$('#status').textContent='Select Run evolution to begin.';}
+ refreshHud();resize();window.scrollTo(0,0);
+}
 function showTrialLog(){
  const shown=raceComplete?6:raceGen;
  const cells=Array.from({length:6},(_,i)=>{
@@ -280,7 +346,7 @@ function setTrial(){
  showTrialLog();
 }
 function beginTrial(){
- wanderMode(false);setClose(false);targetAngle=.10;keys.clear();
+ selectScreen('trials');wanderMode(false);setClose(false);targetAngle=.10;keys.clear();
  race=evolve({form,stride:stretch});raceGen=0;raceComplete=false;raceReplay=false;creature={x:trackX(0),z:0,face:Math.PI/2,power:0};
  setRaceControls(true);setTrial();
  if(window.innerWidth<700)canvas.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
@@ -315,6 +381,7 @@ function updateTrial(dt){
 function update(dt){
  t+=dt;zoom=lerp(zoom,close?1:0,Math.min(1,dt*5));angle+=wrap(targetAngle-angle)*Math.min(1,dt*6);
  if(race){updateTrial(dt);return;}
+ if(screen!=='play')return;
  const v=Number(has('ArrowRight','d'))-Number(has('ArrowLeft','a')),w=Number(has('ArrowUp','w'))-Number(has('ArrowDown','s'));
  let dx=v*Math.cos(angle)-w*Math.sin(angle),dz=-v*Math.sin(angle)-w*Math.cos(angle);
  if(v||w){if(close)setClose(false);if(wander)wanderMode(false);goal=null;}
@@ -323,30 +390,37 @@ function update(dt){
   if(goal){dx=goal[0]-creature.x;dz=goal[1]-creature.z;if(length(dx,dz)<.075){dx=0;dz=0;goal=null;}}
  }
  creature=stepCreature(creature,dx,dz,dt,(form===2?1.65:1.29)+stretch*.7);
- cycle+=dt*(7+stretch*4)*creature.power;
+ cycle+=dt*(7+stretch*4)*creature.power;refreshHud();
  const picked=pickSeed(seeds,creature.x,creature.z);
  if(picked!==-1){seeds[picked].found=true;if(wander)goal=null;const n=seeds.filter(o=>o.found).length;
   $('#seeds').textContent=Array.from({length:3},(_,i)=>i<n?'◆':'◇').join(' ');$('#status').textContent=messages[n];
-  if(n===3){if(wander)wanderMode(false);$('#mode').textContent='HABITAT COMPLETE';}
+  refreshHud();if(n===3){if(wander)wanderMode(false);$('#mode').textContent='HABITAT COMPLETE';}
  }
 }
-window.addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&screen!=='lab'){selectScreen('lab');return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('[data-key]').forEach(b=>{
  const key=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(key);});
  for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>keys.delete(key));
 });
-canvas.addEventListener('pointerup',e=>{
- if(race)return;
- const rect=canvas.getBoundingClientRect();if(!camera)return;
- const xx=((e.clientX-rect.left)/rect.width*2-1)/camera.scale[0],yy=(1-(e.clientY-rect.top)/rect.height*2)/camera.scale[1];
+screenCanvas.addEventListener('pointerup',e=>{
+ if(race||screen!=='play')return;
+ const rect=screenCanvas.getBoundingClientRect();if(!camera)return;
+ const px=(e.clientX-rect.left)/rect.width*2-1,py=1-(e.clientY-rect.top)/rect.height*2;
+ const [u,v]=crt?curveInverse(px,py):[px,py];
+ const xx=u/camera.scale[0],yy=v/camera.scale[1];
  const dir=camera.forward.map((v,i)=>v+camera.right[i]*xx+camera.up[i]*yy);
  if(dir[1]>=-.05)return;const at=-(camera.eye[1]-.02)/dir[1];
  if(wander)wanderMode(false);if(close)setClose(false);goal=limitToIsland(camera.eye[0]+dir[0]*at,camera.eye[2]+dir[2]*at);
 });
 $('#view').addEventListener('click',()=>setClose(!close));
 $('#camera').addEventListener('click',()=>{targetAngle+=Math.PI/4;});
-$('#wander').addEventListener('click',()=>{if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
+$('#wander').addEventListener('click',()=>{if(screen!=='play')selectScreen('play');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
+$('#hatch').addEventListener('click',()=>{selectScreen('play');});
+for(const b of document.querySelectorAll('[data-screen-link]'))b.addEventListener('click',()=>selectScreen(b.dataset.screenLink));
+$('#crt-toggle').addEventListener('click',()=>{crt=!crt;document.body.dataset.crt=crt?'on':'off';$('#crt-toggle').setAttribute('aria-pressed',String(crt));try{window.localStorage.setItem('primordial.crt',String(crt));}catch{}});
+$('#fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else if(screen!=='play')selectScreen('play');}catch{if(screen!=='play')selectScreen('play');}});
+document.addEventListener('fullscreenchange',()=>$('#fullscreen').setAttribute('aria-pressed',String(!!document.fullscreenElement)));
 function choose(attr,value){document.querySelectorAll(`[${attr}]`).forEach(x=>x.setAttribute('aria-pressed',String(Number(x.getAttribute(attr))===value)));}
 let db;try{db=window.localStorage;}catch{}let collection=readSpecimens(db),editingId='';
 function updateCollection(){
@@ -396,9 +470,12 @@ $('#save-specimen').addEventListener('click',()=>{
 $('#shuffle-specimen').addEventListener('click',()=>{editingId='';showDesign(shuffleSpecimen(),true);$('#creator-status').textContent='New random creature. Save it if you like it.';});
 $('#reset-specimen').addEventListener('click',()=>{editingId='';showDesign(DEFAULT,true);makerTab('shape');$('#creator-status').textContent='Reset. Your saved creatures are unchanged.';});
 updateCollection();showDesign(DEFAULT);
+try{crt=window.localStorage.getItem('primordial.crt')!=='false';}catch{}
+document.body.dataset.crt=crt?'on':'off';$('#crt-toggle').setAttribute('aria-pressed',String(crt));
+selectScreen('lab');
 showEmpty();
 $('#trial-start').addEventListener('click',beginTrial);
-$('#trial-reset').addEventListener('click',endTrial);
+$('#trial-reset').addEventListener('click',()=>selectScreen('play'));
 $('#trial-step').addEventListener('click',()=>{racePaused=!racePaused;$('#trial-step').textContent=racePaused?'Resume':'Pause';});
 $('#trial-replay').addEventListener('click',()=>{raceComplete=false;raceReplay=true;setRaceControls(true);setTrial();});
 let last=performance.now();function frame(now){const dt=clamp((now-last)/1000,0,.045);last=now;update(dt);render();requestAnimationFrame(frame);}
