@@ -105,3 +105,16 @@ body[data-crt=on][data-scanlines=off] .view::after{background:none}
  body[data-screen=play][data-habitat=burrow] #console #habitat-camera{gap:2px}
  body[data-screen=play][data-habitat=burrow] #console #habitat-camera #burrow-crouch{min-width:44px;padding-inline:3px}
 }
+
+body[data-screen=play] .view #habitat-jump{
+ grid-row:1;grid-column:3;font:700 11px/1 system-ui,sans-serif;
+ border-color:#e5bda4;color:#fff1d6;background:#33293fe8;
+}
+body[data-screen=play] .view #habitat-jump[data-airborne=true]{background:#67533f;color:#fff4d8}
+@media(min-width:781px) and (pointer:fine){
+ body[data-screen=play]:not([data-lab-replay=on]) #console .view .touch{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:48px}
+ body[data-screen=play] #console .touch [data-key]{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ body[data-screen=play] .view #habitat-jump{min-height:40px}
+}

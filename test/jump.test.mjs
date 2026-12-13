@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {GROUNDED,startJump,advanceJump,jumpRoom} from '../dist/jump.mjs';
+import {COURSE} from '../dist/burrow.mjs';
+
+test('jump rises, falls, lands once, and cannot be triggered midway',()=>{
+ let state=startJump(GROUNDED),peak=0,landed=0;
+ for(let i=0;i<55;i++){
+  if(state.airborne)assert.equal(startJump(state),state);
+  state=advanceJump(state,1/60);
+  peak=Math.max(peak,state.height);landed+=+state.landed;
+ }
+ assert(peak>.49&&peak<.53);
+ assert.equal(landed,1);assert.equal(state,GROUNDED);
+ assert(startJump(state).airborne);
+});
+test('no jumps while crouched, sinking, or under a roof; entering the roof lands immediately',()=>{
+ for(const blocked of [{room:false},{crouched:true},{sink:.25}])assert.equal(startJump(GROUNDED,blocked),GROUNDED);
+ const under={x:COURSE.tunnelX,z:0};
+ assert.equal(jumpRoom(under,{burrow:true,stage:0}),false);
+ assert.equal(jumpRoom(under,{burrow:true,stage:2}),false);
+ assert.equal(jumpRoom({x:COURSE.tunnelX,z:COURSE.near+.12},{burrow:true,stage:0}),false);
+ assert.equal(jumpRoom({x:COURSE.tunnelX,z:3},{burrow:true,stage:0}),true);
+ assert.equal(jumpRoom(under,{burrow:true,stage:1}),true);
+ assert.equal(jumpRoom(under),true);
+ assert.deepEqual(advanceJump(startJump(GROUNDED),.04,{room:false}),{...GROUNDED,landed:true});
+});

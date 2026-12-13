@@ -7,9 +7,11 @@ const THEMES = {
   seed: [[660, 740, .10, 0, 'sine', .10], [990, 1047, .20, .064, 'sine', .075]],
   hatch: [[262, 262, .26, 0, 'triangle', .055], [392, 392, .26, .082, 'triangle', .065], [523, 523, .35, .16, 'sine', .085]],
   step: [[125, 83, .07, 0, 'triangle', .038]],
+  jump: [[205, 406, .12, 0, 'triangle', .055]],
+  land: [[126, 72, .11, 0, 'triangle', .062]],
 };
-const VIBRATIONS = {bonk: 24, mud: 12, scree: [8, 10, 8], seed: 17, hatch: [15, 45, 20]};
-const GAP = {bonk: .18, mud: .16, scree: .18, seed: .095, hatch: .45, step: .082};
+const VIBRATIONS = {bonk: 24, mud: 12, scree: [8, 10, 8], seed: 17, hatch: [15, 45, 20], land: 11};
+const GAP = {bonk: .18, mud: .16, scree: .18, seed: .095, hatch: .45, step: .082, jump: .18, land: .18};
 
 function read(storage) {
   try { return JSON.parse(storage?.getItem(STORAGE_KEY) || '{}') || {}; }
