@@ -22,14 +22,15 @@ export function nextLegMount(rows,{side=-1,mirror=true}={}){
  return best;
 }
 export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk,onExit,legOptions=[]}){
- const panel=sel('rig-panel'),overlay=sel('rig-overlay'),lines=sel('rig-lines');
+ const overlay=sel('rig-overlay'),lines=sel('rig-lines');
  const openButton=sel('rig-toggle'), spine=sel('rig-spine'),legs=sel('rig-leg'), add=sel('rig-add'),remove=sel('rig-delete'),duplicate=sel('rig-duplicate');
+ const prev=sel('rig-prev'),nextButton=sel('rig-next'),selected=sel('rig-selected'),lengthValue=sel('rig-length-value');
  const modelField=sel('rig-leg-model'),applyAll=sel('rig-apply-all'),resetOne=sel('rig-reset-one');
  const model=partPicker(modelField,{items:legOptions,pick:id=>{newPart=id;if(current)alter({part:id});else model.select(id);}});
  const mirror=sel('rig-mirror'),size=sel('rig-length'),angle=sel('rig-angle'),angleValue=sel('rig-angle-value');
  const graphic=document.createElementNS(ns,'path');graphic.setAttribute('fill','none');graphic.setAttribute('stroke','#caff88');graphic.setAttribute('stroke-width','2');graphic.setAttribute('stroke-dasharray','4 4');lines.append(graphic);
  const handles=new Map();
- let active=false,tool='spine',current=null,drag=null,newPart=null;
+ let active=false,tool='spine',current=null,drag=null,newPart=null,lastDrawDesign=null;
  openButton.disabled=!enabled;
  const exactLegs=(d,c)=>{
   if(d.rig.legs!==null)return d.rig.legs;
@@ -47,16 +48,25 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
  function rows(d,c){return tool==='spine'?d.rig.spine:exactLegs(d,c);}
  function updateControl(){
   const c=getContext();if(!active||!c)return;
-  const d=getDesign(),items=rows(d,c),item=items.find(r=>r.id===current);
+  const d=getDesign(),items=rows(d,c);
+  let index=items.findIndex(r=>r.id===current);
+  if(index<0&&items.length){index=0;current=items[0].id;}
+  const item=items[index];
+  const tag=tool==='spine'?'Joint':item?.mirror?'Pair':'Leg';
+  const caption=item?tag+' '+(index+1)+' / '+items.length:tool==='legs'?'No legs':'No joints';
+  if(selected.textContent!==caption)selected.textContent=caption;
+  prev.disabled=index<=0;nextButton.disabled=index<0||index>=items.length-1;
+  sel('rig-leg-options').hidden=tool!=='legs';
   spine.setAttribute('aria-pressed',String(tool==='spine'));legs.setAttribute('aria-pressed',String(tool==='legs'));
   add.textContent=tool==='legs'?'Add legs':'Add joint';
   add.disabled=items.length>=8;remove.disabled=!item||(tool==='spine'&&items.length<=3);
   resetOne.disabled=!item;applyAll.disabled=!items.length;
  duplicate.disabled=!item||items.length>=8;angle.disabled=!item||tool==='spine';
   size.disabled=!item;mirror.disabled=tool==='spine';
-  mirror.closest('label').hidden=tool==='spine';sel('rig-leg-angle').hidden=tool==='spine';
+  sel('rig-leg-angle').hidden=tool==='spine';
   size.max=tool==='spine'?'1.45':'1.35';
   size.value=item?tool==='spine'?item.radius:item.length:1;
+  lengthValue.textContent=item?Math.round(Number(size.value)*100)+'%':'—';
   const yaw=item&&tool==='legs'?item.angle:0;
   angle.value=yaw;
   const degrees=Math.round(yaw*180/Math.PI);
@@ -67,7 +77,7 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   model.select(item?.part||newPart||d.legPiece);
   if(revealing)model.reveal();
   if(item&&tool==='legs')mirror.checked=item.mirror;
-  const label=panel.querySelector('label[for="rig-length"]');
+  const label=sel('rig-length-label');
   label.textContent=tool==='spine'?'Joint width':'Leg size';
  }
  function switchTool(next){
@@ -109,9 +119,19 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
  }
  spine.addEventListener('click',()=>switchTool('spine'));legs.addEventListener('click',()=>switchTool('legs'));
  add.addEventListener('click',onAdd);
+ function cycleTarget(direction){
+  const c=getContext();if(!c)return;
+  const items=rows(getDesign(),c),index=items.findIndex(r=>r.id===current);
+  const target=items[index+direction];if(!target)return;
+  current=target.id;updateControl();
+ }
+ prev.addEventListener('click',()=>cycleTarget(-1));
+ nextButton.addEventListener('click',()=>cycleTarget(1));
  remove.addEventListener('click',()=>{
   const c=getContext();if(!c)return;const a=rows(getDesign(),c);
-  if(tool==='spine'&&a.length<=3)return;save(a.filter(r=>r.id!==current),null);
+  if(tool==='spine'&&a.length<=3)return;
+  const i=a.findIndex(r=>r.id===current);if(i<0)return;
+  const remaining=a.filter(r=>r.id!==current);save(remaining,remaining[Math.min(i,remaining.length-1)]?.id??null);
  });
  duplicate.addEventListener('click',()=>{
   const c=getContext(),a=rows(getDesign(),c),item=a.find(x=>x.id===current);if(!item||a.length>=8)return;
@@ -170,7 +190,9 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
  };
  function redraw(){
   if(!active)return;
-  const c=getContext();if(!c)return;const d=getDesign(),a=rows(d,c),points=[];
+  const c=getContext();if(!c)return;const d=getDesign();
+  if(d!==lastDrawDesign){lastDrawDesign=d;updateControl();}
+  const a=rows(d,c),points=[];
   const removeKeys=new Set(handles.keys());
   for(let i=0;i<a.length;i++){
    const it=a[i],b=handles.get(it.id)??make(it);

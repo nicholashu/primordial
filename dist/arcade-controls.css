@@ -260,15 +260,36 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #creator .gene-notes dl{border:0;padding-bottom:5px}
 #console #creator .preference-range{border:0;background:none;padding-inline:0}
 
-#console #creator #rig-panel .rig-action-row{display:flex;justify-content:flex-end}
-#console #creator #rig-panel #rig-add{min-width:104px;min-height:44px}
+#console #creator #rig-panel{padding:9px;align-content:start}
 #console #creator #rig-panel [hidden]{display:none!important}
-#console #creator #rig-panel .rig-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
-#console #creator #rig-panel .rig-icon-row{display:grid;grid-template-columns:repeat(4,44px);gap:3px;min-width:0}
-#console #creator #rig-panel .rig-icon-row button{width:44px;min-height:44px;display:grid;place-items:center;padding:0}
-#console #creator #rig-panel .rig-icon-row svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:square;stroke-linejoin:miter}
+#console #creator #rig-panel .rig-action-row{grid-template-columns:minmax(0,1fr) auto;align-items:stretch;margin:8px 0 10px}
+#console #creator #rig-panel .rig-target{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;background:#251d35;border-radius:4px;min-width:0}
+#console #creator #rig-panel .rig-target button{min-height:44px;display:grid;place-items:center;padding:0}
+#console #creator #rig-panel .rig-target output{font:clamp(11px,1.1vw,14px)/1.15 var(--pixel);text-align:center;color:#e5ef9e;text-transform:uppercase;padding:2px}
+#console #creator #rig-panel #rig-add{min-height:44px;padding-inline:10px;white-space:nowrap}
+#console #creator #rig-panel #rig-leg-model{margin:0 0 8px}
+#console #creator #rig-panel #rig-leg-model .body-caption{font-size:clamp(12px,1.25vw,17px);gap:6px}
+#console #creator #rig-panel #rig-leg-model .choice-label{text-align:right;overflow-wrap:anywhere}
+#console #creator #rig-panel #rig-leg-model .choice-rail button{height:54px;min-height:54px}
+#console #creator #rig-panel #rig-leg-model .choice-rail .body-thumbnail{inset:2px}
+#console #creator #rig-panel .rig-params{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 13px}
+#console #creator #rig-panel .rig-params>div{min-width:0}
+#console #creator #rig-panel .rig-params:not(:has(#rig-leg-angle:not([hidden])))>div:first-child{grid-column:1/-1}
+#console #creator #rig-panel .rig-params label{margin:0;font-size:11px;align-items:center}
+#console #creator #rig-panel .rig-params input{box-sizing:border-box;width:100%;min-height:36px;margin:0}
+#console #creator #rig-panel #rig-length-value{color:#dced98}
+#console #creator #rig-panel .rig-leg-options{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center;margin:2px 0 10px}
+#console #creator #rig-panel .rig-mirror-row{min-height:44px;font-size:11px;width:auto}
+#console #creator #rig-panel #rig-apply-all{min-height:44px;font-size:11px;padding-inline:7px}
+#console #creator #rig-panel .rig-icon-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0 8px}
+#console #creator #rig-panel .rig-icon-row button{min-height:44px;display:flex;justify-content:center;align-items:center;gap:5px;text-align:center;padding:4px;font-size:11px;line-height:1.12;overflow-wrap:anywhere}
+#console #creator #rig-panel :is(.rig-icon-row,.rig-target) svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:square;stroke-linejoin:miter}
 #console #creator #rig-panel .rig-icon-row #rig-delete:not(:disabled){color:#ffc5af}
-#console #creator #rig-walk{min-height:44px;white-space:nowrap}
+#console #creator #rig-panel .rig-footer{grid-template-columns:1fr 1fr;border-top:1px solid #544264;padding-top:7px;gap:5px}
+#console #creator #rig-panel .rig-footer button{min-height:44px;overflow-wrap:anywhere}
+@media(max-width:380px){
+ #console #creator #rig-panel .rig-icon-row button{flex-direction:column;gap:3px;font-size:10px}
+}
 #console #rig-overlay .rig-handle,#console #rig-angle-value{font:normal 16px/1 var(--pixel);font-synthesis:none}
 #console #rig-overlay .rig-handle{font-size:16px;letter-spacing:0}
 

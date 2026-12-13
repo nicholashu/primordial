@@ -1,7 +1,7 @@
 import {seedMouth} from './mouth.mjs';
 
 const quiet=Object.freeze({mouth:0,tongue:0,tilt:0,nod:0,squint:0,perk:0,tail:0,wing:0,crest:0,breath:0,blinkPose:0});
-const nextPause=i=>[3.6,4.7,5.5,4.1,6.2][i%5];
+const nextPause=i=>[1.9,2.7,3.3,2.3,3.8][i%5];
 const eased=x=>Math.sin(Math.PI*x)**2;
 const gestures=[
  {name:'blink',duration:.28,pose:p=>({blinkPose:.83*eased(p)})},
@@ -23,9 +23,9 @@ export function idleKneeFlex(breath,enabled=true){
 }
 
 export function createIdleMotion(){
- let state='rest',elapsed=0,pause=2.9,index=0,cycle=0,gesture=null,last=null,owner=null,scene=null;
+ let state='rest',elapsed=0,pause=1.9,index=0,cycle=0,gesture=null,last=null,owner=null,scene=null;
  function reset(){
-  state='rest';elapsed=0;pause=owner?nextPause(cycle):2.9;gesture=null;
+  state='rest';elapsed=0;pause=owner?nextPause(cycle):1.9;gesture=null;
  }
  function tick(now,{design=null,screen=null,active=true,reduced=false,seedAge=Infinity}={}){
   const dt=last===null?0:Math.max(0,Math.min(.10,now-last));

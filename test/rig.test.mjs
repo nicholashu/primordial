@@ -100,9 +100,11 @@ test('Anatomy edit actions are visible labelled icon buttons with pixel joint nu
  const read=p=>readFileSync(new URL('../dist/'+p,import.meta.url),'utf8');
  const panel=read('index.html').split('id="rig-panel"')[1].split('</section>')[0];
  assert.doesNotMatch(panel,/<details|More edits/);
- for(const id of ['rig-duplicate','rig-delete','rig-reset-one','rig-reset']){
-  assert.match(panel,new RegExp('id="'+id+'" type="button" aria-label="[^"]+" title="[^"]+"><svg'));
+ for(const id of ['rig-duplicate','rig-delete','rig-reset-one']){
+  assert.match(panel,new RegExp('id="'+id+'"[^>]+><svg[^\n]+</svg><span>[^<]+</span>'));
  }
+ assert.match(panel,/<output id="rig-selected" aria-live="polite"/);
+ assert.match(panel,/id="rig-reset" type="button">Reset anatomy/);
  assert.match(read('arcade-controls.css'),/\.rig-handle,#console #rig-angle-value\{font:normal 16px\/1 var\(--pixel\)/);
 });
 

@@ -4,7 +4,7 @@ import {createIdleMotion} from '../dist/idle-motion.mjs';
 const design={backPiece:'back-wings',tailPiece:'tail-fin',crest:'Lanterns'};
 const still=p=>Object.values(p).every(x=>x===0);
 
-test('only one brief idle gesture plays, with at least 3.6 seconds between gestures',()=>{
+test('only one brief idle gesture plays, with at least 1.9 seconds between gestures',()=>{
  const m=createIdleMotion(),seen=new Set(),gaps=[];
  let old='rest',restStart=0,quiet=0;
  for(let i=0;i<4600;i++){
@@ -22,19 +22,19 @@ test('only one brief idle gesture plays, with at least 3.6 seconds between gestu
   old=state;
  }
  assert.equal(seen.size,7);
- assert(quiet/4600>.80);
- assert(gaps.every(g=>g>=3.58));
+ assert(quiet/4600>.69);
+ assert(gaps.every(g=>g>=1.88));
 });
 
 test('movement and reductions leave a full pause; seed effects stay independent',()=>{
  const m=createIdleMotion();
- for(let i=0;i<=220;i++)m.tick(i/60,{design});
+ for(let i=0;i<=123;i++)m.tick(i/60,{design});
  assert.equal(m.state(),'blink');
- assert(still(m.tick(3.69,{design,active:false})));
- for(let i=222;i<430;i++)assert(still(m.tick(i/60,{design})));
- assert(still(m.tick(7.17,{design,reduced:true})));
- assert(m.tick(7.18,{design,active:false,seedAge:.49}).mouth>.95);
- assert(still(m.tick(7.2,{design,screen:'habitat'})));
+ assert(still(m.tick(2.06,{design,active:false})));
+ for(let i=125;i<230;i++)assert(still(m.tick(i/60,{design})));
+ assert(still(m.tick(3.85,{design,reduced:true})));
+ assert(m.tick(3.86,{design,active:false,seedAge:.49}).mouth>.95);
+ assert(still(m.tick(3.88,{design,screen:'habitat'})));
 });
 
 test('missing appendages do not consume gesture slots',()=>{

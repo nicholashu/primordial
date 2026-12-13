@@ -144,25 +144,33 @@
 <button id="rig-spine" type="button" aria-pressed="true">Spine</button>
 <button id="rig-leg" type="button" aria-pressed="false">Legs</button>
 </div>
-<div class="rig-action-row" role="group" aria-label="Edit selected anatomy">
-<button id="rig-add" type="button">Add</button>
+<div class="rig-action-row">
+ <div class="rig-target" role="group" aria-label="Select anatomy attachment">
+  <button id="rig-prev" type="button" aria-label="Previous attachment" title="Previous attachment"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+  <output id="rig-selected" aria-live="polite"></output>
+  <button id="rig-next" type="button" aria-label="Next attachment" title="Next attachment"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+ </div>
+ <button id="rig-add" type="button">Add</button>
 </div>
-<fieldset class="piece-choice rig-part-row" id="rig-leg-model"><legend class="body-caption">Leg part <span class="choice-label"></span></legend>
-<div class="body-chooser"><button type="button" class="body-page" aria-label="Previous anatomy leg parts" aria-controls="rig-leg-model-options" disabled><span aria-hidden="true"></span></button>
-<div class="forms choice-rail" id="rig-leg-model-options" role="group" aria-label="Leg part choices"></div>
-<button type="button" class="body-page" aria-label="Next anatomy leg parts" aria-controls="rig-leg-model-options" disabled><span aria-hidden="true"></span></button></div><button id="rig-apply-all" type="button">Apply to all legs</button>
+<fieldset class="piece-choice rig-part-row" id="rig-leg-model"><legend class="body-caption">Foot style <span class="choice-label"></span></legend>
+ <div class="body-chooser"><button type="button" class="body-page" aria-label="Previous anatomy leg parts" aria-controls="rig-leg-model-options" disabled><span aria-hidden="true"></span></button>
+ <div class="forms choice-rail" id="rig-leg-model-options" role="group" aria-label="Leg part choices"></div>
+ <button type="button" class="body-page" aria-label="Next anatomy leg parts" aria-controls="rig-leg-model-options" disabled><span aria-hidden="true"></span></button></div>
 </fieldset>
-<label class="rig-mirror-row" for="rig-mirror"><input id="rig-mirror" type="checkbox" checked> Mirror legs</label>
 <div class="rig-params">
-<label class="range" for="rig-length">Size</label><input id="rig-length" type="range" min=".65" max="1.45" step=".01" value="1">
-<div id="rig-leg-angle"><label class="range" for="rig-angle">Leg angle <span id="rig-angle-value" aria-hidden="true">0°</span></label><input id="rig-angle" type="range" min="-.8" max=".8" step=".02" value="0"></div>
+ <div><label class="range" for="rig-length"><span id="rig-length-label">Size</span><output id="rig-length-value" aria-hidden="true">100%</output></label><input id="rig-length" type="range" min=".65" max="1.45" step=".01" value="1"></div>
+ <div id="rig-leg-angle"><label class="range" for="rig-angle">Leg angle <span id="rig-angle-value" aria-hidden="true">0°</span></label><input id="rig-angle" type="range" min="-.8" max=".8" step=".02" value="0"></div>
 </div>
-<div class="rig-footer"><div class="rig-icon-row" role="group" aria-label="Anatomy edit actions">
- <button id="rig-duplicate" type="button" aria-label="Duplicate selected" title="Duplicate selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12H2V2h10v3M6 6h12v12H6zM9 12h6m-3-3v6"/></svg></button>
- <button id="rig-delete" type="button" aria-label="Delete selected" title="Delete selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M7 5V2h6v3M5 5l1 13h8l1-13M8 8v7m4-7v7"/></svg></button>
- <button id="rig-reset-one" type="button" aria-label="Reset selected" title="Reset selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9V3m0 6h6M3 9a7 7 0 1 1 2 7"/><rect x="9" y="8" width="4" height="4"/></svg></button>
- <button id="rig-reset" type="button" aria-label="Reset anatomy" title="Reset anatomy"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9V3m0 6h6M3 9a7 7 0 1 1 2 7M8 13l3-6 3 3"/></svg></button>
-</div><button id="rig-walk" type="button">Walk test</button></div>
+<div id="rig-leg-options" class="rig-leg-options">
+ <label class="rig-mirror-row" for="rig-mirror"><input id="rig-mirror" type="checkbox" checked> Mirror pair</label>
+ <button id="rig-apply-all" type="button" title="Use this foot style on every leg">Match all feet</button>
+</div>
+<div class="rig-icon-row" role="group" aria-label="Selected attachment actions">
+ <button id="rig-duplicate" type="button" title="Duplicate selected" aria-label="Duplicate selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12H2V2h10v3M6 6h12v12H6zM9 12h6m-3-3v6"/></svg><span>Duplicate</span></button>
+ <button id="rig-delete" type="button" title="Delete selected" aria-label="Delete selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M7 5V2h6v3M5 5l1 13h8l1-13M8 8v7m4-7v7"/></svg><span>Delete</span></button>
+ <button id="rig-reset-one" type="button" title="Reset selected" aria-label="Reset selected"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9V3m0 6h6M3 9a7 7 0 1 1 2 7"/><rect x="9" y="8" width="4" height="4"/></svg><span>Reset selected</span></button>
+</div>
+<div class="rig-footer" role="group" aria-label="Whole-creature actions"><button id="rig-reset" type="button">Reset anatomy</button><button id="rig-walk" type="button">Walk test</button></div>
 </section>
 </aside></div>
 <div class="game-dock"><button id="shuffle-specimen" type="button">⚄ RANDOM</button><div class="dock-main"><button id="wander" type="button" aria-pressed="false" title="Take this creature to the playground">Playground</button><button id="hatch" type="button" class="primary" disabled>▶ HATCH</button></div></div>
