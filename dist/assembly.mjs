@@ -123,7 +123,7 @@ export function creatureRig(pieces,design){
  const legLift=legs.length?legs.reduce((x,l)=>x+(l.length-1),0)*.31/legs.length:0;
  const value={torso,env,legs,move,legLift};rigCache.set(design,value);return value;
 }
-export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null,mouth=0,tongue=0,tilt=0,nod=0,squint=0,perk=0,tail=0,wing=0,crest=0,breath=null,blinkPose=null}){
+export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null,mouth=0,tongue=0,tilt=0,nod=0,squint=0,perk=0,tail=0,wing=0,crest=0,breath=null,blinkPose=null,kneeFlex=0}){
  const torso=pieces.get('torso-'+design.form), s=torso.sockets;
  const coat=mixed(palette[1],palette[0],.40+design.pigment*.60);
  const colors=design.pal===4?presetSurface:[coat,palette[1],palette[2],palette[3],mixed(palette[3],palette[1],.55),presetSurface[5],presetSurface[6],mixed(palette[2],palette[1],.40)];
@@ -154,7 +154,9 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
     const paint=part.kind==='head'&&slot===7?mixed(base,colors[1],.34):base;
     emit(A,B,C,paint.map(v=>clamp(v*l,0,1)),false);
    };
-   if(painted&&(material===0||material===7)&&Math.max(Math.hypot(...a.map((v,i)=>v-b[i])),Math.hypot(...b.map((v,i)=>v-c[i])),Math.hypot(...c.map((v,i)=>v-a[i])))>.255){
+   // Keep leg tessellation fixed as joints flex, so facets don't flicker in and out.
+   const [u,v,w]=part.kind==='legs'?[part.vertices[ia],part.vertices[ib],part.vertices[ic]]:[a,b,c];
+   if(painted&&(material===0||material===7)&&Math.max(Math.hypot(...u.map((x,i)=>x-v[i])),Math.hypot(...v.map((x,i)=>x-w[i])),Math.hypot(...w.map((x,i)=>x-u[i])))>.255){
     const ab=mixed(a,b,.5),bc=mixed(b,c,.5),ca=mixed(c,a,.5);
     pf(a,ab,ca);pf(ab,b,bc);pf(ca,bc,c);pf(ab,bc,ca);
    }else pf(a,b,c);
@@ -198,6 +200,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  const wag=tail;
  const wagSin=Math.sin(wag),wagCos=Math.cos(wag);
  m(design.tailPiece,([x,y,z])=>shape(xyzAt(s.tail,x*wagCos+z*wagSin,y,z*wagCos-x*wagSin)));
+ const hipMid=kneeFlex?rig.env.center(.5)[2]:0;
  for(const [i,l] of rig.legs.entries()){
   const H=elevate(l.hip),actual=activeFeet?.get(l.id);
   const cycle=Math.sin(phase+i*Math.PI+(l.side>0?Math.PI:0));
@@ -206,9 +209,12 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
   // A contact that reaches past the authored leg should never turn into a rubber limb.
   const offset=Math.hypot(displacement[0],displacement[2]),limit=clamp(l.reach*.63,.24,.43);
   if(offset>limit){displacement[0]*=limit/offset;displacement[2]*=limit/offset;}
+  // Bend the middle of the modeled shin, not the authored contact or hip.
+  const forward=l.hip[2]<hipMid?-1:1,kneeX=l.side*Math.sin(l.angle)*forward,kneeZ=Math.cos(l.angle)*forward;
   m(l.part,v=>{
    const [x,y,z]=legLocal(v,l,l.side),a=1-y;
-   return [H[0]+x+displacement[0]*a,H[1]*y+displacement[1]*a,H[2]+z+displacement[2]*a];
+   const u=clamp((y-.23)/.67,0,1),flex=kneeFlex*4*u*(1-u);
+   return [H[0]+x+displacement[0]*a+kneeX*flex,H[1]*y+displacement[1]*a,H[2]+z+displacement[2]*a+kneeZ*flex];
   });
  }
 

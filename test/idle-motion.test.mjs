@@ -54,5 +54,29 @@ test('the breathing bob stays slight and stops during edits, movement and reduce
  assert.equal(idleBob(.95,false),0);
  assert.equal(idleBob(NaN),0);
  const {readFileSync}=await import('node:fs');
- assert.match(readFileSync(new URL('../dist/engine.mjs',import.meta.url),'utf8'),/breath:idleBob\(t,resting&&!reduced\)/);
+ assert.match(readFileSync(new URL('../dist/engine.mjs',import.meta.url),'utf8'),/breath=idleBob\(t,resting&&!reduced\)/);
+});
+
+test('idle knees flex on the dip without shifting the feet, hip height or renderer elsewhere',async()=>{
+ const {idleKneeFlex}=await import('../dist/idle-motion.mjs');
+ const {indexPieces,assemble,PART_IDS}=await import('../dist/assembly.mjs');
+ const {specimen,DEFAULT}=await import('../dist/creator.mjs');
+ const {readFileSync}=await import('node:fs');
+ const json=n=>JSON.parse(readFileSync(new URL('../dist/'+n,import.meta.url)));
+ const catalog=indexPieces(json('parts-torsos.json'),json('parts-appendages.json'));
+ assert.equal(idleKneeFlex(.01),0);
+ assert.equal(idleKneeFlex(-.01),.032);
+ assert.equal(idleKneeFlex(-.01,false),0);
+ for(const legPiece of PART_IDS.legPiece){
+  const draw=kneeFlex=>{
+   const vertices=[];assemble(catalog,{design:specimen({...DEFAULT,legPiece}),breath:-.01,kneeFlex,
+    palette:[[.4,.3,.4],[.7,.6,.7],[.2,.1,.2],[.9,.5,.4]],emit:(...args)=>vertices.push(...args.slice(0,3))});
+   return vertices;
+  };
+  const straight=draw(0),flexed=draw(.032);
+  assert.equal(straight.length,flexed.length,legPiece);
+  assert.notDeepEqual(straight,flexed,legPiece);
+  assert.deepEqual(straight.map(v=>v[1]),flexed.map(v=>v[1]),legPiece);
+  assert.deepEqual(straight.filter(v=>v[1]<.014),flexed.filter(v=>v[1]<.014),legPiece);
+ }
 });

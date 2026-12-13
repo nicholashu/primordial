@@ -18,6 +18,10 @@ export function idleBob(time,enabled=true){
  return enabled&&Number.isFinite(time)?.010*Math.sin(time*(2*Math.PI/3.8)):0;
 }
 
+export function idleKneeFlex(breath,enabled=true){
+ return enabled&&Number.isFinite(breath)?Math.max(0,Math.min(1,(.01-breath)/.02))*.032:0;
+}
+
 export function createIdleMotion(){
  let state='rest',elapsed=0,pause=2.9,index=0,cycle=0,gesture=null,last=null,owner=null,scene=null;
  function reset(){
