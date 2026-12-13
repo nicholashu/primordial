@@ -44,3 +44,15 @@ test('missing appendages do not consume gesture slots',()=>{
  for(const state of ['antennae','tail','wings'])assert(!states.has(state),state);
  assert(states.has('blep'));
 });
+
+test('the breathing bob stays slight and stops during edits, movement and reduced motion',async()=>{
+ const {idleBob}=await import('../dist/idle-motion.mjs');
+ assert.equal(idleBob(0),0);
+ assert(idleBob(.95)>.009&&idleBob(.95)<=.010);
+ assert(idleBob(2.85)<-.009&&idleBob(2.85)>=-.010);
+ assert(Math.abs(idleBob(3.8))<1e-9);
+ assert.equal(idleBob(.95,false),0);
+ assert.equal(idleBob(NaN),0);
+ const {readFileSync}=await import('node:fs');
+ assert.match(readFileSync(new URL('../dist/engine.mjs',import.meta.url),'utf8'),/breath:idleBob\(t,resting&&!reduced\)/);
+});

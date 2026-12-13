@@ -19,7 +19,7 @@ import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,recordCampaignCrossing,writeCampaign} from './campaign-save.mjs';
 import {COURSE,HABITATS,HABITAT_PROFILE,newBurrow,burrowTraits,advanceBurrow,routePoints,routeApproachPoints,routeNames,CROUCH_SCALE,crossingSurface,laneAt} from './burrow.mjs';
 import {BASIN_LIP,makeBurrowScenery} from './burrow-art.mjs';
-import {createIdleMotion} from './idle-motion.mjs';
+import {createIdleMotion,idleBob} from './idle-motion.mjs';
 import {installGameSelects} from './game-select.mjs';
 import {bindRail,partPicker,eyeRailItems} from './picker.mjs';
 import {newStepState,stepFeet,worldToCreature} from './feet.mjs';
@@ -440,7 +440,7 @@ function drawCreature(){
  const reduced=motionPrefs.reduced();
  const resting=!document.hidden&&!spinPointer&&!labReplay&&!race&&power<.12&&lift===0&&document.body.dataset.rigEdit!=='on';
  const expression=idleMotion.tick(t,{design,screen,seedAge:elapsed,reduced,active:resting});
- const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,...expression,
+ const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,...expression,breath:idleBob(t,resting&&!reduced),
   emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit)};
  if(partsLibrary){
   if(!workshop){

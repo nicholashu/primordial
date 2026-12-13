@@ -13,6 +13,11 @@ const gestures=[
  {name:'blep',duration:.89,pose:p=>({mouth:.44*eased(p),tongue:.70*eased(p),nod:.025*eased(p)})},
 ];
 
+// More of a breath than a bounce. The rig lifts the torso, not the soles.
+export function idleBob(time,enabled=true){
+ return enabled&&Number.isFinite(time)?.010*Math.sin(time*(2*Math.PI/3.8)):0;
+}
+
 export function createIdleMotion(){
  let state='rest',elapsed=0,pause=2.9,index=0,cycle=0,gesture=null,last=null,owner=null,scene=null;
  function reset(){
