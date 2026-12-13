@@ -121,3 +121,12 @@ test('a real foothold allows rescue there and can be left to retreat to shore',(
  for(let i=0;i<160&&p.z<COURSE.near+.18;i++)p=advanceBurrow(p,0,.6,1/60,2.31,normal);
  assert.ok(p.z>=COURSE.near);assert.equal(p.restStone,undefined);assert.equal(p.found,false);
 });
+
+test('airborne feet skim shallow mud, but the same leap does not bypass a root ceiling',()=>{
+ const wet={...newBurrow(),x:COURSE.mudX,z:.25,sink:.033,face:Math.PI};
+ const walking=advanceBurrow(wet,0,-1,.043,2.3,normal);
+ const leaping=advanceBurrow(wet,0,-1,.043,2.3,normal,0,undefined,{lift:.29});
+ assert.ok(leaping.z<walking.z&&leaping.sink<walking.sink);
+ const root={...newBurrow(),x:COURSE.tunnelX,z:COURSE.near+.02,face:Math.PI};
+ assert.equal(advanceBurrow(root,0,-1,.043,2.3,normal,0,undefined,{lift:.29}).feedback,'high');
+});

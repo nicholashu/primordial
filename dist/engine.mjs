@@ -1,6 +1,6 @@
 import {TERRAIN_RANGE,freewalkRoof,terrainStart,terrainEnd,stepFreewalkTerrain,drawFreewalkTerrain} from './freewalk-terrain.mjs';
 import {LEAPFEN,PRACTICE_LEDGE,newJumpCourse,traverseJumps,drawJumpCourse} from './jump-course.mjs';
-import {GROUNDED,jumpRoom,startJump,advanceJump} from './jump.mjs';
+import {GROUNDED,jumpRoom,startJump,advanceJump,isJumpKey,jumpBlockReason} from './jump.mjs';
 import {makeReplayGhost} from './replay-ghost.mjs';
 import {TRAIL_PIGMENTS,earnedPigments} from './trail-rewards.mjs';
 import {attachMotionPreferences} from './motion-prefs.mjs';
@@ -429,7 +429,7 @@ function drawCreature(){
  const sunk=screen==='play'?(creature.sink??0)*.76:screen==='trials'?-.035:0;
  const lift=screen==='play'&&!labReplay?jumpState.height:0;
  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,-sunk+lift,z,face,race?raceTilt:0);
- const shadowSize=1-.31*Math.min(1,lift/.52);
+ const shadowSize=1-.46*Math.min(1,lift/.52);
  if(sunk<.13)disc(x-(workshop?0:.18*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.71)*sz*shadowSize,(workshop?.81:.43)*sz*shadowSize,rgb(workshop?0x45394c:0x414638),18);
  labReplay?.ghost?.draw(drawTools,labReplay.clock,camera?.eye);
  const elapsed=(performance.now()-lastChomp)/1000;
@@ -495,7 +495,7 @@ const sceneFog=()=>screen==='trials'?[.53,.40,.47]:isBurrow()?[[.43,.47,.62],[.4
 function render(){
  camera=cameraState();
  anatomy.redraw();
- verts.length=0;if(screen==='lab')drawStage();else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else drawRoam();if(isBurrow())fieldMarks.draw(t,drawTools);drawCreature();
+ verts.length=0;if(screen==='lab')drawStage();else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else drawRoam();if(screen==='play'&&!labReplay)fieldMarks.draw(t,drawTools);drawCreature();
  drawGeometry(camera,sceneFog());displayScene();
 }
 function drawGeometry(view,fog){
@@ -590,7 +590,7 @@ function selectScreen(next,wantedHabitat='burrow'){
  document.body.dataset.course=next==='play'&&habitat==='burrow'?String(inSandbox()?0:stage):'';
  screenCanvas.setAttribute('aria-label',next==='play'?'Live habitat. Drag to orbit the camera, tap terrain to move, and press Space to jump.':'Live 3D creature. Drag in the workshop to rotate.');
  $('#burrow-hud').hidden=!isBurrow();$('#habitat-mode').hidden=next!=='play';
- $('#habitat-camera').hidden=next!=='play';syncCrouch();
+ $('#habitat-camera').hidden=next!=='play';syncCrouch();jumpFeedback('',0);
  $('#habitat-mode').textContent=inSandbox()?'Course Builder':habitat==='burrow'?'Free Walk':habitat==='jumpyard'?'Free Walk':level().name;
  syncJumpTrail(true);
  $('#sandbox-exit').hidden=!sandbox;
@@ -602,6 +602,7 @@ function selectScreen(next,wantedHabitat='burrow'){
   courseHud();
  }else if(screen==='play'){setClose(false);targetAngle=.08;if(inJumpYard()){angle=.08;$('#mode').textContent='JUMP MARSH';$('#status').textContent='Clear the three marked rails.';}else{if(walkMeters===0)creature.face=.99;$('#mode').textContent='FREE WALK';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}}
  if(screen==='trials'){setClose(false);angle=targetAngle=.16;creature={x:trackX(0),z:0,face:Math.PI/2,power:0};$('#mode').textContent='TIDEWALK TRIALS';$('#status').textContent='Select Run evolution to begin.';}
+ if(next==='play')screenCanvas.focus({preventScroll:true});
  refreshHud();resize();window.scrollTo(0,0);
 }
 function showTrialLog(){
@@ -713,9 +714,9 @@ $('#jump-run').addEventListener('click',()=>{if(inJumpYard()){trailLineUp=null;g
 
 // Pointer-operated course buttons shouldn't keep Space bound to their old action.
 screenCanvas.tabIndex=-1;
-$('.view').addEventListener('click',e=>{
+document.addEventListener('click',e=>{
  const b=e.target instanceof Element?e.target.closest('button'):null;
- if(e.detail>0&&b&&document.activeElement===b&&screen==='play'&&!document.querySelector('dialog[open]')){
+ if(e.detail>0&&b&&screen==='play'&&!document.querySelector('dialog[open]')){
   screenCanvas.focus({preventScroll:true});
  }
 });
@@ -752,23 +753,47 @@ function roamTerrain(candidate,dt){
   if(state.rescued)$('#status').textContent=state.feedback;
  }
 }
+const jumpNote=$('#jump-feedback');
+let jumpNoteUntil=0,touchJumpAt=-Infinity;
+function jumpFeedback(label,seconds){
+ jumpNote.textContent=label;jumpNote.hidden=!label;jumpNoteUntil=t+seconds;
+}
 function requestJump(){
- if(screen!=='play'||labReplay||walkTest||document.querySelector('dialog[open]'))return;
- const next=startJump(jumpState,{room:spaceAbove(),crouched:crouchOn||creature.crouched===true,sink:creature.sink??0});
+ if(screen!=='play'||labReplay||document.querySelector('dialog[open]')||jumpState.airborne)return;
+ const room=spaceAbove(),sink=creature.sink??0,blocked=jumpBlockReason({room,sink});
+ if(blocked){jumpFeedback(blocked,2.4);return;}
+ if(walkTest){walkTest.status.hidden=true;walkTest=null;}
+ // Crouch never locks the player out on clear ground: jump stands up first.
+ if(crouchOn||creature.crouched){
+  crouchOn=false;creature={...creature,crouched:false};syncCrouch();
+ }
+ const next=startJump(jumpState,{room,sink});
  if(next===jumpState)return;
- jumpState=next;fieldFX.play('jump');
+ jumpState=next;
+ jumpControl.dataset.airborne='true';jumpFeedback('Jump!',.36);
+ fieldMarks.contact({x:creature.x,z:creature.z,at:t,kind:'hop',y:.058,strength:1.35});
+ fieldFX.play('jump');
 }
 function stepFieldJump(dt){
- jumpState=advanceJump(jumpState,dt,{room:spaceAbove()});
+ const room=spaceAbove();
+ jumpState=advanceJump(jumpState,dt,{room});
  const airborne=String(jumpState.airborne);
  if(jumpControl.dataset.airborne!==airborne)jumpControl.dataset.airborne=airborne;
+ if(!jumpNote.hidden&&t>=jumpNoteUntil)jumpNote.hidden=true;
  if(!jumpState.landed)return;
  stepState=newStepState();landedFeet.clear();
- const s=isBurrow()?crossingSurface(creature.x,creature.z,stage,inSandbox()?sandbox:undefined):null;
- fieldMarks.contact({x:creature.x,z:creature.z,at:t,kind:s==='mud'||s==='reeds'?'ripple':'foot',y:s==='scree'?.067:.04,strength:1.35});
- fieldFX.play(audioSurface==='water'?'splash':audioSurface==='mud'?'wetStep':'land');
+ const s=isBurrow()?crossingSurface(creature.x,creature.z,stage,inSandbox()?sandbox:undefined):audioSurface;
+ fieldMarks.contact({x:creature.x,z:creature.z,at:t,kind:s==='mud'||s==='reeds'||s==='water'?'ripple':'hop',y:s==='scree'?.067:.049,strength:1.35});
+ fieldFX.play(s==='water'?'splash':s==='mud'||s==='reeds'?'wetStep':'land');
 }
-jumpControl.addEventListener('click',requestJump);
+jumpControl.addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;
+ // Fire on contact so the second thumb can jump while the first steers.
+ touchJumpAt=performance.now();e.preventDefault();requestJump();
+});
+jumpControl.addEventListener('click',e=>{
+ if(e.detail===0||performance.now()-touchJumpAt>850)requestJump();
+});
 function updateBurrow(dt,side,up){
  let [dx,dz]=cameraMove(side,up,angle);
  if(side||up){if(chosenLane){clearRoute();courseHud();}goal=null;}
@@ -780,7 +805,7 @@ function updateBurrow(dt,side,up){
   }
  }
  const old=creature;
- creature=advanceBurrow(old,dx,dz,dt,1.95+stretch*.68,burrowTraits(partsLibrary,design),stage,inSandbox()?sandbox:undefined,{crouch:crouchOn});burrowPlayer=creature;
+ creature=advanceBurrow(old,dx,dz,dt,1.95+stretch*.68,burrowTraits(partsLibrary,design),stage,inSandbox()?sandbox:undefined,{crouch:crouchOn,lift:jumpState.height});burrowPlayer=creature;
  if(old.crouched!==creature.crouched)syncCrouch();
  cycle+=dt*(7+stretch*4)*creature.power;
  const f=creature.feedback;
@@ -871,7 +896,7 @@ function update(dt){
   refreshHud();if(n===3){if(wander)wanderMode(false);$('#mode').textContent='HABITAT COMPLETE';}
  }
 }
-window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(e.code==='Space'&&screen==='play'&&!(e.target instanceof HTMLElement&&e.target.closest('button,input,textarea,select,a,[contenteditable]'))){e.preventDefault();if(!e.repeat)requestJump();return;}if(e.key.toLowerCase()==='c'&&screen==='play'&&!inJumpYard()&&!(e.target instanceof HTMLInputElement)){if(!e.repeat)toggleCrouch();return;}if(e.key==='Escape'&&labReplay){endLabReplay();return;}if((e.key==='Escape'||e.key.toLowerCase()==='b')&&screen!=='lab'){selectScreen('lab');return;}if(e.key.toLowerCase()==='r'&&!(e.target instanceof HTMLInputElement)){turnPreview(1);return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
+window.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'))return;if(isJumpKey(e)&&screen==='play'&&!labReplay&&!(e.target instanceof HTMLElement&&e.target.closest('input,textarea,select,a,[contenteditable]'))&&(!(e.target instanceof HTMLElement&&e.target.closest('button:focus-visible'))||e.target===jumpControl||e.code==='KeyJ')){e.preventDefault();if(!e.repeat)requestJump();return;}if(e.key.toLowerCase()==='c'&&screen==='play'&&!inJumpYard()&&!(e.target instanceof HTMLInputElement)){if(!e.repeat)toggleCrouch();return;}if(e.key==='Escape'&&labReplay){endLabReplay();return;}if((e.key==='Escape'||e.key.toLowerCase()==='b')&&screen!=='lab'){selectScreen('lab');return;}if(e.key.toLowerCase()==='r'&&!(e.target instanceof HTMLInputElement)){turnPreview(1);return;}if(e.target instanceof HTMLInputElement||screen!=='play')return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(!moves.includes(k))return;e.preventDefault();keys.add(k);});
 window.addEventListener('keyup',e=>keys.delete(e.key.length===1?e.key.toLowerCase():e.key));window.addEventListener('blur',()=>keys.clear());
 document.querySelectorAll('[data-key]').forEach(b=>{
  const key=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(key);});

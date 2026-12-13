@@ -10,7 +10,7 @@ export function makeBurrowScenery(draw,stageIndex=0,rawLayout,{legacy=false}={})
  const marsh=stageIndex===1,moon=stageIndex===2;
  const {tri,quad,stalk,disc,orb}=draw,commands=[];
  const ground=tones(marsh?[0x335d62,0x396b6d,0x437776,0x498279,0x30575e,0x568982]:moon?[0x615065,0x67596e,0x726078,0x7b657e,0x584c63,0x866e81]:[0x6b7755,0x747e57,0x7c8158,0x83865d,0x667250,0x909061]);
- const wet=tones(marsh?[0x31585d,0x477a7c,0x3a6c71,0x456968,0x587a70,0x3b676e]:moon?[0x4d4c62,0x696479,0x5b596f,0x66576d,0x75637b,0x514f64]:[0x39474a,0x516766,0x475958,0x554858,0x66566b,0x374e52]);
+ const wet=tones(marsh?[0x31585d,0x477a7c,0x3a6c71,0x456968,0x587a70,0x3b676e]:moon?[0x4d4c62,0x696479,0x5b596f,0x66576d,0x75637b,0x514f64]:[0x3b494f,0x526e63,0x526554,0x594751,0x635753,0x3c5559]);
  const root=tones(marsh?[0x42694d,0x567b55,0x789661,0xa6ae6c,0x365547,0x6d8962]:moon?[0x4b4c64,0x60647a,0x798198,0x9694a7,0x383c53,0x6f748a]:[0x574255,0x624658,0x775461,0x87626d,0x513f55,0x6e5965]);
  const rim=tones(marsh?[0x26515b,0x376c73,0x4a7980,0x64969a,0x315e65]:moon?[0x39394f,0x4d4f67,0x64637c,0x83768d,0x47455f]:[0x3b324c,0x56455d,0x62516c,0x79607a,0x4a405c]);
  const grass=tones(marsh?[0x7ab58a,0x81c1a8,0xbddc91,0x527d73,0x83b8a3]:moon?[0x9d7d8e,0xad8b9d,0xd3a5ac,0x655872,0x986d86]:[0x889c66,0x9aaa68,0xc4b972,0x666e55,0xa38a57]);
@@ -129,7 +129,7 @@ export function makeBurrowScenery(draw,stageIndex=0,rawLayout,{legacy=false}={})
  }
  if(!moon&&!legacy)for(let i=0;i<15;i++){
   const z=c.near-.08-i*.213,xx=stockLeftCenter(0,z);
-  push(disc,xx,.021,z,.11,.075,rgb(i%3===0?0xe4c993:0xa49b71),5);
+  push(disc,xx,.023,z,.19,.086,rgb(i%3===0?0xf2ce87:0xb79662),5);
   if(i%4===2)for(const side of [-1,1]){
    const u=xx+side*.70;
    push(orb,u,.10,z,.06,.092,.06,rgb(0xecc586),0,0,5,3);
@@ -247,6 +247,43 @@ export function makeBurrowScenery(draw,stageIndex=0,rawLayout,{legacy=false}={})
    const z=c.near+.31-i*.111,w=wide*(1-i*.11),y=.018+(i*.001);
    const c0=rgb(x0===c.tunnelX?(marsh?0xa4b995:moon?0x82788f:0x8f8874):(moon?0x8c8394:marsh?0x688886:0x868372));
    push(quad,[x0-w,y,z],[x0+w,y,z],[x0+w*.88,y,z-.066],[x0-w*.92,y,z-.073],c0,false);
+  }
+ }
+ if(!layout&&!legacy){
+  if(!marsh&&!moon){
+   // An amber canopy silhouettes the mouth and leads into the excavation.
+   for(const [side,k] of [[-1,1.13],[1,.91]]){
+    const x=c.tunnelX+side*1.10;
+    push(stalk,[x,.03,c.near-.21],[x+side*.22,2.15*k,c.near-.46],.22,.15,rgb(0x855b54),6);
+    push(stalk,[x+side*.22,2.15*k,c.near-.46],[c.tunnelX,2.50,c.near-.84],.15,.095,rgb(0x94705a),6);
+   }
+   for(let n=0;n<9;n++){
+    const x=c.tunnelX+Math.cos(n*1.72)*.93,z=.9+Math.sin(n*3.1)*.63,y=1.83+.31*Math.sin(n*1.4)**2;
+    push(orb,x,y,z,.42,.13,.30,rgb([0xa26b43,0xbb8451,0xcab46c][n%3]),n,0,7,4);
+   }
+   // Giant reeds and fungus flank the pool instead of obscuring the stones.
+   for(let n=0;n<7;n++){
+    const x=3.22+(n%2)*.16,z=1.34-n*.43,y=.50+(n%3)*.21;
+    push(stalk,[x,.02,z],[x-.13,y,z],.043,.024,rgb(0x60754c),5);
+    push(orb,x-.16,y,z,.22,.088,.17,rgb([0xb4a266,0xccb579,0x9c9764][n%3]),n,0,7,4);
+   }
+   // Large alternating dry stepping stones read from behind the player.
+   for(const [offset,z] of FOOTHOLDS){
+    const x=c.mudX+offset;
+    push(disc,x,.068,z,.27,.27,rgb(0xc9b991),8);
+    push(disc,x-.07,.069,z+.056,.102,.052,rgb(0xe1d5a7),5);
+   }
+  }else if(marsh){
+   // Paired marker stones make this read as a built causeway, not a burrow.
+   for(let n=0;n<8;n++){
+    const z=1.38-n*.406,x=stockLeftCenter(1,z);
+    push(disc,x,.038,z,.21,.093,rgb(n%2?0xc1d9c5:0xe0e2b1),5);
+    for(const sign of [-1,1])if(n%2===0){
+     const u=x+sign*.73,ht= n===0?.61:.39;
+     push(stalk,[u,.005,z],[u,ht,z],.13,.095,rgb(0x5d857d),5);
+     push(orb,u,ht,z,.10,.083,.09,rgb(0x9fdfcf),0,0,6,3);
+    }
+   }
   }
  }
  const destination=layout?.seed??c.seed;

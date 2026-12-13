@@ -119,7 +119,7 @@ export function makeFieldFX({
   return {get sound() { return sound; }, get haptics() { return haptics; }, get music() { return music; }, setSound, setMusic, setHaptics, play, unlock, updateMusic};
 }
 
-const LIFE = {foot: .9, ripple: .67, skid: .74};
+const LIFE = {foot: .9, ripple: .67, skid: .74, hop: .32};
 
 export function makeFieldMarks({limit = 28} = {}) {
   const points = [];
@@ -141,6 +141,11 @@ export function makeFieldMarks({limit = 28} = {}) {
       if (kind === 'foot') {
         disc?.(x, y, z, (.092 - .03 * age) * strength, (.068 - .022 * age) * strength,
           age < .5 ? [0.18,0.15,0.21] : [0.26,0.22,0.28], 8);
+      } else if(kind==='hop'){
+        for(let i=0;i<5;i++){
+          const a=i*1.256,spread=(.13+age*.24)*strength,k=(.072-age*.048)*strength;
+          disc?.(x+Math.cos(a)*spread,y+Math.sin(age*Math.PI)*.07,z+Math.sin(a)*spread,k,k*.72,age<.38?[.89,.80,.54]:[.56,.51,.38],5);
+        }
       } else if(kind==='skid'){
         // A few angular stones fan out from contact, then disappear among the scree.
         const colors=[[.64,.55,.67],[.50,.45,.55],[.71,.59,.64]];

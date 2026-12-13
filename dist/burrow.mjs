@@ -133,6 +133,7 @@ export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout,controls
  const c=COURSE,b={...p,feedback:null};
  const routeAt=x=>{const lane=laneAt(x);return lane==='tunnel'?level.left:lane==='mud'?level.right:null;};
  const startRoute=routeAt(p.x),wet=onCrossing(p.z)&&wetRoute(startRoute);
+ const lifted=(controls?.lift??0)>.16;
  const support=wet?wetSupport(traits,startRoute):0,firmness=wet?softGroundFirmness(p.x,p.z):0;
  // Keep a lowered creature down while directly underneath a low roof.
  // Toggling back to stand takes effect on the bank, never inside solid rock.
@@ -141,7 +142,7 @@ export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout,controls
  if(crouched)b.crouched=true;else delete b.crouched;
  const d=Math.hypot(dx,dz),moving=d>.005;
  const swimSpeed=.42+(startRoute==='reeds'?.17:.27)*Math.min(1,support);
- const multiplier=wet?swimSpeed+(1-swimSpeed)*firmness:1;
+ const multiplier=wet&&!lifted?swimSpeed+(1-swimSpeed)*firmness:1;
  if(moving){
   const angle=Math.atan2(dx,dz),turnSpeed=.28+.72*clamp(Math.cos(wrap(angle-p.face))*Math.SQRT2,0,1);
   const face=turnYaw(p.face,angle,dt);
@@ -182,14 +183,14 @@ export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout,controls
  const supportHere=zone?wetSupport(traits,exitRoute):0,firmHere=zone?softGroundFirmness(b.x,b.z):1;
  const softRate=supportHere>=1?.03:Math.min(2.5,.13+3.1*(1-supportHere));
  const sinkRate=softRate*(1-firmHere)-2.2*firmHere;
- b.sink=zone?clamp(p.sink+dt*sinkRate,0,.82):Math.max(0,p.sink-dt*2.7);
+ b.sink=zone&&!lifted?clamp(p.sink+dt*sinkRate,0,.82):Math.max(0,p.sink-dt*2.7);
  if(zone&&supportHere>=1)b.sink=Math.min(.14,b.sink);
  // Reset to a firm foothold only if the player actually reached it.
  if(!layout&&stage===0&&exitRoute==='mud'&&zone){
   const stone=FOOTHOLDS.findIndex(([offset,z])=>Math.hypot(b.x-c.mudX-offset,b.z-z)<.16);
   if(stone>=0&&b.sink<.075)b.restStone=stone;
  }else delete b.restStone;
- if(zone&&supportHere<1&&sinkRate>.12&&b.sink>.08){
+ if(zone&&!lifted&&supportHere<1&&sinkRate>.12&&b.sink>.08){
   b.feedback='sinking';
   if(b.sink>=.77){
    const last=Number.isInteger(b.restStone)&&FOOTHOLDS[b.restStone];

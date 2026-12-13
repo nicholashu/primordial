@@ -25,3 +25,12 @@ test('no jumps while crouched, sinking, or under a roof; entering the roof lands
  assert.equal(jumpRoom(under),true);
  assert.deepEqual(advanceJump(startJump(GROUNDED),.04,{room:false}),{...GROUNDED,landed:true});
 });
+
+test('Space variants and J are accepted, and blocked jumps say why',async()=>{
+ const {isJumpKey,jumpBlockReason}=await import('../dist/jump.mjs');
+ for(const event of [{code:'Space'},{key:' '},{key:'Spacebar'},{code:'KeyJ'},{key:'J'}])assert.equal(isJumpKey(event),true);
+ assert.equal(isJumpKey({key:'x'}),false);
+ assert.match(jumpBlockReason({room:false}),/ceiling/);
+ assert.match(jumpBlockReason({sink:.25}),/deep/);
+ assert.equal(jumpBlockReason({room:true,sink:.04}),'');
+});

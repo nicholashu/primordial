@@ -160,3 +160,7 @@ body[data-habitat=roam] #jump-trail{top:clamp(228px,30vh,290px)}
 #jump-trail .terrain-sites button{color:#fff0da;background:#413452;border-color:#b093b8}
 #jump-trail .terrain-sites button[aria-pressed=true]{color:#22192a;background:#f1cf94;border-color:#fae0b5}
 #jump-trail #terrain-cross{color:#fff1db;background:#53416a;border-color:#c5a5d1}
+#jump-feedback[hidden]{display:none}
+#jump-feedback{position:absolute;z-index:14;pointer-events:none;bottom:calc(144px + var(--field-safe-bottom,0px));right:var(--field-safe-right,10px);max-width:min(240px,66%);padding:7px 10px;border:1px solid #c5a787;border-radius:4px;background:#261e2bee;color:#fff3d5;font:600 12px/1.3 system-ui}
+body[data-screen=play] #console .view #habitat-jump{touch-action:none;min-height:44px;min-width:44px;position:relative;z-index:2}
+body[data-lab-replay=on] #console .view :is(.touch,#jump-feedback){display:none}

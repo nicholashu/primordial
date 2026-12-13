@@ -23,3 +23,13 @@ export function advanceJump(state,seconds,{room=true}={}){
  const height=state.height+state.speed*dt-.5*gravity*dt*dt;
  return height<=0?grounded(true):{height,speed:state.speed-gravity*dt,airborne:true,landed:false};
 }
+
+// Browser key layouts report either a physical code or a literal Space.
+export function isJumpKey({code,key}={}){
+ return code==='Space'||key===' '||key==='Spacebar'||code==='KeyJ'||key==='j'||key==='J';
+}
+export function jumpBlockReason({room=true,sink=0}={}){
+ if(!room)return 'Low ceiling. Move into the open to jump.';
+ if(sink>.11)return 'Too deep to jump. Step onto a stone or dry ground.';
+ return '';
+}
