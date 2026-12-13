@@ -38,3 +38,23 @@ test('all ten heads have independent hinged lower geometry; opening preserves th
   assert(b.every(t=>t.every(Number.isFinite)),id);
  }
 });
+
+test('idle emotes separately chomp, tilt, stick out the tongue, and perk up',async()=>{
+ const {expressionPose,tongueMesh}=await import('../dist/mouth.mjs');
+ assert(expressionPose(1.95).tilt>.12);
+ assert(expressionPose(6.15).mouth>.8);
+ const blep=expressionPose(9.7);
+ assert(blep.tongue>.9&&blep.mouth>.5);
+ assert(expressionPose(12.78).tail>.1);
+ for(const options of [{reduced:true},{moving:.7},{idle:false}]){
+  const a=expressionPose(9.7,options);assert(Object.values(a).every(v=>v===0));
+ }
+ for(const id of PART_IDS.headPiece){
+  const head=catalog.get(id);
+  const mesh=tongueMesh(head,blep.mouth,blep.tongue);
+  assert.equal(mesh.length,4,id);
+  assert(mesh.flat(2).every(Number.isFinite),id);
+  assert(Math.max(...mesh.flat().map(v=>v[2]))>Math.max(...head.vertices.slice(head.jaw.start,head.jaw.end).map(v=>v[2])),id);
+  assert.equal(tongueMesh(head,0,1).length,0,id);
+ }
+});

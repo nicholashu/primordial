@@ -1,3 +1,4 @@
+import {refreshGameSelect} from './game-select.mjs';
 import {lineageForest,pinnedLineage,changeLineagePin} from './lineage-tree.mjs';
 import {coachCrossing} from './crossing-coach.mjs';
 import {makeChallengeCode,parseChallengeCode} from './field-cards.mjs';
@@ -221,7 +222,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  }
  for(const [i,h] of HABITATS.entries()){stageSelect.add(new Option(h.name,i));journalStage.add(new Option(h.name,i));}
  journalStage.addEventListener('change',archive);
- stageSelect.addEventListener('change',()=>{challengeSeed=null;journalStage.value=stageSelect.value;remakeRoutes();clearResult();});
+ stageSelect.addEventListener('change',()=>{challengeSeed=null;journalStage.value=stageSelect.value;refreshGameSelect(journalStage);remakeRoutes();clearResult();});
  routeSelect.addEventListener('change',clearResult);
  $('#lab-footwork').addEventListener('change',clearResult);
  $('#lab-close').addEventListener('click',()=>root.close());
@@ -240,7 +241,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  $('#lab-code-load').addEventListener('click',()=>{
   const card=parseChallengeCode($('#lab-challenge').value.trim());
   if(!card){statusText('That challenge code is incomplete or not valid.');return;}
-  capture();$('#lab-footwork').value='ordinary';challengeSeed=card.seed;stageSelect.value=String(card.stage);remakeRoutes();routeSelect.value=card.route;
+  capture();$('#lab-footwork').value='ordinary';challengeSeed=card.seed;stageSelect.value=String(card.stage);remakeRoutes();routeSelect.value=card.route;for(const select of [stageSelect,routeSelect,$('#lab-footwork')])refreshGameSelect(select);
   list=[{label:'Your creature',description:'Your own workshop build.',design:workingParent,isParent:true},
    {label:'Challenge creature',description:'Imported preview. Your saves are unchanged until you test or edit it.',design:card.design}];last=[];
   showCandidates();archive();statusText('Challenge loaded. Run a comparison to verify it yourself.');
@@ -277,7 +278,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   if(!pieces)return;
   if(!busy){
    if(!workingParent||!same(workingParent,getDesign())){list=[];last=[];capture();}
-   if(stage!==null&&String(stage)!==stageSelect.value){challengeSeed=null;stageSelect.value=String(stage);journalStage.value=stageSelect.value;remakeRoutes();}
+   if(stage!==null&&String(stage)!==stageSelect.value){challengeSeed=null;stageSelect.value=String(stage);refreshGameSelect(stageSelect);journalStage.value=stageSelect.value;refreshGameSelect(journalStage);remakeRoutes();}
    showCandidates();archive();
   }
   if(!root.open)root.showModal();

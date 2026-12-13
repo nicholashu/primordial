@@ -436,17 +436,6 @@ body[data-screen=lab][data-rig-edit=on] #rig-overlay{display:block}
 .walk-badge[hidden]{display:none}
 @media(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait){.walk-badge{bottom:17%;left:9px;transform:none;font-size:10px}}
 
-/* Test the expression without leaving the workshop. */
-.view .stage-controls .chomp-preview{display:none}
-body[data-screen=lab]:not([data-rig-edit=on]) .view .chomp-preview{
- display:block;align-self:center;width:auto;height:auto;
- border:2px solid #866aa3;border-radius:5px;background:#211831ed;box-shadow:inset 0 -3px #4a365d;
- color:#f5dcf8;min-height:35px;padding:3px 13px;font:clamp(11px,1.15vw,16px) var(--pixel);text-transform:uppercase;
-}
-body[data-screen=lab] .view .chomp-preview:hover:not(:disabled){border-color:#d9fa75;color:#e7ff9c}
-@media (pointer:coarse){body[data-screen=lab] .view .chomp-preview{min-height:44px}}
-body[data-screen=lab] .view .chomp-preview.chomping{border-color:#d9fa75;background:#3f4e27;color:#f4ffb4}
-
 /* Flooded Burrow: a single real-time course, not an evolution scoreboard. */
 body[data-habitat=burrow] .view .game-panel,
 body[data-habitat=burrow] .view .game-map,
@@ -631,7 +620,6 @@ body[data-motion=reduced] #console *::after{
   position:static;flex:none;margin:0;padding:0 7px;pointer-events:auto;
  }
  #console #creator .maker-panels{padding-bottom:6px}
- #console #seed-trophy{min-width:44px;min-height:44px}
  #console .console-head .console-tools button{min-width:44px;min-height:44px}
  body[data-screen=play] #console .console-head .console-nav button{min-height:44px}
  body[data-screen=play] #console .console-head .console-nav{right:calc(103px + env(safe-area-inset-right,0px))}

@@ -1,3 +1,4 @@
+import {installGameSelects,refreshGameSelect} from './game-select.mjs';
 import {loadPieces} from './assembly.mjs';
 import {COURSE,HABITATS} from './burrow.mjs';
 import {specimen,DEFAULT} from './creator.mjs';
@@ -39,7 +40,7 @@ if(typeof document!=='undefined'){
  $('preset').replaceChildren(new Option('Load habitat layout…',''),...HABITATS.map((h,i)=>new Option(h.name,String(i))));
  function render(full=true){
   if(full){
-   $('title').value=draft.title;$('left').value=draft.left;$('right').value=draft.right;
+   $('title').value=draft.title;$('left').value=draft.left;$('right').value=draft.right;refreshGameSelect($('left'));refreshGameSelect($('right'));
    $('label-left').textContent=names[draft.left];$('label-right').textContent=names[draft.right];
    $('label-left').setAttribute('data-kind',draft.left);$('label-right').setAttribute('data-kind',draft.right);
    $('left-caption').textContent=rules[draft.left];$('right-caption').textContent=rules[draft.right];
@@ -106,3 +107,5 @@ if(typeof document!=='undefined'){
  });
  render();
 }
+
+if(typeof document!=="undefined")installGameSelects(document);

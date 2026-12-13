@@ -1,0 +1,15 @@
+@font-face{font-family:Primordial;src:url("./primordial-pixel.woff") format("woff");font-display:swap}
+.game-choice{min-width:0;width:100%;box-sizing:border-box;display:grid;gap:4px}
+.game-choice [hidden],select[hidden]{display:none!important}
+html body .game-choice :is(.game-choice-trigger,.game-choice-option),
+html body #console .game-choice :is(.game-choice-trigger,.game-choice-option){
+ position:relative;width:100%;min-height:44px;box-sizing:border-box;text-align:left;
+ padding:5px 9px;border:2px solid #8e75a1;border-radius:5px;background:#30223f;
+ color:#fff0da;font:12px/1.2 Primordial,monospace;white-space:normal;overflow-wrap:anywhere;
+}
+html body #console .game-choice .game-choice-trigger,html body .game-choice .game-choice-trigger{padding-right:26px}
+.game-choice-trigger::after{content:'▾';position:absolute;right:9px;top:50%;transform:translateY(-50%);color:#eafa99;font:16px/1 monospace}
+.game-choice-trigger[aria-expanded=true]::after{content:'▴'}
+.game-choice-options{display:grid;gap:3px;padding:4px;background:#21192e;border:1px solid #705589;border-radius:5px;max-height:215px;overflow:auto}
+html body .game-choice .game-choice-option[aria-pressed=true],html body #console .game-choice .game-choice-option[aria-pressed=true]{background:#ddeb99;color:#21192e;border-color:#e6f1b5}
+.game-choice button:focus-visible{outline:2px solid #eafa99;outline-offset:1px}

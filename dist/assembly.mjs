@@ -1,4 +1,4 @@
-import {jawPoint} from './mouth.mjs';
+import {jawPoint,tongueMesh} from './mouth.mjs';
 import {deformPoint,spineEnvelope,rigLegs} from './rig.mjs';
 import {clamp,mixed} from './core.mjs';
 const trim = ids=>Object.freeze(ids.split(' '));
@@ -109,7 +109,7 @@ export function creatureRig(pieces,design){
  const legLift=legs.length?legs.reduce((x,l)=>x+(l.length-1),0)*.31/legs.length:0;
  const value={torso,env,legs,move,legLift};rigCache.set(design,value);return value;
 }
-export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null,mouth=0}){
+export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null,mouth=0,tongue=0,tilt=0,nod=0,squint=0,perk=0,tail=0,animateDetails=false}){
  const torso=pieces.get('torso-'+design.form), s=torso.sockets;
  const coat=mixed(palette[1],palette[0],.40+design.pigment*.60);
  const colors=design.pal===4?presetSurface:[coat,palette[1],palette[2],palette[3],mixed(palette[3],palette[1],.55),presetSurface[5],presetSurface[6],mixed(palette[2],palette[1],.40)];
@@ -149,27 +149,40 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  m(torso,shape);
  if(torsoOnly)return;
  const head=pieces.get(design.headPiece), scale=design.head;
- const headSpace=p=>add(shape(s.head),p.map(v=>v*scale));
+ const origin=shape(s.head), cs=Math.cos(tilt), sn=Math.sin(tilt), cp=Math.cos(nod), sp=Math.sin(nod);
+ const headSpace=([x,y,z])=>{
+  const py=y*cp-z*sp,pz=y*sp+z*cp;
+  return add(origin,[(x*cs-py*sn)*scale,(x*sn+py*cs)*scale,pz*scale]);
+ };
  m(head,(p,i)=>headSpace(head.jaw&&i>=head.jaw.start&&i<head.jaw.end?jawPoint(p,head.jaw,mouth):p));
+ const pink=[[.98,.52,.65],[.94,.42,.60],[.91,.32,.53],[.82,.25,.47]];
+ tongueMesh(head,mouth,tongue).forEach((face,i)=>emit(...face.map(headSpace),pink[i],false));
  for(const side of design.eyes==='Cyclops'?[0]:[-1,1]){
   const eyeball=head.sockets.eye, mid=head.sockets.mid;
   const eye=side===0?mid:[side*eyeball[0],eyeball[1],eyeball[2]];
   const yaw=side*.91,co=Math.cos(yaw),si=Math.sin(yaw),blink=time%5.45>5.21&&time%5.45<5.33;
   const width=side===0?1.22:1;
-  const id=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink?'eye-sleepy':'eye-round';
+  const id=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink||squint>.68?'eye-sleepy':'eye-round';
   m(id,([x,y,z])=>headSpace(xyzAt(eye,(x*co+z*si)*width,y*width,(z*co-x*si)*width)));
  }
  for(const side of [-1,1]){
   const a=head.sockets.antenna, sign=side;
   const sway=Math.sin(time*2.9+side)*.023;
-  m('crest-'+design.crest.toLowerCase(),([x,y,z])=>headSpace([sign*(a[0]+x),a[1]+(sign===1?.77:1)*y+sway*y,a[2]+z+(sign===1?.42*y:0)]));
+  const wiggle=animateDetails?.14*Math.sin(time*5.1+side*.65):0, bounce=animateDetails?.07*Math.sin(time*3.7+side):0;
+  m('crest-'+design.crest.toLowerCase(),([x,y,z])=>headSpace([sign*(a[0]+x+wiggle*y),a[1]+(sign===1?.77:1)*y+(sway+perk+bounce)*y,a[2]+z+(sign===1?.42*y:0)]));
  }
  const profile=backProfile(torso);
  const crown=z=>profile[clamp(Math.round(z/.035)+46,0,92)];
  const datum=crown(s.back[2]);
- m(design.backPiece,([x,y,z])=>elevate(xyzAt(s.back,x,y-.050+clamp(crown(s.back[2]+z)-datum,-.29,.16),z)));
- const wag=Math.sin(time*2.5)*.08*power;
- m(design.tailPiece,([x,y,z])=>shape(xyzAt(s.tail,x+z*wag,y,z)));
+ const beat=animateDetails?.15*Math.sin(time*(power>.22?6:3.8))+.07*Math.sin(time*1.2):0;
+ m(design.backPiece,([x,y,z])=>{
+  const angle=design.backPiece==='back-wings'?Math.sign(x)*beat*clamp((Math.abs(x)-.11)/.19,0,1):0;
+  const c=Math.cos(angle),sn=Math.sin(angle);
+  return elevate(xyzAt(s.back,x*c-y*sn,x*sn+y*c-.050+clamp(crown(s.back[2]+z)-datum,-.29,.16),z));
+ });
+ const wag=animateDetails?(Math.sin(time*3.1)*(.15+.09*power+tail)):0;
+ const wagSin=Math.sin(wag),wagCos=Math.cos(wag);
+ m(design.tailPiece,([x,y,z])=>shape(xyzAt(s.tail,x*wagCos+z*wagSin,y,z*wagCos-x*wagSin)));
  for(const [i,l] of rig.legs.entries()){
   const H=elevate(l.hip),actual=activeFeet?.get(l.id);
   const cycle=Math.sin(phase+i*Math.PI+(l.side>0?Math.PI:0));

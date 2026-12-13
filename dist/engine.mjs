@@ -19,7 +19,8 @@ import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,recordCampaignCrossing,writeCampaign} from './campaign-save.mjs';
 import {COURSE,HABITATS,HABITAT_PROFILE,newBurrow,burrowTraits,advanceBurrow,routePoints,routeApproachPoints,routeNames,CROUCH_SCALE,crossingSurface,laneAt} from './burrow.mjs';
 import {BASIN_LIP,makeBurrowScenery} from './burrow-art.mjs';
-import {mouthAmount} from './mouth.mjs';
+import {expressionPose} from './mouth.mjs';
+import {installGameSelects} from './game-select.mjs';
 import {bindRail,partPicker} from './picker.mjs';
 import {newStepState,stepFeet,worldToCreature} from './feet.mjs';
 import {createRigEditor} from './rig-ui.mjs';
@@ -208,7 +209,6 @@ function persistCampaign(immediate=false){
 function syncCampaignButton(){
  const h=$('#hatch'),unlocked=furthest();h.disabled=!partsLibrary;
  document.body.dataset.seedTrophy=campaign?.finished?'earned':'locked';
- $('#seed-trophy').hidden=!campaign?.finished;
  syncTrailPigments();
  if(sandbox){h.textContent='▶ TEST COURSE';h.title='Restart this course with the current specimen';return;}
  h.textContent=replaying?'▶ RETURN':campaign?.finished?'▶ JOURNAL':campaign&&unlocked>0?'▶ CONTINUE':'▶ HATCH';
@@ -424,7 +424,6 @@ function drawStage(){
 let audioSurface=null;
 let stepState=newStepState(),frameDelta=0,walkTest=null,lastChomp=-Infinity,lastFieldStep=0,lastFieldHint='';
 const landedFeet=new Map();
-const previewChomp=$('#chomp-preview');
 function drawCreature(){
  const workshop=screen==='lab';
  const {x,z,face,power}=workshop?{x:0,z:0,face:labHeading,power:0}:creature;
@@ -437,10 +436,9 @@ function drawCreature(){
  if(sunk<.13)disc(x-(workshop?0:.18*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.71)*sz*shadowSize,(workshop?.81:.43)*sz*shadowSize,rgb(workshop?0x45394c:0x414638),18);
  labReplay?.ghost?.draw(drawTools,labReplay.clock,camera?.eye);
  const elapsed=(performance.now()-lastChomp)/1000;
- const mouth=mouthAmount(t,{age:elapsed,moving:power,reduced:motionPrefs.reduced()});
- const chewing=elapsed<1.56;
- if(previewChomp.classList.contains('chomping')!==chewing)previewChomp.classList.toggle('chomping',chewing);
- const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,mouth,
+ const animateDetails=!motionPrefs.reduced()&&document.body.dataset.rigEdit!=='on';
+ const expression=expressionPose(t,{age:elapsed,moving:power,reduced:!animateDetails,idle:workshop});
+ const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,animateDetails,...expression,
   emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit)};
  if(partsLibrary){
   if(!workshop){
@@ -964,7 +962,6 @@ $('#orbit-left').addEventListener('click',()=>turnPreview(-1));
 $('#orbit-right').addEventListener('click',()=>turnPreview(1));
 $('#orbit-home').addEventListener('click',()=>{targetAngle=isBurrow()?0:.17;});
 $('#spin-prev').addEventListener('click',()=>turnPreview(-1));
-previewChomp.addEventListener('click',()=>{fieldFX.play('chomp');lastChomp=performance.now();});
 $('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play'||isBurrow())selectScreen('play','roam');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
 $('#hatch').addEventListener('click',()=>{fieldFX.play('hatch');if(sandbox)launchSandbox();else if(replaying)launchHabitat(stage);else if(campaign?.finished)openJournal();else launchHabitat();});
@@ -984,7 +981,6 @@ $('#burrow-edit').addEventListener('click',()=>selectScreen('lab'));
 $('#burrow-restart').addEventListener('click',nextHabitat);
 $('#sandbox-exit').addEventListener('click',()=>location.assign('./'));
 $('#campaign-journal').addEventListener('click',openJournal);
-$('#seed-trophy').addEventListener('click',openJournal);
 $('#expedition-close').addEventListener('click',()=>expedition.close());
 $('#expedition-workshop').addEventListener('click',()=>{replaying=false;expedition.close();syncCampaignButton();selectScreen('lab');});
 window.addEventListener('pagehide',()=>persistCampaign(true));
@@ -1346,7 +1342,7 @@ chooseMode('mode-gait',()=>selectScreen('trials'));
 for(const id of ['open-evolution-lab','gene-lab'])$('#'+id).addEventListener('click',()=>evolutionLab.open(stage));
 campaign=readCampaign(db);stage=furthest();
 updateCollection();showDesign(campaign?.design??DEFAULT,false,false);buildHistory.reset(design);syncHistory();syncCampaignButton();
-if(!partsLibrary){$('#creator-status').textContent='Part library could not load. Reload to try again.';for(const id of ['chomp-preview','hatch','campaign-journal','open-evolution-lab','gene-lab'])$('#'+id).disabled=true;}
+if(!partsLibrary){$('#creator-status').textContent='Part library could not load. Reload to try again.';for(const id of ['hatch','campaign-journal','open-evolution-lab','gene-lab'])$('#'+id).disabled=true;}
 try{crt=window.localStorage.getItem('primordial.crt')!=='false';}catch{}
 document.body.dataset.crt=crt?'on':'off';$('#crt-toggle').setAttribute('aria-pressed',String(crt));
 selectScreen('lab');
@@ -1359,3 +1355,5 @@ $('#trial-step').addEventListener('click',()=>{racePaused=!racePaused;$('#trial-
 $('#trial-replay').addEventListener('click',()=>{raceComplete=false;raceReplay=true;setRaceControls(true);setTrial();});
 let last=performance.now();function frame(now){const dt=clamp((now-last)/1000,0,.045);last=now;update(dt);fieldFX.updateMusic(document.hidden?null:screen==='lab'?'workshop':'field');render();requestAnimationFrame(frame);}
 resize();render();document.body.dataset.ready='true';document.body.dataset.renderer=gl?'webgl':'software';requestAnimationFrame(frame);
+
+installGameSelects(document);
