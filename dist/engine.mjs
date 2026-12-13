@@ -246,13 +246,14 @@ function drawCreature(){
  const {x,z,face,power}=inLab?{x:0,z:0,face:labHeading,power:0}:creature;
  const frame=bodySculpts[form];
  const [raw,cream,ink,petal]=palettes[pal], coat=mixed(cream,raw,.31+design.pigment*.66);
- const opal=pal===4?rgb(0x9e56bf):mixed(raw,ink,.56);
+ const lantern=design.crest==='Lanterns';
+ const opal=pal===4?rgb(lantern?0x8478ac:0x9e56bf):mixed(raw,ink,.56);
  const tip=pal===4?rgb(0xd97479):mixed(petal,ink,.33);
  const warm=pal===4?rgb(0xfaa36b):petal;
- const sz=design.size,ht=design.height,M=design.head,B=frame.body,W=frame.width;
+ const sz=design.size,ht=design.height,M=design.head*(lantern?.89:1),B=frame.body,W=frame.width;
  const step=Math.sin(race?racePhase:cycle),breath=.012*Math.sin(t*3);
  const leg=(.44+stretch*.43)*frame.leg,bus=leg+.24+Math.abs(step)*power*.055+breath;
- const hy=bus+.305*frame.neck,hz=.72*B;
+ const hy=bus+(lantern?.29:.305)*frame.neck,hz=.72*B;
  const focal=([a,b,c])=>position(a*sz,b*ht,c*sz,x,0,z,face,race?raceTilt:0);
  const squared=(v,p)=>Math.sign(v)*Math.pow(Math.abs(v),p);
  creaturePaint={pose:[x,z,Math.cos(face),Math.sin(face)],size:[sz,ht],shade:opal,marks:design.marks==='Freckles'?1:0,bus};
@@ -337,6 +338,16 @@ function drawCreature(){
   if(c>hz+.33*M)col=mixed(col,b<hy-.117*M?mixed(coat,ink,.18):cream,b<hy-.117*M?.42:.40);
   return col;
  });
+ if(lantern){
+  // Coral plates are a part of this crest, extending down the spine like the reference.
+  for(const [k,backZ,rise,span] of [[0,-.71,.17,.30],[1,-.46,.42,.36],[2,-.13,.48,.39]]){
+   const a=[-.102,bus+.254,backZ*B-span*.45],c=[.115,bus+.280,backZ*B+span*.52];
+   const b=[.015,bus+.33+rise,backZ*B-span*.30],base=[.06,bus+.312,backZ*B-span*.37];
+   const left=pal===4?rgb(k===0?0xb96481:0xce7e95):mixed(petal,tip,.5);
+   tri(focal(a),focal(b),focal(c),left);tri(focal(c),focal(b),focal(base),mixed(left,cream,.25));
+   tri(focal(base),focal(b),focal(a),mixed(left,ink,.22));
+  }
+ }
  if(tail==='Fin'){
   const start=focal([0,bus-.02,tailZ*B+.23]),end=focal([0,bus+.02,tailZ*B+.01]);
   for(const s of [-1,1]){
@@ -376,6 +387,16 @@ function drawCreature(){
    const far=s===1?.038:0;
    const a=hpoint([s*.195,.199,-.130]),m=hpoint([s*.28,.46*f+sway+far,-.52*f]),b=hpoint([s*.32,.63*f+sway+far,-1.02*f]);
    foil(a,m,b,.156*M);
+  }else if(lantern){
+   const close=s<0,long=close?1:.79;
+   const a=hpoint([s*.175,.245,-.08]),m=hpoint([s*.228,.52*long+sway,-.20]);
+   const c=hpoint([s*.29,.72*long+sway,-.31]),b=hpoint([s*.42,.83*long+sway,-.37]);
+   line(a,m,.047*M,.037*M,rgb(0xc78658),6);
+   line(m,c,.037*M,.028*M,rgb(0xe1a16a),6);
+   line(c,b,.028*M,.024*M,rgb(0xefb778),6);
+   bead(...b,.104*M,.113*M,.092*M,rgb(0xffc578),0,7,5);
+   const glint=[b[0]-.023*M,b[1]+.043*M,b[2]+.046*M];
+   bead(...glint,.047*M,.045*M,.037*M,rgb(0xffedb4),0,6,4);
   }else if(design.crest==='Sprouts'||design.crest==='Antlers'){
    const a=hpoint([s*.183,.240,-.103]),m=hpoint([s*.28,.47+sway,-.19]),b=hpoint([s*.42,.68+sway,-.22]);
    line(a,m,.052*M,.039*M,tip);line(m,b,.040*M,.024*M,warm);
@@ -450,7 +471,7 @@ function selectScreen(next){
  screen=next;document.body.dataset.screen=screen;
  for(const b of document.querySelectorAll('[data-screen-link]'))b.setAttribute('aria-pressed',String(b.dataset.screenLink===screen));
  if(screen==='lab'){setClose(true);targetAngle=.28;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
- if(screen==='play'){setClose(false);targetAngle=.17;if(walkMeters===0)creature.face=.94;$('#mode').textContent='HABITAT 01';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}
+ if(screen==='play'){setClose(false);targetAngle=.17;if(walkMeters===0)creature.face=1.24;$('#mode').textContent='HABITAT 01';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}
  if(screen==='trials'){$('#mode').textContent='TIDEWALK TRIALS';$('#status').textContent='Select Run evolution to begin.';}
  refreshHud();resize();window.scrollTo(0,0);
 }

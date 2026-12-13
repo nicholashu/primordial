@@ -3,11 +3,11 @@ export const SPECIMEN_KEY='primordial.creatures.v1';
 export const FORMS=['Bogbean','Moss Sprout','Pond Skitter','Wobblet'];
 export const PARTS={
  eyes:['Round','Slit','Sleepy','Cyclops'],
- crest:['Sprouts','Fins','Antlers','Leaves','None'],
+ crest:['Lanterns','Sprouts','Fins','Antlers','Leaves','None'],
  tail:['Bud','Fin','Stinger','None'],
  marks:['Freckles','Stripe','Plain'],
 };
-export const DEFAULT=Object.freeze({form:3,pal:4,stride:.59,head:1,size:1,height:1,pigment:.55,eyes:'Round',crest:'Fins',tail:'Bud',marks:'Freckles',name:''});
+export const DEFAULT=Object.freeze({form:3,pal:4,stride:.59,head:1,size:1,height:1,pigment:.55,eyes:'Round',crest:'Lanterns',tail:'Bud',marks:'Freckles',name:''});
 const bounded=(v,fallback,min,max)=>Number.isFinite(v)?clamp(v,min,max):fallback;
 export function specimen(raw={}){
  if(typeof raw!=='object'||raw===null||Array.isArray(raw))raw={};
