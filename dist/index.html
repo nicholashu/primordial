@@ -92,7 +92,18 @@
  <section class="gene-page specimen-save" aria-labelledby="gene-title">
   <header><h3 id="gene-title">Field Kit</h3><p>Name your creature, keep a copy, or take it into the lab.</p></header>
   <div class="gene-identity"><label for="specimen-name">Creature name</label><input id="specimen-name" maxlength="28" placeholder="Name your creature"></div>
-  <div class="gene-featured"><button id="gene-lab" type="button">Evolution Lab</button><button id="gene-card" type="button">Save field card</button></div>
+  <section class="gene-card-studio" aria-labelledby="gene-card-title">
+   <div class="gene-card-heading"><h4 id="gene-card-title">Field card</h4><button id="gene-card" type="button">Save PNG</button></div>
+   <canvas id="gene-card-preview" width="1080" height="720" tabindex="0" role="img" aria-label="Field card preview" aria-describedby="gene-card-help"></canvas>
+   <p id="gene-card-help">Drag the card to turn the creature. Use the controls to frame it.</p>
+   <div class="gene-card-controls">
+    <button id="gene-card-left" type="button" aria-label="Rotate field card left">Turn left</button>
+    <button id="gene-card-right" type="button" aria-label="Rotate field card right">Turn right</button>
+    <button id="gene-card-reset" type="button">Reset pose</button>
+   </div>
+   <div class="gene-card-zoom"><label for="gene-card-distance">Zoom</label><input id="gene-card-distance" type="range" min="72" max="132" step="1" value="100"><output id="gene-card-zoom" for="gene-card-distance">100%</output></div>
+  </section>
+  <div class="gene-featured"><button id="gene-lab" type="button">Evolution Lab</button></div>
   <details class="gene-section"><summary>Collection</summary><div class="gene-details">
    <label for="saved-specimens">Saved creatures</label><div class="gene-load"><select id="saved-specimens" aria-label="Saved creatures"><option value="">No saved creatures</option></select><button id="load-specimen" type="button" disabled>Load</button></div>
    <div class="gene-actions"><button id="save-as-new" type="button">Save as new</button><button id="reset-specimen" type="button">Reset draft</button><button id="gene-export" type="button">Export creature</button><button id="gene-import" type="button">Import creature</button></div><input id="gene-file" type="file" accept=".json,application/json" hidden>

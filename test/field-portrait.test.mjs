@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {FIELD_PORTRAIT,fieldPortraitFraming} from '../dist/field-portrait.mjs';
+import {FIELD_PORTRAIT,fieldPortraitFraming,fieldCardPose,zoomPortraitFrame} from '../dist/field-portrait.mjs';
 import {jawPoint} from '../dist/mouth.mjs';
 
 test('field-card pose faces forward and opens the real lower jaw',()=>{
@@ -20,4 +20,16 @@ test('card framing centres both tall and wide silhouettes and leaves edge room',
   assert(Math.abs(framed[0][1]+framed[1][1])<1e-8);
  }
  assert.deepEqual(fieldPortraitFraming([[0,0,-1]],view),{scale:[1,1],offset:[0,0]});
+});
+
+test('portrait controls wrap cleanly, clamp zoom, and zoom around the same centre',()=>{
+ const a=fieldCardPose({yaw:Math.PI*3.25,zoom:99});
+ assert(Math.abs(a.yaw+Math.PI*.75)<1e-8);
+ assert.equal(a.zoom,1.32);
+ assert.equal(fieldCardPose({zoom:-1}).zoom,.72);
+ assert.equal(fieldCardPose({yaw:NaN,zoom:Infinity}).zoom,1);
+ const base={scale:[2,3],offset:[-.2,.3]};
+ const frame=zoomPortraitFrame(base,1.2);
+ assert.equal(frame.scale[0],2.4);
+ assert(Math.abs(frame.offset[0]/frame.scale[0]-base.offset[0]/base.scale[0])<1e-8);
 });

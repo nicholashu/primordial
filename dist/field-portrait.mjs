@@ -19,3 +19,13 @@ export function fieldPortraitFraming(points,{eye,right,up,forward}){
  const cx=(loX+hiX)/2,cy=(loY+hiY)/2;
  return Number.isFinite(cx+cy)?{scale:[sx,sy],offset:[-cx*sx,-cy*sy]}:{scale:[1,1],offset:[0,0]};
 }
+
+export const FIELD_CARD_CAMERA = Object.freeze({yaw:FIELD_PORTRAIT.yaw,zoom:1});
+export function fieldCardPose({yaw,zoom}={}){
+ const angle=Number.isFinite(yaw)?((yaw+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI:FIELD_PORTRAIT.yaw;
+ return {yaw:angle,zoom:Number.isFinite(zoom)?Math.max(.72,Math.min(1.32,zoom)):1};
+}
+export function zoomPortraitFrame(frame,value){
+ const zoom=fieldCardPose({zoom:value}).zoom;
+ return {scale:frame.scale.map(x=>x*zoom),offset:frame.offset.map(x=>x*zoom)};
+}

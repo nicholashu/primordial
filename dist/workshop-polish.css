@@ -74,3 +74,17 @@ body[data-crt=on]:is([data-scanlines],[data-motion]):is([data-screen=play],[data
  #evolution-lab .lab-record :is(.lab-record-main,output,.lab-replay-manage){grid-column:1/-1;min-width:0}
  #evolution-lab .lab-record :is(output,small){font:13px/1.35 system-ui,sans-serif;overflow-wrap:anywhere}
 }
+
+#creator .gene-card-studio{display:grid;gap:6px;min-width:0;border:1px solid #816c99;border-radius:6px;padding:7px;background:#20192e}
+#creator .gene-card-heading{display:flex;gap:7px;align-items:center;justify-content:space-between}
+#creator .gene-card-heading h4{color:#f4e3fb;font:500 21px/1.1 var(--pixel);margin:0}
+#creator #gene-card{background:#ddeb99;color:#24172d;border-color:#edf4b9;padding-inline:8px}
+#creator #gene-card-preview{position:static;display:block;width:100%;height:auto;aspect-ratio:3/2;max-height:none;object-fit:contain;border:1px solid #5a4a6e;border-radius:3px;box-sizing:border-box;cursor:grab;touch-action:pan-y}
+#creator #gene-card-preview:active{cursor:grabbing}
+#creator .gene-card-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#creator .gene-card-controls button{padding:3px}
+#creator .gene-card-zoom{display:grid;grid-template-columns:auto minmax(0,1fr) 40px;gap:7px;align-items:center}
+#creator .gene-card-zoom label{margin:0}
+#creator #gene-card-distance{width:100%;margin:0;min-height:34px;accent-color:#ddeb99}
+#creator #gene-card-zoom{color:#f6df8e;text-align:right;font-size:12px}
+#creator .gene-featured{grid-template-columns:minmax(0,1fr)}

@@ -7,7 +7,7 @@ import {newFreewalkActivities,stepFreewalkActivities,drawFreewalkActivities} fro
 import {createEvolutionLab} from './evolution-lab.mjs';
 import {makeBuildHistory,specimenEnvelopeJSON,parseSpecimenEnvelope} from './build-history.mjs';
 import {makeSpecimenCard} from './field-cards.mjs';
-import {FIELD_PORTRAIT,fieldPortraitFraming} from './field-portrait.mjs';
+import {FIELD_PORTRAIT,FIELD_CARD_CAMERA,fieldPortraitFraming,fieldCardPose,zoomPortraitFrame} from './field-portrait.mjs';
 import {makeFieldFX,makeFieldMarks} from './field-fx.mjs';
 import {campaignFraming,trialFraming} from './camera-framing.mjs';
 import {makeRoamWorld} from './roam-world.mjs';
@@ -478,9 +478,10 @@ function drawGeometry(view,fog){
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
  gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
 }
-function fieldCardPortrait(recipe){
+function fieldCardPortrait(recipe,pose=FIELD_CARD_CAMERA){
  if(!partsLibrary)return screenCanvas;
- const {width,height,yaw,mouth,time,eye,target}=FIELD_PORTRAIT;
+ const {width,height,mouth,time,eye,target}=FIELD_PORTRAIT;
+ const {yaw,zoom}=fieldCardPose(pose);
  const portrait=document.createElement('canvas');portrait.width=width;portrait.height=height;
  const ink=portrait.getContext('2d');if(!ink)return screenCanvas;
  const oldW=canvas.width,oldH=canvas.height;
@@ -503,7 +504,7 @@ function fieldCardPortrait(recipe){
   const forward=unit(sub(target,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
   const frame={eye,forward,right,up};
   const bounds=Array.from({length:verts.length/6},(_,i)=>verts.slice(i*6,i*6+3));
-  drawGeometry({...frame,...fieldPortraitFraming(bounds,frame)},[.60,.53,.45]);
+  drawGeometry({...frame,...zoomPortraitFrame(fieldPortraitFraming(bounds,frame),zoom)},[.60,.53,.45]);
   ink.imageSmoothingEnabled=false;ink.drawImage(canvas,0,0);
   ink.globalCompositeOperation='source-atop';ink.fillStyle=ink.createPattern(noiseTile,'repeat');ink.fillRect(0,0,width,height);
   return portrait;
@@ -891,16 +892,68 @@ $('#rig-overlay').addEventListener('pointerdown',setHistoryGesture,true);
 for(const event of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(event,()=>{historyGesture=null;});
 $('#build-undo').addEventListener('click',()=>{showDesign(buildHistory.undo(),true,true,false);syncHistory();});
 $('#build-redo').addEventListener('click',()=>{showDesign(buildHistory.redo(),true,true,false);syncHistory();});
+const cardPreview=$('#gene-card-preview'),cardDistance=$('#gene-card-distance');
+let cardPose=FIELD_CARD_CAMERA,cardFrame=0,cardPointer=null;
+function makeFieldCardPreview(){
+ const recipe=specimen({...design,name:$('#specimen-name').value});
+ return makeSpecimenCard({design:recipe,viewCanvas:fieldCardPortrait(recipe,cardPose),stage});
+}
+function redrawFieldCard(){
+ const panel=cardPreview.closest('[data-maker-panel]');
+ if(cardFrame||panel.hidden)return;
+ cardFrame=requestAnimationFrame(()=>{
+  cardFrame=0;if(panel.hidden)return;
+  try{
+   const image=makeFieldCardPreview(),out=cardPreview.getContext('2d');
+   out.clearRect(0,0,cardPreview.width,cardPreview.height);out.drawImage(image,0,0);
+  }catch{
+   const out=cardPreview.getContext('2d');
+   out.fillStyle='#221c35';out.fillRect(0,0,cardPreview.width,cardPreview.height);
+   out.fillStyle='#f0ddfb';out.font='28px monospace';out.fillText('Preview unavailable',45,80);
+  }
+ });
+}
+function setFieldCardPose(next){
+ cardPose=fieldCardPose(next);
+ const percent=Math.round(cardPose.zoom*100);
+ cardDistance.value=String(percent);cardDistance.setAttribute('aria-valuetext',percent+' percent');
+ $('#gene-card-zoom').value=percent+'%';redrawFieldCard();
+}
+const turnFieldCard=change=>setFieldCardPose({...cardPose,yaw:cardPose.yaw+change});
+$('#gene-card-left').addEventListener('click',()=>turnFieldCard(-Math.PI/9));
+$('#gene-card-right').addEventListener('click',()=>turnFieldCard(Math.PI/9));
+$('#gene-card-reset').addEventListener('click',()=>setFieldCardPose(FIELD_CARD_CAMERA));
+cardDistance.addEventListener('input',()=>setFieldCardPose({...cardPose,zoom:Number(cardDistance.value)/100}));
+cardPreview.addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turnFieldCard((e.key==='ArrowLeft'?-1:1)*Math.PI/9);}
+ else if(e.key==='+'||e.key==='-'){e.preventDefault();setFieldCardPose({...cardPose,zoom:cardPose.zoom+(e.key==='+'?.05:-.05)});}
+});
+cardPreview.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||e.button!==0)return;
+ cardPointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:cardPose.yaw,width:cardPreview.clientWidth,dragging:false};
+ cardPreview.setPointerCapture(e.pointerId);
+});
+cardPreview.addEventListener('pointermove',e=>{
+ const p=cardPointer;if(!p||p.id!==e.pointerId)return;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y;
+ if(!p.dragging){
+  if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){cardPointer=null;return;}
+  if(Math.abs(dx)<5)return;
+  p.dragging=true;
+ }
+ setFieldCardPose({...cardPose,yaw:dragTurn(p.yaw,dx,p.width)});
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])cardPreview.addEventListener(event,e=>{if(cardPointer?.id===e.pointerId)cardPointer=null;});
 function saveFieldCard(){
  try{
-  const recipe=specimen({...design,name:$('#specimen-name').value});
-  makeSpecimenCard({design:recipe,viewCanvas:fieldCardPortrait(recipe),stage}).toBlob(blob=>{
+  makeFieldCardPreview().toBlob(blob=>{
    if(!blob){$('#creator-status').textContent='Could not make the field card.';return;}
    const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='primordial-field-card.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1600);
   },'image/png');
  }catch{$('#creator-status').textContent='The field card could not be generated on this browser.';}
 }
 $('#gene-card').addEventListener('click',saveFieldCard);
+setFieldCardPose(FIELD_CARD_CAMERA);
 function syncFx(){
  for(const [id,label,value] of [['sound-toggle','Sound',fieldFX.sound],['haptics-toggle','Haptics',fieldFX.haptics]]){
   const b=$('#'+id);b.textContent=label+(value?' on':' off');b.setAttribute('aria-pressed',String(value));
@@ -936,6 +989,7 @@ function updateCollection(){
  $('#load-specimen').disabled=!sel.value||!!race;
 }
 function showDesign(raw,inspect=false,remember=true,record=remember,group){
+ redrawFieldCard();
  design=specimen(raw);roamTraits=null;stepState=newStepState();({form,pal,stride:stretch}=design);
  torsoPicker.select(form);choose('data-pal',pal);for(const b of document.querySelectorAll('[data-reward]'))b.setAttribute('aria-pressed',String(Number(b.dataset.reward)===pal));
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
@@ -964,6 +1018,7 @@ function updateDesign(patch,inspect=true,group){
 function makerTab(value){
  for(const b of document.querySelectorAll('[data-maker-tab]'))b.setAttribute('aria-pressed',String(b.dataset.makerTab===value));
  for(const section of document.querySelectorAll('[data-maker-panel]'))section.hidden=section.dataset.makerPanel!==value;
+ if(value==='gene')redrawFieldCard();
  torsoPicker.reveal();for(const picker of Object.values(partPickers))picker.reveal();
 }
 for(const b of document.querySelectorAll('[data-maker-tab]'))b.addEventListener('click',()=>makerTab(b.dataset.makerTab));
@@ -1011,7 +1066,7 @@ for(const b of document.querySelectorAll('[data-pal]'))b.addEventListener('click
 for(const b of document.querySelectorAll('[data-part]'))b.addEventListener('click',()=>{
  const {part,value}=b.dataset;if(PARTS[part]?.includes(value))updateDesign({[part]:value});
 });
-$('#specimen-name').addEventListener('input',e=>{design=specimen({...design,name:e.target.value});$('#species').textContent=design.name||names[form];buildHistory.record(design,{group:'name'});syncHistory();persistCampaign();});
+$('#specimen-name').addEventListener('input',e=>{design=specimen({...design,name:e.target.value});$('#species').textContent=design.name||names[form];buildHistory.record(design,{group:'name'});syncHistory();persistCampaign();redrawFieldCard();});
 $('#saved-specimens').addEventListener('change',e=>{$('#load-specimen').disabled=!e.target.value||!!race;});
 $('#load-specimen').addEventListener('click',()=>{
  const item=collection.find(o=>o.id===$('#saved-specimens').value);
