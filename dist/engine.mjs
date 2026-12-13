@@ -19,7 +19,7 @@ import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,recordCampaignCrossing,writeCampaign} from './campaign-save.mjs';
 import {COURSE,HABITATS,HABITAT_PROFILE,newBurrow,burrowTraits,advanceBurrow,routePoints,routeApproachPoints,routeNames,CROUCH_SCALE,crossingSurface,laneAt} from './burrow.mjs';
 import {BASIN_LIP,makeBurrowScenery} from './burrow-art.mjs';
-import {createIdleMotion,idleBob,idleKneeFlex} from './idle-motion.mjs';
+import {createIdleMotion,idleBob,idleKneeFlex,idlePortraitChoices,idlePortraitPose} from './idle-motion.mjs';
 import {installGameSelects} from './game-select.mjs';
 import {bindRail,partPicker,eyeRailItems} from './picker.mjs';
 import {newStepState,stepFeet,worldToCreature} from './feet.mjs';
@@ -512,9 +512,9 @@ function drawGeometry(view,fog){
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
  gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
 }
-function fieldCardPortrait(recipe,pose=FIELD_CARD_CAMERA){
+function fieldCardPortrait(recipe,pose=FIELD_CARD_CAMERA,gesture='chomp'){
  if(!partsLibrary)return screenCanvas;
- const {width,height,mouth,time,eye,target}=FIELD_PORTRAIT;
+ const {width,height,time,eye,target}=FIELD_PORTRAIT;
  const {yaw,zoom}=fieldCardPose(pose);
  const portrait=document.createElement('canvas');portrait.width=width;portrait.height=height;
  const ink=portrait.getContext('2d');if(!ink)return screenCanvas;
@@ -525,7 +525,7 @@ function fieldCardPortrait(recipe,pose=FIELD_CARD_CAMERA){
   const triangles=[],view=BODIES[recipe.form].preview??1;
   const sz=recipe.size*view,ht=recipe.height*view;
   const orient=([x,y,z])=>position(x*sz,y*ht,z*sz,0,0,0,yaw);
-  assemble(partsLibrary,{design:recipe,palette:palettes[recipe.pal],time,phase:0,power:0,mouth,
+  assemble(partsLibrary,{design:recipe,palette:palettes[recipe.pal],time,phase:0,power:0,...idlePortraitPose(gesture,recipe),
    emit:(a,b,c,col,lit)=>triangles.push([orient(a),orient(b),orient(c),col,lit])});
   const points=triangles.flatMap(([a,b,c])=>[a,b,c]),floor=Math.min(...points.map(p=>p[1]));
   const wide=Math.max(...points.map(p=>Math.abs(p[0])));
@@ -1069,12 +1069,24 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])window.add
 $('#build-undo').addEventListener('click',()=>{showDesign(buildHistory.undo(),true,true,false);syncHistory();});
 $('#build-redo').addEventListener('click',()=>{showDesign(buildHistory.redo(),true,true,false);syncHistory();});
 const cardPreview=$('#gene-card-preview'),cardDistance=$('#gene-card-distance');
-let cardPose=FIELD_CARD_CAMERA,cardFrame=0,cardPointer=null;
+let cardPose=FIELD_CARD_CAMERA,cardGesture='chomp',cardFrame=0,cardPointer=null;
 const fieldCardFont=document.fonts?.load('24px Primordial').catch(()=>null);
 fieldCardFont?.then(()=>redrawFieldCard());
+function syncCardGesture(direction=0){
+ const choices=idlePortraitChoices(design);
+ let index=choices.findIndex(c=>c.id===cardGesture);
+ if(index<0)index=choices.findIndex(c=>c.id==='rest');
+ const choice=choices[(index+direction+choices.length)%choices.length];
+ cardGesture=choice.id;$('#gene-pose-name').textContent=choice.label;
+ cardPreview.setAttribute('aria-label','Field card preview: '+choice.label);
+}
+for(const [id,direction] of [['gene-pose-prev',-1],['gene-pose-next',1]]){
+ $('#'+id).addEventListener('click',()=>{syncCardGesture(direction);redrawFieldCard();});
+}
 function makeFieldCardPreview(){
  const recipe=specimen({...design,name:$('#specimen-name').value});
- return makeSpecimenCard({design:recipe,viewCanvas:fieldCardPortrait(recipe,cardPose),stage});
+ syncCardGesture();
+ return makeSpecimenCard({design:recipe,viewCanvas:fieldCardPortrait(recipe,cardPose,cardGesture),stage});
 }
 function redrawFieldCard(){
  const panel=cardPreview.closest('[data-maker-panel]');

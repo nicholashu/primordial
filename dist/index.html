@@ -117,9 +117,15 @@
    <div class="field-camera-rail"><div class="gene-card-controls" role="group" aria-label="Field card camera">
     <button id="gene-card-left" type="button" aria-label="Turn left on field card" title="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h9a5 5 0 0 1 5 5v4"/></svg></button>
     <button id="gene-card-right" type="button" aria-label="Turn right on field card" title="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 6 6-6 6m6-6h-9a5 5 0 0 0-5 5v4"/></svg></button>
-    <button id="gene-card-reset" type="button" aria-label="Reset field card pose" title="Reset pose"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
+    <button id="gene-card-reset" type="button" aria-label="Reset field card camera" title="Reset camera"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg></button>
    </div>
    <div class="gene-card-zoom"><label for="gene-card-distance">Zoom</label><input id="gene-card-distance" type="range" min="72" max="132" step="1" value="100"><output id="gene-card-zoom" for="gene-card-distance">100%</output></div></div>
+   <div class="field-card-pose-rail" role="group" aria-label="Creature pose">
+    <span aria-hidden="true">Pose</span>
+    <button id="gene-pose-prev" type="button" aria-label="Previous creature pose" title="Previous pose"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button>
+    <output id="gene-pose-name" aria-live="polite">Chomp</output>
+    <button id="gene-pose-next" type="button" aria-label="Next creature pose" title="Next pose"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+   </div>
   </section>
   <div class="gene-featured"><button id="gene-lab" type="button">Evolution Lab</button></div>
   <details class="gene-section"><summary>Collection</summary><div class="gene-details gene-collection">

@@ -301,3 +301,13 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #creator .gene-collection .game-choice-trigger{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #console #creator .gene-collection #load-specimen{min-width:52px;padding-inline:8px}
 #console #creator .gene-collection .gene-load>.game-choice{display:grid;margin:0;padding:0}
+
+#console #creator .field-card-pose-rail{
+ display:grid;grid-template-columns:auto 44px minmax(0,1fr) 44px;
+ align-items:center;gap:5px;padding:0 8px;border-top:1px solid #695579;background:#251b32;
+ font:12px/1.15 var(--pixel);text-transform:uppercase;color:#eadbb4;
+}
+#console #creator .field-card-pose-rail button{width:44px;min-height:44px;display:grid;place-items:center;background:none;border-color:transparent;box-shadow:none;padding:0}
+#console #creator .field-card-pose-rail button:hover{border-color:#9681ab;background:#39284d}
+#console #creator .field-card-pose-rail svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:square}
+#console #creator #gene-pose-name{color:#e5ef9e;text-align:center;min-width:0}

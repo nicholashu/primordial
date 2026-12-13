@@ -4,14 +4,23 @@ const quiet=Object.freeze({mouth:0,tongue:0,tilt:0,nod:0,squint:0,perk:0,tail:0,
 const nextPause=i=>[1.9,2.7,3.3,2.3,3.8][i%5];
 const eased=x=>Math.sin(Math.PI*x)**2;
 const gestures=[
- {name:'blink',duration:.28,pose:p=>({blinkPose:.83*eased(p)})},
- {name:'antennae',duration:.83,when:d=>d.crest!=='None',pose:p=>({crest:.09*eased(p)*Math.sin(p*2*Math.PI)})},
- {name:'tilt',duration:1.20,pose:p=>({tilt:.073*eased(p),nod:.026*eased(p)})},
- {name:'tail',duration:1.09,when:d=>d.tailPiece!=='tail-none',pose:p=>({tail:.16*eased(p)*Math.sin(p*2*Math.PI)})},
- {name:'chomp',duration:.85,pose:p=>({mouth:.52*eased(p),nod:.035*eased(p)})},
- {name:'wings',duration:.94,when:d=>d.backPiece==='back-wings',pose:p=>({wing:.114*eased(p)*Math.sin(p*2*Math.PI)})},
- {name:'blep',duration:.89,pose:p=>({mouth:.44*eased(p),tongue:.70*eased(p),nod:.025*eased(p)})},
+ {name:'blink',label:'Blink',portraitAt:0.5,duration:.28,pose:p=>({blinkPose:.83*eased(p)})},
+ {name:'antennae',label:'Antennae twitch',portraitAt:0.33,duration:.83,when:d=>d.crest!=='None',pose:p=>({crest:.09*eased(p)*Math.sin(p*2*Math.PI)})},
+ {name:'tilt',label:'Curious tilt',portraitAt:0.5,duration:1.20,pose:p=>({tilt:.073*eased(p),nod:.026*eased(p)})},
+ {name:'tail',label:'Tail swish',portraitAt:0.33,duration:1.09,when:d=>d.tailPiece!=='tail-none',pose:p=>({tail:.16*eased(p)*Math.sin(p*2*Math.PI)})},
+ {name:'chomp',label:'Chomp',portraitAt:0.5,duration:.85,pose:p=>({mouth:.52*eased(p),nod:.035*eased(p)})},
+ {name:'wings',label:'Wing flick',portraitAt:0.33,duration:.94,when:d=>d.backPiece==='back-wings',pose:p=>({wing:.114*eased(p)*Math.sin(p*2*Math.PI)})},
+ {name:'blep',label:'Tongue out',portraitAt:0.5,duration:.89,pose:p=>({mouth:.44*eased(p),tongue:.70*eased(p),nod:.025*eased(p)})},
 ];
+
+// Capture a fixed frame of the same gestures used by the live idle state machine.
+export function idlePortraitChoices(design={}){
+ return [{id:'rest',label:'Rest'},...gestures.filter(g=>!g.when||g.when(design)).map(g=>({id:g.name,label:g.label}))];
+}
+export function idlePortraitPose(id,design={}){
+ const g=gestures.find(g=>g.name===id&&(!g.when||g.when(design)));
+ return g?{...quiet,...g.pose(g.portraitAt)}:quiet;
+}
 
 // More of a breath than a bounce. The rig lifts the torso, not the soles.
 export function idleBob(time,enabled=true){

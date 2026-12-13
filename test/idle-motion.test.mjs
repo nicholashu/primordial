@@ -80,3 +80,19 @@ test('idle knees flex on the dip without shifting the feet, hip height or render
   assert.deepEqual(straight.filter(v=>v[1]<.014),flexed.filter(v=>v[1]<.014),legPiece);
  }
 });
+
+test('Field Card poses freeze the actual idle gestures and skip missing body parts',async()=>{
+ const {idlePortraitChoices,idlePortraitPose}=await import('../dist/idle-motion.mjs');
+ assert.deepEqual(idlePortraitChoices(design).map(c=>c.id),['rest','blink','antennae','tilt','tail','chomp','wings','blep']);
+ const bare={crest:'None',tailPiece:'tail-none',backPiece:'back-none'};
+ assert.deepEqual(idlePortraitChoices(bare).map(c=>c.id),['rest','blink','tilt','chomp','blep']);
+ assert(idlePortraitPose('blink',design).blinkPose>.8);
+ assert.equal(idlePortraitPose('chomp',design).mouth,.52);
+ assert(idlePortraitPose('blep',design).tongue>.6);
+ assert(Math.abs(idlePortraitPose('wings',design).wing)>.06);
+ assert(still(idlePortraitPose('wings',bare)));
+ const {readFileSync}=await import('node:fs');
+ const js=readFileSync(new URL('../dist/engine.mjs',import.meta.url),'utf8');
+ assert.match(js,/fieldCardPortrait\(recipe,cardPose,cardGesture\)/);
+ assert.match(js,/makeFieldCardPreview\(\)\.toBlob/);
+});
