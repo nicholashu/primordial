@@ -364,3 +364,35 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
 #creator .body-caption{width:100%;padding-right:2px}
 #body-label{float:right;font-size:.72em;color:#d4bddf;text-transform:uppercase;letter-spacing:0;padding-top:.17em}
 .hud-portrait canvas{position:static;width:96%;height:auto;image-rendering:pixelated;filter:sepia(.3) saturate(1.35)}
+
+/* Each part lives in its own control; the torso rail is not a preset picker. */
+#creator .piece-choices{
+ grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px;margin:7px 0 9px;min-width:0;
+}
+#creator .piece-choices>div{min-width:0}
+#creator .piece-choices label{display:block;margin:0 0 4px;text-transform:uppercase}
+#creator .piece-choices select{
+ display:block;width:100%;min-width:0;min-height:34px;
+ padding:3px 6px;border:2px solid #77618c;border-radius:4px;
+ background:#211831;color:#fcf0dc;font:clamp(10px,1.05vw,16px) var(--pixel);
+}
+#creator .piece-choices select:focus-visible{
+ outline:2px solid #e4fb77;outline-offset:1px;
+}
+#creator .specimen-actions{display:flex;flex-wrap:wrap;gap:6px}
+@media (max-width:780px) and (orientation:portrait){
+ #creator .piece-choices{gap:6px;margin:5px 0 7px}
+ #creator .piece-choices select{min-height:40px;font-size:12px}
+}
+@media (max-height:520px) and (orientation:landscape){
+ #creator .piece-choices{gap:6px;margin:4px 0 6px}
+ #creator .piece-choices label{margin-bottom:2px}
+ #creator .piece-choices select{min-height:31px;font-size:11px}
+}
+@media (min-width:781px) and (min-height:521px){
+ body[data-screen=lab] #creator{overflow:hidden}
+ #creator .builder-nav{position:relative;flex:none}
+ #creator .maker-panels{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding-bottom:7px}
+ #creator .specimen-readout{margin-top:0;flex:none}
+}

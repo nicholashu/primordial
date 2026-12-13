@@ -1,9 +1,12 @@
+import {assemble,loadPieces,PART_IDS,partDefaults} from './assembly.mjs';
 import {BODIES} from './bodies.mjs';
 import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap,dragTurn} from './core.mjs';
 import {TRACK,TRACK_END,evolve} from './gait.mjs';
 import {drawReferenceWobblet} from './wobblet.mjs';
 import {curveInverse,drawCurve} from './crt.mjs';
-import {DEFAULT,FORMS,PARTS,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
+import {DEFAULT,FORMS,PARTS,COLLECTION_LIMIT,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
+let partsLibrary=null;
+try{partsLibrary=await loadPieces();}catch(e){console.warn('Creature mesh library unavailable:',e);}
 const screenCanvas=document.querySelector('#scene');
 const frameContext=screenCanvas.getContext('2d');
 const noiseTile=document.createElement('canvas');
@@ -220,8 +223,10 @@ function drawCreature(){
  const view=(workshop?.92:1)*(BODIES[form].preview??1),sz=design.size*view,ht=design.height*view;
  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,0,z,face,race?raceTilt:0);
  disc(x-(workshop?0:.34*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.82)*sz,(workshop?.81:.47)*sz,rgb(workshop?0x45394c:0x373422),18);
- drawReferenceWobblet({design,palette:palettes[pal],time:t,step:Math.sin(race?racePhase:cycle),power,
-  emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit),
+ const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,
+  emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit)};
+ if(partsLibrary){assemble(partsLibrary,pose);return;}
+ drawReferenceWobblet({...pose,step:Math.sin(pose.phase),
   line:(a,b,ra,rb,col,n)=>stalk(transform(a),transform(b),ra*sz,rb*sz,col,n),
   bead:(p,[a,b,c],col,n,l)=>orb(...transform(p),a*sz,b*ht,c*sz,col,face,0,n,l)});
 }
@@ -271,9 +276,9 @@ function setClose(v){close=v;$('#view').setAttribute('aria-pressed',String(v));$
 function wanderMode(value){if(value)setClose(false);wander=value;goal=null;$('#wander').setAttribute('aria-pressed',String(wander));$('#wander').textContent=wander?'Take control':'Auto-walk';$('#mode').textContent=wander?'AUTONOMOUS WALK':'HABITAT 01';}
 let portraitId=-1;
 function refreshHud(){
- if(portraitId!==form){
-  const thumb=bodyRail.querySelector('[data-form="'+form+'"] canvas');const panel=$('.hud-portrait');
-  if(thumb&&panel){const canvas=document.createElement('canvas');canvas.width=thumb.width;canvas.height=thumb.height;canvas.getContext('2d')?.drawImage(thumb,0,0);panel.replaceChildren(canvas);portraitId=form;}
+ if(screen==='play'&&portraitId!==form){
+  const panel=$('.hud-portrait');
+  if(panel){panel.replaceChildren();drawBodyThumb(panel,form,design);portraitId=form;}
  }
  const n=seeds.filter(s=>s.found).length;
  $('#hud-food').textContent=n+'/3';$('#hud-check').textContent=n===3?'✓':'□';
@@ -307,7 +312,7 @@ function showTrialLog(){
  $('#trial-log').replaceChildren(...cells);
 }
 function setRaceControls(on){
- for(const el of document.querySelectorAll('[data-form],[data-part],#body-prev,#body-next,#head-range,#body-size,#body-height,#pigment-strength,#stride,#wander,#shuffle-specimen,#reset-specimen,#load-specimen'))el.disabled=on;
+ for(const el of document.querySelectorAll('[data-form],[data-part],#body-prev,#body-next,#head-piece,#leg-piece,#tail-piece,#back-piece,#save-as-new,#head-range,#body-size,#body-height,#pigment-strength,#stride,#wander,#shuffle-specimen,#reset-specimen,#load-specimen'))el.disabled=on;
  if(!on)$('#load-specimen').disabled=!$('#saved-specimens').value;
  $('#trial-step').hidden=!on||raceComplete;$('#trial-reset').hidden=!on;
  $('#trial-replay').disabled=!on||!raceComplete;
@@ -438,7 +443,8 @@ function showDesign(raw,inspect=false){
  $('#stride').value=Math.round(stretch*100);$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';
  $('#head-range').value=Math.round(design.head*100);$('#head-val').textContent=Math.round(design.head*100)+'%';
  for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']]){const v=Math.round(design[k]*100);$('#'+id).value=v;$('#'+(k==='pigment'?'pigment':id)+'-val').textContent=v+'%';}
- $('#body-label').textContent=names[form];
+ for(const [id,key] of Object.entries(partFields))if(partsLibrary)$('#'+id).value=design[key];
+ portraitId=-1;$('#body-label').textContent=names[form];
  $('#species').textContent=design.name||names[form];$('#speciesCopy').textContent=copy[form];$('#speciesNo').textContent=String(form+1).padStart(3,'0');
  $('#specimen-name').value=design.name;
  if(inspect&&!race){if(wander)wanderMode(false);setClose(true);}
@@ -454,6 +460,13 @@ $('#stride').addEventListener('input',e=>updateDesign({stride:Number(e.target.va
 for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']])$('#'+id).addEventListener('input',e=>updateDesign({[k]:Number(e.target.value)/100}));
 $('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.value)/100}));
 const bodyRail=$('#body-options'),bodyPrev=$('#body-prev'),bodyNext=$('#body-next');
+const partFields={'head-piece':'headPiece','leg-piece':'legPiece','tail-piece':'tailPiece','back-piece':'backPiece'};
+for(const [id,key] of Object.entries(partFields)){
+ const picker=$('#'+id);
+ if(!partsLibrary){picker.disabled=true;continue;}
+ picker.replaceChildren(...PART_IDS[key].map(id=>new Option(partsLibrary.get(id).label,id)));
+ picker.addEventListener('change',()=>updateDesign({[key]:picker.value}));
+}
 function bodyArrows(){
  if(!bodyRail)return;
  bodyPrev.disabled=!!race||bodyRail.scrollLeft<=2;
@@ -468,7 +481,7 @@ function revealSelectedBody(smooth=false){
  }
  bodyArrows();
 }
-function drawBodyThumb(node,index){
+function drawBodyThumb(node,index,recipe=null){
  const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;canvas.setAttribute('aria-hidden','true');
  const g=canvas.getContext('2d');if(!g)return;
 
@@ -476,8 +489,10 @@ function drawBodyThumb(node,index){
  const uv=([x,y,z])=>[z*.918+x*.4,-y+.10*z-.10*x,.92*x-.36*z];
  function poly(points,col,kind=0,width=1){const f=points.map(uv);positions.push(...f);pieces.push({f,col,kind,width,z:f.reduce((d,p)=>d+p[2],0)/f.length});}
  const palette=[rgb(0xa18ac4),rgb(0xe3d2f0),rgb(0x584569),rgb(0xe19bbc)];
- drawReferenceWobblet({design:specimen({...DEFAULT,form:index,pal:2,crest:BODIES[index].crest,marks:'Plain'}),palette,time:1,step:0,power:0,
-  emit:(a,b,c,col)=>poly([a,b,c],col),
+ const model={design:recipe??specimen({...DEFAULT,form:index,...partDefaults(index),pal:2,crest:BODIES[index].crest,marks:'Plain'}),palette:recipe?palettes[recipe.pal]:palette,time:1,step:0,power:0,
+  emit:(a,b,c,col)=>poly([a,b,c],col)};
+ if(partsLibrary)assemble(partsLibrary,{...model,torsoOnly:!recipe});
+ else drawReferenceWobblet({...model,
   line:(a,b,ra,rb,col)=>poly([a,b],col,1,(ra+rb)*.5),
   bead:(p,r,col)=>{const [x,y,z]=p;poly([[x,y+r[1],z],[x+r[0],y,z],[x,y-r[1],z],[x-r[0],y,z]],col);}
  });
@@ -507,7 +522,7 @@ bodyRail.addEventListener('keydown',e=>{
 });
 for(const b of document.querySelectorAll('[data-form]')){
  const i=Number(b.dataset.form);drawBodyThumb(b.querySelector('.body-thumbnail'),i);
- b.addEventListener('click',()=>updateDesign({form:i,...(design.crest===BODIES[form].crest?{crest:BODIES[i].crest}:{})}));
+ b.addEventListener('click',()=>updateDesign({form:i}));
 }
 
 for(const b of document.querySelectorAll('[data-pal]'))b.addEventListener('click',()=>updateDesign({pal:Number(b.dataset.pal)}));
@@ -520,17 +535,21 @@ $('#load-specimen').addEventListener('click',()=>{
  const item=collection.find(o=>o.id===$('#saved-specimens').value);
  if(!item||race)return;editingId=item.id;showDesign(item.design,true);$('#creator-status').textContent='Loaded '+item.design.name+'.';
 });
-$('#save-specimen').addEventListener('click',()=>{
- if(!editingId&&collection.length>=8){$('#creator-status').textContent='Collection full. Load a creature to update it.';return;}
- const id=editingId||(crypto.randomUUID?.()||Date.now().toString(36));
+function storeCurrent(asNew){
+ if(race)return;
+ if((asNew||!editingId)&&collection.length>=COLLECTION_LIMIT){$('#creator-status').textContent='Collection full. Load a creature to update it.';return;}
+ const id=(!asNew&&editingId)||(crypto.randomUUID?.()||Date.now().toString(36));
  try{
   collection=saveSpecimen(db,collection,{...design,name:$('#specimen-name').value},id);
   editingId=id;showDesign(collection[0].design,false);updateCollection();$('#creator-status').textContent='Saved '+collection[0].design.name+' on this browser.';
  }catch{$('#creator-status').textContent='This browser blocked local saving.';}
-});
+}
+$('#save-specimen').addEventListener('click',()=>storeCurrent(false));
+$('#save-as-new').addEventListener('click',()=>storeCurrent(true));
 $('#shuffle-specimen').addEventListener('click',()=>{editingId='';showDesign(shuffleSpecimen(),true);$('#creator-status').textContent='New random creature. Save it if you like it.';});
 $('#reset-specimen').addEventListener('click',()=>{editingId='';showDesign(DEFAULT,true);makerTab('shape');$('#creator-status').textContent='Reset. Your saved creatures are unchanged.';});
 updateCollection();showDesign(DEFAULT);
+if(!partsLibrary)$('#creator-status').textContent='Part library could not load. Reload to edit parts.';
 try{crt=window.localStorage.getItem('primordial.crt')!=='false';}catch{}
 document.body.dataset.crt=crt?'on':'off';$('#crt-toggle').setAttribute('aria-pressed',String(crt));
 const valleyPlate=new Image();valleyPlate.onload=()=>{document.body.dataset.valley='on';};valleyPlate.src='./violet-flats.webp';
