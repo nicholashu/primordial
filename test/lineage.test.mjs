@@ -4,7 +4,7 @@ import {DEFAULT} from '../dist/creator.mjs';
 import {readFileSync} from 'node:fs';
 import {indexPieces} from '../dist/assembly.mjs';
 import {runHeadlessTrial} from '../dist/headless.mjs';
-import {readLineage,writeLineage,addSpecimen,addTrial,decodeLineage,encodeLineage,LINEAGE_KEY,LINEAGE_LIMITS} from '../dist/lineage.mjs';
+import {readLineage,writeLineage,addSpecimen,addTrial,removeTrial,decodeLineage,encodeLineage,LINEAGE_KEY,LINEAGE_LIMITS} from '../dist/lineage.mjs';
 
 const fresh=()=>({version:1,specimens:[],trials:[]});
 function memory(){
@@ -103,4 +103,13 @@ test('portable backup round-trips ancestry and replay without using browser stor
  assert.equal(decodeLineage(JSON.stringify({...s,specimens:s.specimens.slice(1)})),null);
  assert.equal(decodeLineage(' '.repeat(LINEAGE_LIMITS.serializedChars+1)),null);
  assert.equal(decodeLineage(JSON.stringify({...s,trials:[...s.trials,...s.trials]})),null);
+});
+
+test('removing a replay is immutable and preserves all specimens and parent links',()=>{
+ let s=addSpecimen(fresh(),specimen('a'));s=addSpecimen(s,specimen('b','a'));
+ s=addTrial(s,{id:'t',specimenId:'b',result:run});
+ assert.equal(removeTrial(s,'unknown'),s);
+ const removed=removeTrial(s,'t');
+ assert.deepEqual(removed.specimens,s.specimens);
+ assert.equal(removed.trials.length,0);assert.equal(s.trials.length,1);
 });

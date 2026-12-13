@@ -35,7 +35,7 @@
 <aside id="creator" aria-label="Manual character creator"><div class="specimen">SPECIMEN / <span id="speciesNo">001</span></div><h2 id="species">Bogbean</h2><p id="speciesCopy">A curious little amphibian built for a soft landing.</p>
 <div class="builder-nav" role="group" aria-label="Creator sections"><button type="button" data-maker-tab="shape" aria-pressed="true">BODY</button><button type="button" data-maker-tab="details" aria-pressed="false">DETAILS</button><button type="button" data-maker-tab="colour" aria-pressed="false">COLOUR</button><button type="button" data-maker-tab="gene" aria-pressed="false">GENE</button></div>
 <div class="maker-panels"><div data-maker-panel="shape">
-<div class="guide-workshop-actions"><button id="rig-toggle" type="button" aria-controls="rig-panel" aria-expanded="false">Edit anatomy</button><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide">Field guide</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden>Compare last run</button></div>
+<div class="guide-workshop-actions"><button id="rig-toggle" type="button" aria-controls="rig-panel" aria-expanded="false">Edit anatomy</button><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide">Field guide</button><button id="game-modes-open" type="button" aria-haspopup="dialog" aria-controls="game-modes">Modes</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden>Compare last run</button></div>
 <fieldset><legend class="body-caption">TORSO <span id="body-label" class="choice-label">WOBBLET</span></legend>
 <div class="body-chooser">
 <button type="button" class="body-page" id="body-prev" aria-label="Previous torsos" aria-controls="body-options" disabled><span aria-hidden="true"></span></button>
@@ -154,6 +154,15 @@
   <button id="expedition-workshop" type="button">Back to workshop</button>
 </div>
 </dialog>
+<dialog id="game-modes" aria-labelledby="mode-menu-title"><section class="lab-shell">
+<header class="lab-top"><div><span class="lab-kicker">PRIMORDIAL / CHOOSE A MODE</span><h2 id="mode-menu-title">Where to?</h2></div><button type="button" id="game-modes-close">Close</button></header>
+<div class="game-modes-grid">
+<button id="mode-expedition" type="button"><strong>Expedition</strong><small>Cross three habitats and record discoveries.</small></button>
+<button id="mode-roam" type="button"><strong>Free Walk</strong><small>Explore and investigate the island. No test to pass.</small></button>
+<button id="mode-evolution" type="button"><strong>Evolution Lab</strong><small>Compare creatures, footwork and recorded trials.</small></button>
+<button id="mode-gait" type="button"><strong>Gait Trials</strong><small>Watch an automatic stride experiment.</small></button>
+<a href="./course-builder.html"><strong>Course Builder</strong><small>Design and play a custom crossing in 3D.</small></a>
+</div></section></dialog>
 <dialog id="crossing-compare" aria-labelledby="compare-title" aria-describedby="compare-caption">
 <div class="lab-shell"><header class="lab-top"><div><span class="lab-kicker">WORKSHOP / CROSSING NOTES</span><h2 id="compare-title">Compare last run</h2><p id="compare-caption"></p></div><button id="compare-close" type="button">Close</button></header>
 <div class="compare-pair"><figure><figcaption>Last run</figcaption><div id="compare-before"></div></figure><figure><figcaption>Current build</figcaption><div id="compare-after"></div></figure></div>

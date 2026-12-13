@@ -125,3 +125,16 @@ body[data-lab-replay=on] #burrow-hud,body[data-lab-replay=on] .touch,body[data-l
 .lab-branch .lab-record-main{min-width:0;overflow-wrap:anywhere}
 .lab-branch button{padding-inline:6px;min-height:34px}
 @media(pointer:coarse){.lab-branch button{min-height:44px}}
+
+#creator #game-modes-open{min-height:40px;padding:3px 8px;background:#332443;color:#ffe9c2;font:clamp(10px,1vw,13px) var(--pixel);border:1px solid #9b7caf}
+#game-modes{width:min(530px,calc(100% - 18px));max-height:calc(100dvh - 24px);overflow:auto;margin:auto;padding:0;border:3px solid #a68bc1;border-radius:8px;background:#241932;color:#f8ebd7}
+#game-modes::backdrop{background:#110921d7}
+#game-modes .lab-shell{padding:clamp(9px,4vw,22px)}
+.game-modes-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.game-modes-grid :is(button,a){display:grid;gap:4px;place-content:start;min-width:0;background:#332344;border:1px solid #9f7bb7;padding:10px;text-align:left;text-decoration:none;color:#f6e5bf;border-radius:4px;min-height:54px}
+.game-modes-grid strong{font:16px/1.12 var(--pixel);text-transform:uppercase}
+.game-modes-grid small{font: .75rem/1.32 system-ui,sans-serif;color:#dac9e8}
+@media(max-width:430px){.game-modes-grid{grid-template-columns:1fr}}
+
+.lab-replay-manage{grid-column:1/-1;color:#d2bbdf;font: .69rem/1.3 ui-monospace,monospace}
+.lab-replay-manage summary{cursor:pointer;padding-block:4px}.lab-replay-manage p{margin:2px 0 6px}

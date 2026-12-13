@@ -122,3 +122,11 @@ export function addTrial(state,item){
  const clean=eligibleTrial(item,new Set(current.specimens.map(s=>s.id)),new Set(current.trials.map(t=>t.id)));
  return clean?{...current,trials:[...current.trials,clean]}:state;
 }
+
+// Removing one replay leaves ancestry and specimens intact. Persist only if
+// the write succeeds; the UI asks for confirmation before calling this.
+export function removeTrial(state,id){
+ if(!idOk(id)||!state?.trials?.some(t=>t.id===id))return state;
+ const current=normalize(state);
+ return {...current,trials:current.trials.filter(t=>t.id!==id)};
+}

@@ -1057,6 +1057,16 @@ const evolutionLab=createEvolutionLab($('#evolution-lab'),{
  replay:beginLabReplay,renderCreature:(node,d)=>drawBodyThumb(node,d.form,d),
  openGait:()=>selectScreen('trials'),
 });
+const modeMenu=$('#game-modes'),modeOpener=$('#game-modes-open');
+modeOpener.addEventListener('click',()=>modeMenu.showModal());
+$('#game-modes-close').addEventListener('click',()=>modeMenu.close());
+modeMenu.addEventListener('close',()=>{if(screen==='lab'&&!document.querySelector('dialog[open]'))modeOpener.focus({preventScroll:true});});
+const chooseMode=(id,action)=>$('#'+id).addEventListener('click',()=>{modeMenu.close();action();});
+if(sandbox)$('#mode-expedition strong').textContent='Test course';
+chooseMode('mode-expedition',()=>{if(sandbox)launchSandbox();else if(campaign?.finished)openJournal();else launchHabitat();});
+chooseMode('mode-roam',()=>selectScreen('play','roam'));
+chooseMode('mode-evolution',()=>evolutionLab.open(stage));
+chooseMode('mode-gait',()=>selectScreen('trials'));
 for(const id of ['open-evolution-lab','gene-lab'])$('#'+id).addEventListener('click',()=>evolutionLab.open(stage));
 campaign=readCampaign(db);stage=furthest();
 updateCollection();showDesign(campaign?.design??DEFAULT,false,false);buildHistory.reset(design);syncHistory();syncCampaignButton();

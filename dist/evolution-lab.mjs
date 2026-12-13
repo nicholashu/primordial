@@ -4,7 +4,7 @@ import {makeChallengeCode,parseChallengeCode} from './field-cards.mjs';
 import {generateVariants} from './variants.mjs';
 import {runHeadlessTrial} from './headless.mjs';
 import {runDirector} from './director.mjs';
-import {addSpecimen,addTrial,decodeLineage,encodeLineage,LINEAGE_LIMITS,readLineage,writeLineage} from './lineage.mjs';
+import {addSpecimen,addTrial,removeTrial,decodeLineage,encodeLineage,LINEAGE_LIMITS,readLineage,writeLineage} from './lineage.mjs';
 import {HABITATS} from './burrow.mjs';
 import {describeChanges} from './build-history.mjs';
 import {specimen} from './creator.mjs';
@@ -72,7 +72,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   for(const node of root.querySelectorAll('[data-lab-run], #lab-stage, #lab-route, #lab-director-crouch, #lab-footwork'))node.disabled=busy||!pieces;
   $('#lab-cancel').hidden=!busy;
   $('#lab-save-note').textContent=root.dataset.storage==='volatile'?'Browser storage is unavailable. This session’s results have not been saved.':
-   lineage.trials.length+' / '+LINEAGE_LIMITS.trials+' replay slots used. Your campaign and collection are separate.';
+   lineage.trials.length+' / '+LINEAGE_LIMITS.trials+' replay slots used. '+(lineage.trials.length>=LINEAGE_LIMITS.trials?'Back up the journal, then use Manage replay to free a slot. ':'')+'Your campaign and collection are separate.';
  }
  function button(text,fn,cls=''){
   const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;
@@ -106,7 +106,15 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
    const parentRun=p?records.find(f=>f.specimenId===p.id&&f.result.route===t.result.route&&f.result.seed===t.result.seed&&(f.result.movementPolicy??'ordinary')===(t.result.movementPolicy??'ordinary')):null;
    const replayBtn=button('Replay',()=>{root.close();replay(t.result,creature.design,parentRun?.result,p?.design);});
    const use=button('Fork',()=>{parentId=creature.id;workingParent=creature.design;list=[];last=[];apply(creature.design);root.close();});
-   row.append(head,result,replayBtn,use);return row;
+   const manage=el('details',null,'lab-replay-manage'),summary=el('summary','Manage replay');
+   const caution=el('p','This removes one saved replay. Its specimen and ancestry are kept.');
+   const discard=button('Remove this replay',()=>{
+    if(busy)return;
+    const next=removeTrial(lineage,t.id);
+    if(next===lineage||!writeLineage(storage,next)){statusText('Could not remove this replay. The journal is unchanged.');return;}
+    lineage=next;root.dataset.storage='saved';archive();sync();statusText('Replay removed. Its specimen and ancestry are still in the journal.');
+   });
+   manage.append(summary,caution,discard);row.append(head,result,replayBtn,use,manage);return row;
   }).filter(Boolean);
   $('#lab-archive').replaceChildren(...(rows.length?rows:[el('p','No saved trials for this habitat.','lab-empty')]));
  }
