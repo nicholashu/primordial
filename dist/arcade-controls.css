@@ -271,3 +271,12 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #creator #rig-walk{min-height:44px;white-space:nowrap}
 #console #rig-overlay .rig-handle,#console #rig-angle-value{font:normal 16px/1 var(--pixel);font-synthesis:none}
 #console #rig-overlay .rig-handle{font-size:16px;letter-spacing:0}
+
+#console #creator .gene-page label{font:14px/1.25 var(--pixel);text-transform:uppercase;letter-spacing:.025em}
+#console #creator .gene-collection .gene-load{align-items:center}
+#console #creator .gene-collection :is(#load-specimen,.game-choice-trigger){
+ box-sizing:border-box;height:44px;min-height:44px;margin:0;align-self:center;
+}
+#console #creator .gene-collection .game-choice-trigger{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#console #creator .gene-collection #load-specimen{min-width:52px;padding-inline:8px}
+#console #creator .gene-collection .gene-load>.game-choice{display:grid;margin:0;padding:0}
