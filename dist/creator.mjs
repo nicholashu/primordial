@@ -1,29 +1,30 @@
 import {clamp} from './core.mjs';
 export const SPECIMEN_KEY='primordial.creatures.v1';
-export const FORMS=['Bogbean','Moss Sprout','Pond Skitter'];
+export const FORMS=['Bogbean','Moss Sprout','Pond Skitter','Wobblet'];
 export const PARTS={
- eyes:['Round','Sleepy','Cyclops'],
- crest:['Sprouts','Fins','Antlers','None'],
+ eyes:['Round','Slit','Sleepy','Cyclops'],
+ crest:['Sprouts','Fins','Antlers','Leaves','None'],
  tail:['Bud','Fin','Stinger','None'],
  marks:['Freckles','Stripe','Plain'],
 };
-export const DEFAULT=Object.freeze({form:0,pal:0,stride:.3,head:1,eyes:'Round',crest:'Sprouts',tail:'Bud',marks:'Freckles',name:''});
+export const DEFAULT=Object.freeze({form:3,pal:4,stride:.59,head:1,size:1,height:1,pigment:.55,eyes:'Round',crest:'Leaves',tail:'Bud',marks:'Freckles',name:''});
 const bounded=(v,fallback,min,max)=>Number.isFinite(v)?clamp(v,min,max):fallback;
 export function specimen(raw={}){
  if(typeof raw!=='object'||raw===null||Array.isArray(raw))raw={};
  const part=k=>PARTS[k].includes(raw[k])?raw[k]:DEFAULT[k];
  return {
-  form:Math.round(bounded(raw.form,0,0,2)),
-  pal:Math.round(bounded(raw.pal,0,0,3)),
-  stride:bounded(raw.stride,.3,0,1),
+  form:Math.round(bounded(raw.form,DEFAULT.form,0,3)),
+  pal:Math.round(bounded(raw.pal,DEFAULT.pal,0,7)),
+  stride:bounded(raw.stride,DEFAULT.stride,0,1),
   head:bounded(raw.head,1,.75,1.35),
+  size:bounded(raw.size,1,.75,1.25),height:bounded(raw.height,1,.75,1.3),pigment:bounded(raw.pigment,.55,0,1),
   eyes:part('eyes'),crest:part('crest'),tail:part('tail'),marks:part('marks'),
   name:typeof raw.name==='string'?raw.name.trim().slice(0,28):'',
  };
 }
 export function shuffleSpecimen(rand=Math.random){
  const pick=a=>a[Math.min(a.length-1,Math.floor(rand()*a.length))];
- return specimen({form:Math.floor(rand()*3),pal:Math.floor(rand()*4),stride:Math.round(rand()*100)/100,
+ return specimen({form:Math.floor(rand()*4),pal:Math.floor(rand()*8),stride:Math.round(rand()*100)/100,
  head:Math.round((.8+rand()*.45)*100)/100,eyes:pick(PARTS.eyes),crest:pick(PARTS.crest),tail:pick(PARTS.tail),marks:pick(PARTS.marks),
  name:pick(['Fern','Pebble','Pip','Miso','Mochi','Noodle','Glim','Flick'])});
 }
