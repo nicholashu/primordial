@@ -75,3 +75,22 @@ test('normalization bounds malformed data, gives independent unique IDs and avoi
  const empty=spineEnvelope(null);
  assert.ok(empty.center(.7).every(Number.isFinite)&&empty.radius(.7)>0);
 });
+
+test('leg angle changes mirrored foot direction and actual rendered geometry',async()=>{
+ const {indexPieces,creatureRig,assemble}=await import('../dist/assembly.mjs');
+ const {specimen,DEFAULT}=await import('../dist/creator.mjs');
+ const parts=indexPieces(torsos,JSON.parse(readFileSync(new URL('../dist/parts-appendages.json',import.meta.url),'utf8')));
+ const design=angle=>specimen({...DEFAULT,rig:{legs:[{...manual,angle}]}});
+ const a=design(-.6),b=design(.6),la=creatureRig(parts,a).legs,lb=creatureRig(parts,b).legs;
+ assert.deepEqual(la.map(l=>l.hip),lb.map(l=>l.hip));
+ assert.ok(la.every((l,i)=>Math.hypot(l.foot[0]-lb[i].foot[0],l.foot[2]-lb[i].foot[2])>.1));
+ const emit=d=>{const out=[];assemble(parts,{design:d,palette:Array.from({length:4},()=>[.5,.5,.5]),emit:(...args)=>out.push(args)});return out;};
+ assert.notDeepEqual(emit(a),emit(b));
+});
+
+test('Anatomy uses tabs to exit and only shows a prompt during leg placement',()=>{
+ const read=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
+ assert.doesNotMatch(read('index.html'),/id="rig-close"/);
+ assert.match(read('index.html'),/id="rig-status" role="status" hidden/);
+ assert.match(read('rig-ui.mjs'),/status.hidden=!placement/);
+});

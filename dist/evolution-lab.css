@@ -92,11 +92,22 @@ body[data-lab-replay=on] #burrow-hud,body[data-lab-replay=on] .touch,body[data-l
 .compare-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .compare-pair figure{min-width:0;margin:0;padding:6px;background:#30213e;border:1px solid #795f92;border-radius:5px;text-align:center}
 .compare-pair div{display:grid;justify-items:center;overflow-wrap:anywhere;font-size:.78rem}
-.compare-pair canvas{width:min(100%,145px);height:auto;image-rendering:pixelated}
+.compare-pair canvas{position:static;width:min(100%,145px);height:auto;max-height:100%;object-fit:contain;image-rendering:pixelated}
 .compare-pair figcaption{font:13px var(--pixel);color:#e4dbab}
 .compare-metrics{width:100%;border-collapse:collapse;text-align:left;font: .78rem/1.36 ui-monospace,monospace}
 .compare-metrics :is(th,td){padding:4px 6px;border-bottom:1px solid #735982}
-#compare-edits{font: .82rem/1.4 ui-monospace,monospace;color:#e5f8a5}
+#crossing-compare .lab-top h2{font:clamp(18px,4vw,25px)/1.14 var(--pixel);margin:0}
+#crossing-compare .lab-top #compare-caption{font:500 13px/1.36 system-ui,sans-serif;margin:7px 0 0}
+#crossing-compare .compare-pair figure{gap:4px;padding:7px 5px}
+#crossing-compare .compare-pair :is(#compare-before,#compare-after){grid-template-rows:clamp(66px,15vw,99px) auto;align-items:center;gap:2px}
+#crossing-compare .compare-pair figcaption{font-size:12px}
+#crossing-compare .compare-metrics{margin:9px 0}
+#compare-changes[hidden],#compare-unchanged[hidden]{display:none}
+#compare-changes{border:1px solid #79658c;border-radius:5px;background:#2e203e;padding:5px 9px}
+#compare-changes summary{cursor:pointer;padding:6px 0;font:13px var(--pixel);color:#e5f8a5}
+#compare-edits{margin:2px 0 7px;padding-inline-start:17px;font:500 12px/1.45 system-ui,sans-serif;color:#eadcf1;overflow-wrap:anywhere}
+#compare-edits li+li{margin-top:4px}
+#crossing-compare .lab-evidence{font:12px/1.4 system-ui,sans-serif;margin:9px 0 0}
 
 #route-assist{pointer-events:auto;display:block;margin-top:4px;min-width:72px;min-height:44px;padding:3px 6px;border:1px solid #a288b7;background:#302443;color:#eee8d3;font: .69rem/1.2 ui-monospace,monospace}
 #route-assist[aria-pressed=true]{background:#414a35;color:#e8fab4;border-color:#c5d985}

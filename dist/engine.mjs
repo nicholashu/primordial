@@ -1039,7 +1039,11 @@ compareOpen.addEventListener('click',()=>{
   const tr=document.createElement('tr'),th=compareCell('th',m.label);th.scope='row';
   tr.append(th,compareCell('td',m.previous),compareCell('td',m.current));return tr;
  }));
- $('#compare-edits').textContent=changes.length?changes.join(' · '):'No recipe changes. Crouching changes posture during play, not the saved build.';
+ const edits=$('#compare-changes');
+ edits.open=false;edits.hidden=!changes.length;
+ $('#compare-unchanged').hidden=!!changes.length;
+ $('#compare-edits-label').textContent='Build changes ('+changes.length+')';
+ $('#compare-edits').replaceChildren(...changes.map(change=>compareCell('li',change)));
  crossingCompare.showModal();
 });
 $('#compare-close').addEventListener('click',()=>crossingCompare.close());

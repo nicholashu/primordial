@@ -402,8 +402,6 @@ body[data-screen=lab][data-rig-edit=on] #rig-overlay{display:block}
  background:#d7ed81;border-color:#fbffc0;box-shadow:0 0 0 2px #412e54,0 0 9px #e6f390b8;
 }
 #rig-overlay .rig-handle:active{cursor:grabbing}
-#creator .rig-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:6px}
-#creator .rig-heading h2{margin:0;font:clamp(14px,2vw,22px) var(--pixel);color:#f5dbfa}
 #rig-panel .rig-tool-row,#rig-panel .rig-action-row,#rig-panel .rig-footer{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
 }
@@ -415,7 +413,7 @@ body[data-screen=lab][data-rig-edit=on] #rig-overlay{display:block}
  font:clamp(10px,1.15vw,16px) var(--pixel);
 }
 #creator #rig-panel button:focus-visible,#creator .builder-nav button:focus-visible{outline:2px solid #effb8a;outline-offset:1px}
-#creator #rig-panel button[aria-pressed=true],#creator #rig-close,#creator #rig-walk{
+#creator #rig-panel button[aria-pressed=true],#creator #rig-walk{
  background:#d9ef83;color:#281b31;border-color:#f2ffa4;
 }
 #creator #rig-panel button:disabled{opacity:.5;cursor:default}

@@ -29,4 +29,14 @@ test('Field Guide, Modes and Compare live under Field Kit, not Body',()=>{
  assert.doesNotMatch(body,/game-modes-open|compare-crossing|data-field-guide-open/);
  assert.match(kit,/class="guide-workshop-actions kit-utilities"[\s\S]*data-field-guide-open[\s\S]*id="game-modes-open"[\s\S]*id="compare-crossing"/);
  assert.match(doc,/data-maker-tab="gene"[^>]*aria-label="Field Kit"/);
+ assert.match(kit,/aria-labelledby="field-kit-tab"/);
+ assert.doesNotMatch(kit,/<h[1-6][^>]*>Field Kit<\/h[1-6]>/);
+});
+
+test('only the game scene is absolutely positioned, and comparison previews stay in flow',()=>{
+ const css=src('style.css');
+ assert.doesNotMatch(css,/(^|})canvas\{[^}]*position:absolute/);
+ assert.match(css,/#scene\{position:absolute/);
+ assert.match(src('evolution-lab.css'),/\.compare-pair canvas\{position:static/);
+ assert.match(src('index.html'),/<details id="compare-changes"/);
 });

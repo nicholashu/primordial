@@ -199,3 +199,5 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
  min-height:44px;font:11px/1.17 var(--pixel);white-space:normal;padding:4px 3px;
 }
 #console #creator .builder-nav [data-maker-tab=gene]{line-height:1.1;white-space:normal}
+#console #rig-angle-value{margin-inline-start:auto;color:#dced98;font-variant-numeric:tabular-nums}
+#console #rig-status[hidden]{display:none}

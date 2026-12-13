@@ -43,7 +43,7 @@
 <div class="touch" aria-label="Movement controls"><button data-key="ArrowUp" aria-label="Move up">▲</button><button data-key="ArrowLeft" aria-label="Move left">◀</button><button data-key="ArrowDown" aria-label="Move down">▼</button><button data-key="ArrowRight" aria-label="Move right">▶</button></div>
 </section>
 <aside id="creator" aria-label="Manual character creator"><div class="specimen">SPECIMEN / <span id="speciesNo">001</span></div><h2 id="species">Bogbean</h2><p id="speciesCopy">A curious little amphibian built for a soft landing.</p>
-<div class="builder-nav" role="group" aria-label="Creator sections"><button type="button" data-maker-tab="shape" aria-pressed="true">BODY</button><button id="rig-toggle" type="button" data-maker-tab="anatomy" aria-controls="rig-panel" aria-pressed="false">ANATOMY</button><button type="button" data-maker-tab="details" aria-pressed="false">DETAILS</button><button type="button" data-maker-tab="colour" aria-pressed="false">COLOUR</button><button type="button" data-maker-tab="gene" aria-pressed="false" aria-label="Field Kit">FIELD KIT</button></div>
+<div class="builder-nav" role="group" aria-label="Creator sections"><button type="button" data-maker-tab="shape" aria-pressed="true">BODY</button><button id="rig-toggle" type="button" data-maker-tab="anatomy" aria-controls="rig-panel" aria-pressed="false">ANATOMY</button><button type="button" data-maker-tab="details" aria-pressed="false">DETAILS</button><button type="button" data-maker-tab="colour" aria-pressed="false">COLOUR</button><button type="button" id="field-kit-tab" data-maker-tab="gene" aria-pressed="false" aria-label="Field Kit">FIELD KIT</button></div>
 <div class="maker-panels"><div data-maker-panel="shape">
 
 <fieldset><legend class="body-caption">TORSO <span id="body-label" class="choice-label">WOBBLET</span></legend>
@@ -99,8 +99,8 @@
 <fieldset><legend>MARKINGS</legend><div class="part-options"><button data-part="marks" data-value="Freckles" aria-pressed="true">Freckles</button><button data-part="marks" data-value="Stripe" aria-pressed="false">Stripe</button><button data-part="marks" data-value="Plain" aria-pressed="false">Plain</button></div></fieldset></div>
 <div data-maker-panel="colour" hidden><div id="full-colours"></div><fieldset class="trail-colours"><legend>Trail pigments</legend><div id="trail-pigments"></div><small>Discover both routes in a habitat to unlock its pigment.</small></fieldset><label for="pigment-strength" class="range tint-note">PIGMENT <output id="pigment-val">55%</output></label><input id="pigment-strength" type="range" min="0" max="100" value="55"></div>
 <div data-maker-panel="gene" hidden>
- <section class="gene-page specimen-save" aria-labelledby="gene-title">
-  <header><h3 id="gene-title">Field Kit</h3><p>Name your creature, keep a copy, or take it into the lab.</p></header>
+ <section class="gene-page specimen-save" aria-labelledby="field-kit-tab">
+  <p>Name your creature, keep a copy, or take it into the lab.</p>
   <div class="guide-workshop-actions kit-utilities" role="group" aria-label="Field Kit shortcuts"><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide">Field guide</button><button id="game-modes-open" type="button" aria-haspopup="dialog" aria-controls="game-modes">Modes</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden>Compare last run</button></div>
   <div class="gene-identity"><label for="specimen-name">Creature name</label><input id="specimen-name" maxlength="28" placeholder="Name your creature"></div>
   <section class="gene-card-studio" aria-labelledby="gene-card-title">
@@ -129,8 +129,7 @@
 </div></div>
 
 <div class="workshop-history" role="group" aria-label="Build history"><button id="build-undo" type="button" disabled>Undo</button><button id="build-redo" type="button" disabled>Redo</button></div><div class="specimen-readout"><span id="creator-status" role="status">Draft / local collection</span></div>
-<section id="rig-panel" aria-labelledby="rig-title">
-<div class="rig-heading"><h2 id="rig-title">ANATOMY</h2><button id="rig-close" type="button">Done</button></div>
+<section id="rig-panel" aria-labelledby="rig-toggle">
 <div class="rig-tool-row" role="group" aria-label="Anatomy tools">
 <button id="rig-spine" type="button" aria-pressed="true">Spine</button>
 <button id="rig-leg" type="button" aria-pressed="false">Legs</button>
@@ -148,9 +147,9 @@
 <label class="rig-mirror-row" for="rig-mirror"><input id="rig-mirror" type="checkbox" checked> Mirror legs</label>
 <div class="rig-params">
 <label class="range" for="rig-length">Size</label><input id="rig-length" type="range" min=".65" max="1.45" step=".01" value="1">
-<label class="range" for="rig-angle">Angle</label><input id="rig-angle" type="range" min="-.8" max=".8" step=".02" value="0">
+<label class="range" for="rig-angle">Leg angle <span id="rig-angle-value" aria-hidden="true">0°</span></label><input id="rig-angle" type="range" min="-.8" max=".8" step=".02" value="0">
 </div>
-<p id="rig-status" role="status">Drag a spine joint to shape your creature.</p>
+<p id="rig-status" role="status" hidden></p>
 <div class="rig-footer"><button id="rig-reset" type="button">Reset anatomy</button><button id="rig-walk" type="button">Walk test</button></div>
 </section>
 </aside></div>
@@ -223,10 +222,10 @@
 <a href="./course-builder.html"><strong>Course Builder</strong><small>Design and play a custom crossing in 3D.</small></a>
 </div></section></dialog>
 <dialog id="crossing-compare" aria-labelledby="compare-title" aria-describedby="compare-caption">
-<div class="lab-shell"><header class="lab-top"><div><span class="lab-kicker">WORKSHOP / CROSSING NOTES</span><h2 id="compare-title">Compare last run</h2><p id="compare-caption"></p></div><button id="compare-close" type="button">Close</button></header>
+<div class="lab-shell"><header class="lab-top"><div><h2 id="compare-title">Compare last run</h2><p id="compare-caption"></p></div><button id="compare-close" type="button">Close</button></header>
 <div class="compare-pair"><figure><figcaption>Last run</figcaption><div id="compare-before"></div></figure><figure><figcaption>Current build</figcaption><div id="compare-after"></div></figure></div>
 <table class="compare-metrics"><thead><tr><th scope="col">Build trait</th><th scope="col">Last run</th><th scope="col">Current</th></tr></thead><tbody id="compare-metrics"></tbody></table>
-<p id="compare-edits"></p><p class="lab-evidence">Shows the standing build. Crouch changes clearance in play. Opening this panel does not change either creature.</p></div>
+<details id="compare-changes"><summary id="compare-edits-label">Build changes</summary><ul id="compare-edits"></ul></details><p id="compare-unchanged" hidden>No build changes.</p><p class="lab-evidence">Measurements are for standing builds. Crouching changes clearance in play.</p></div>
 </dialog>
 <dialog id="field-guide" aria-labelledby="guide-title" aria-describedby="guide-status">
  <div class="guide-frame">
