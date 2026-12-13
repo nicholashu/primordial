@@ -1,3 +1,4 @@
+import {normalizeRig} from './rig.mjs';
 import {PART_IDS,partRecipe,partDefaults} from './assembly.mjs';
 import {BODIES} from './bodies.mjs';
 import {clamp} from './core.mjs';
@@ -10,7 +11,7 @@ export const PARTS={
  tail:['Bud','Fin','Stinger','None'],
  marks:['Freckles','Stripe','Plain'],
 };
-export const DEFAULT=Object.freeze({form:3,pal:4,stride:.59,head:1,size:1,height:1,pigment:.55,eyes:'Round',crest:'Lanterns',tail:'Bud',marks:'Freckles',name:'',...partDefaults(3)});
+export const DEFAULT=Object.freeze({form:3,pal:4,stride:.59,head:1,size:1,height:1,pigment:.55,eyes:'Round',crest:'Lanterns',tail:'Bud',marks:'Freckles',name:'',rig:normalizeRig(),...partDefaults(3)});
 const bounded=(v,fallback,min,max)=>Number.isFinite(v)?clamp(v,min,max):fallback;
 export function specimen(raw={}){
  if(typeof raw!=='object'||raw===null||Array.isArray(raw))raw={};
@@ -19,6 +20,7 @@ export function specimen(raw={}){
  return {
   form,
   ...partRecipe(raw,form),
+  rig:normalizeRig(raw.rig),
   pal:Math.round(bounded(raw.pal,DEFAULT.pal,0,7)),
   stride:bounded(raw.stride,DEFAULT.stride,0,1),
   head:bounded(raw.head,1,.75,1.35),

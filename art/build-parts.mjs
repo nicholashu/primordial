@@ -39,14 +39,59 @@ function egg(q,center,radii,m=0,n=8,l=5){
 }
 function poly(q,points,faces){const j=q.vertices.length;q.vertices.push(...points);q.faces.push(...faces.map(([a,b,c,k])=>[a+j,b+j,c+j,k]));}
 const layout=(x,y,z,aY,aZ,mid)=>({eye:[x,y,z],antenna:[.15,aY,aZ],mid});
-let q=piece('head-wedge','Lantern wedge','head',layout(.313,.287,.414,.39,.25,[0,.29,.59]));
-jaw(q,[[-.27,-.34,.07,.25],[-.07,-.27,.20,.28],[.16,-.04,.398,.303],[.34,.005,.439,.345],[.50,.013,.381,.326],[.66,.009,.286,.301,.043],[.805,.045,.183,.265,.043],[.811,.066,.141,.218,.043]]);
-for(const s of [-1,1]){
- tip(q,[s*.264,.071,.69],[s*.191,.083,.813],.012,.012,5,5);tip(q,[s*.191,.083,.813],[0,.081,.828],.012,.012,5,5); 
+// Project the artist's face details onto the actual mesh; expressions stay with every head swap.
+function facialSurface(q,baseCount=q.faces.length){
+ const v=q.vertices;const base=q.faces.slice(0,baseCount);
+ return (x,y,angle=0,lift=.009)=>{
+  const c=Math.cos(angle),s=Math.sin(angle); let front=-Infinity;
+  for(const [ia,ib,ic] of base){
+   const [a,b,d]=[ia,ib,ic].map(i=>{const [x,y,z]=v[i];return [c*x-s*z,y,s*x+c*z];});
+   const den=(b[1]-d[1])*(a[0]-d[0])+(d[0]-b[0])*(a[1]-d[1]);
+   if(Math.abs(den)<1e-8)continue;
+   const u=((b[1]-d[1])*(x-d[0])+(d[0]-b[0])*(y-d[1]))/den;
+   const w=((d[1]-a[1])*(x-d[0])+(a[0]-d[0])*(y-d[1]))/den;
+   if(u>=-1e-6&&w>=-1e-6&&u+w<=1+1e-6)front=Math.max(front,a[2]*u+b[2]*w+d[2]*(1-u-w));
+  }
+  if(!Number.isFinite(front))return null;
+  return [c*x+s*(front+lift),y,-s*x+c*(front+lift)];
+ };
 }
-q=piece('head-frog','Tree frog','head',layout(.36,.33,.23,.38,.19,[0,.30,.47]));
-jaw(q,[[-.20,-.16,.21,.25],[-.01,-.135,.30,.35],[.21,-.11,.35,.42],[.39,-.09,.29,.36],[.52,-.065,.18,.31],[.57,-.04,.14,.18]]);
-for(const s of [-1,1])egg(q,[s*.327,.294,.22],[.137,.14,.14],1);
+function ribbonSmile(q,sample,{center=0,y=.04,width=.22,rise=.053,angle=0,thick=.007}={}){
+ let prior;
+ for(let i=0;i<=13;i++){
+  const t=i/13*2-1,x=center+t*width,yy=y+rise*Math.pow(Math.abs(t),2.05),th=thick*(.64+.36*(1-t*t));
+  const cur=[sample(x,yy-th,angle,.010),sample(x,yy+th,angle,.011)];
+  if(prior&&cur[0]&&cur[1])poly(q,[...prior,...cur],[[0,1,2,5],[1,3,2,5]]);
+  prior=cur.every(Boolean)?cur:null;
+ }
+}
+function stamp(q,sample,x,y,rx,ry,angle,slot){
+ const m=sample(x,y,angle,.012);if(!m)return;
+ const shell=Array.from({length:7},(_,i)=>sample(x+rx*Math.cos(i*t/7),y+ry*Math.sin(i*t/7),angle,.012));
+ for(let i=0;i<shell.length;i++){
+  const a=shell[i],b=shell[(i+1)%shell.length];
+  if(a&&b)poly(q,[m,a,b],[[0,1,2,slot]]);
+ }
+}
+function happy(q,{mouthY,width,curve,cheekY,cheekX,cheekR=.038,noseY,freckles=false,tilt=.53}){
+ const sample=facialSurface(q); ribbonSmile(q,sample,{y:mouthY,width,rise:curve});
+ for(const s of [-1,1]){
+  stamp(q,sample,s*cheekX,cheekY,cheekR,.017,s*tilt,3);
+  if(freckles){
+   stamp(q,sample,s*(cheekX+.022),cheekY+.025,.011,.009,s*tilt,2);
+   stamp(q,sample,s*(cheekX-.013),cheekY+.029,.008,.007,s*tilt,2);
+  }
+  if(noseY!=null)stamp(q,sample,s*width*.31,noseY,.009,.006,s*.12,2);
+ }
+}
+
+let q=piece('head-wedge','Lantern wedge','head',layout(.329,.289,.415,.401,.249,[0,.296,.586]));
+jaw(q,[[-.26,-.33,.079,.25],[-.071,-.23,.245,.29],[.15,-.037,.423,.32],[.322,.006,.442,.363],[.470,.018,.365,.353],[.609,.023,.267,.317,.024],[.720,.051,.176,.265,.026],[.733,.070,.149,.216,.020]]);
+happy(q,{mouthY:.09,width:.225,curve:.046,cheekY:.142,cheekX:.04,cheekR:.047,noseY:.144,freckles:true,tilt:.61});
+q=piece('head-frog','Tree frog','head',layout(.391,.317,.300,.392,.185,[0,.328,.47]));
+jaw(q,[[-.195,-.167,.21,.24],[-.023,-.133,.326,.36],[.176,-.105,.371,.437],[.347,-.088,.314,.394],[.469,-.068,.216,.321],[.521,-.047,.166,.224]]);
+for(const s of [-1,1])egg(q,[s*.335,.272,.208],[.124,.142,.142],0,9,5);
+happy(q,{mouthY:.022,width:.252,curve:.061,cheekY:.101,cheekX:.155,cheekR:.046,noseY:.146,tilt:.49});
 q=piece('head-crab','Crab claws','head',layout(.241,.34,.32,.31,.18,[0,.34,.38]));
 jaw(q,[[-.23,-.14,.21,.31],[.11,-.11,.24,.385],[.31,-.10,.13,.34],[.42,-.08,.094,.29]],3);
 for(const s of [-1,1]){
@@ -55,11 +100,12 @@ for(const s of [-1,1]){
  egg(q,[s*.431,-.068,.48],[.152,.103,.166],3,6,4);
  poly(q,[[s*.421,-.037,.52],[s*.64,-.033,.66],[s*.452,.06,.64],[s*.465,-.083,.65],[s*.61,-.104,.67]],[[0,1,2,3],[0,2,3,4],[0,3,4,3]]);
 }
-q=piece('head-crane','Crane bill','head',layout(.193,.374,.218,.47,.13,[0,.37,.34]));
-jaw(q,[[-.23,-.21,.21,.15],[-.02,-.12,.39,.18],[.20,.12,.49,.234],[.34,.15,.43,.188],[.43,.13,.32,.13]]);
-jaw(q,[[.35,.135,.34,.14],[.56,.12,.285,.113],[.88,.105,.177,.077],[1.02,.109,.128,.012]],4);
-q=piece('head-axolotl','Axolotl gills','head',layout(.32,.180,.27,.25,.19,[0,.21,.46]));
-jaw(q,[[-.25,-.12,.20,.26],[-.04,-.124,.24,.348],[.20,-.11,.27,.37],[.37,-.06,.19,.36],[.54,-.035,.121,.26]],1);
+q=piece('head-crane','Crane bill','head',layout(.205,.369,.256,.468,.143,[0,.371,.361]));
+jaw(q,[[-.216,-.189,.217,.153],[-.029,-.101,.397,.203],[.17,.109,.498,.243],[.304,.139,.451,.211],[.408,.149,.330,.152]]);
+jaw(q,[[.359,.145,.321,.157],[.528,.136,.266,.115],[.772,.109,.177,.061],[.85,.114,.143,.014]],4);
+happy(q,{mouthY:.157,width:.135,curve:.029,cheekY:.231,cheekX:.09,cheekR:.029,tilt:.58});
+q=piece('head-axolotl','Axolotl gills','head',layout(.337,.186,.301,.272,.204,[0,.208,.461]));
+jaw(q,[[-.237,-.129,.184,.248],[-.061,-.121,.253,.351],[.156,-.105,.287,.404],[.322,-.061,.243,.391],[.474,-.042,.153,.289],[.511,-.023,.115,.224]],1);
 for(const s of [-1,1])for(let i=0;i<3;i++){
  const a=[s*.29,.069+i*.085,.024],b=[s*(.51+i*.031),.014+i*.177,-.11-i*.038];
  tip(q,a,b,.042,.020,3,5);
@@ -68,11 +114,14 @@ for(const s of [-1,1])for(let i=0;i<3;i++){
   tip(q,u,[u[0]+s*.13,u[1]+.077,u[2]-.055],.020,.007,3,5);
  }
 }
+happy(q,{mouthY:.030,width:.235,curve:.056,cheekY:.107,cheekX:.12,cheekR:.043,freckles:true});
 q=piece('head-pangolin','Pangolin shovel','head',layout(.224,.271,.14,.36,.07,[0,.27,.30]));
 jaw(q,[[-.26,-.24,.32,.266],[-.02,-.21,.37,.29],[.22,-.15,.302,.253],[.42,-.13,.212,.165],[.62,-.135,.11,.115],[.69,-.127,.074,.079]],0);
-q=piece('head-gecko','Gecko eyes','head',layout(.342,.238,.24,.34,.13,[0,.29,.49]));
-jaw(q,[[-.19,-.24,.29,.27],[.02,-.15,.32,.391],[.27,-.108,.30,.394],[.47,-.06,.212,.32],[.56,-.03,.157,.24]]);
-for(const s of [-1,1])egg(q,[s*.31,.203,.24],[.153,.12,.15],1);
+happy(q,{mouthY:-.064,width:.105,curve:.032,cheekY:.098,cheekX:.04,cheekR:.030,tilt:.65});
+q=piece('head-gecko','Gecko eyes','head',layout(.392,.261,.315,.36,.149,[0,.30,.48]));
+jaw(q,[[-.174,-.205,.259,.267],[.019,-.135,.338,.391],[.217,-.099,.326,.427],[.399,-.066,.241,.369],[.517,-.043,.163,.265],[.547,-.026,.121,.183]]);
+for(const s of [-1,1])egg(q,[s*.324,.231,.244],[.132,.124,.133],0,9,5);
+happy(q,{mouthY:.017,width:.237,curve:.057,cheekY:.094,cheekX:.108,cheekR:.041,noseY:.137,freckles:true,tilt:.52});
 q=piece('head-beetle','Beetle mandibles','head',layout(.262,.234,.28,.34,.11,[0,.27,.43]));
 jaw(q,[[-.17,-.13,.27,.20],[.05,-.12,.34,.29],[.29,-.09,.27,.322],[.48,-.073,.16,.23]],7);
 for(const s of [-1,1]){
@@ -80,11 +129,15 @@ for(const s of [-1,1]){
  tip(q,[s*.36,.005,.56],[s*.126,-.014,.811],.08,.027,4);
  tip(q,[s*.126,-.014,.811],[s*.055,-.011,.69],.027,.007,1);
 }
+happy(q,{mouthY:.001,width:.153,curve:.041,cheekY:.071,cheekX:.087,cheekR:.027,tilt:.55});
 q=piece('head-tortoise','Tortoise beak','head',layout(.252,.225,.39,.33,.19,[0,.25,.57]));
 jaw(q,[[-.26,-.17,.17,.17],[.06,-.132,.228,.211],[.31,-.085,.29,.275],[.47,-.071,.29,.258],[.61,-.054,.215,.181],[.66,-.033,.102,.118]],0);
+happy(q,{mouthY:.012,width:.153,curve:.044,cheekY:.103,cheekX:.066,cheekR:.031,noseY:.136,tilt:.61});
 q=piece('head-meerkat','Meerkat ears','head',layout(.184,.313,.29,.52,.14,[0,.33,.38]));
 jaw(q,[[-.21,-.21,.31,.21],[.05,-.14,.46,.244],[.28,-.08,.38,.227],[.39,-.055,.21,.181],[.63,-.04,.131,.101]]);
 for(const s of [-1,1])egg(q,[s*.178,.443,.09],[.091,.129,.070],1,7,4);
+
+happy(q,{mouthY:.023,width:.125,curve:.046,cheekY:.108,cheekX:.066,cheekR:.029,noseY:.106,tilt:.60});
 
 foot(piece('legs-plank','Square feet','legs'),[[0,1,0,.141,.182],[.051,.70,-.045,.141,.148],[.133,.35,.014,.114,.122],[.172,.056,.133,.112,.145],[.172,.031,.133,.111,.143]]);
 foot(piece('legs-web','Webbed paddles','legs'),[[0,1,0,.187,.166],[.13,.61,-.13,.167,.163],[.20,.27,-.14,.102,.116],[.26,.05,.08,.208,.244],[.26,.031,.08,.205,.242]],1);
@@ -120,8 +173,19 @@ q=piece('crest-sprouts','Sprouts','crest');tip(q,[0,0,0],[.135,.21,-.09],.06,.02
 q=piece('crest-antlers','Antlers','crest');tip(q,[0,0,0],[.095,.20,-.076],.058,.033,2);tip(q,[.095,.20,-.076],[.19,.34,-.15],.033,.010,1);tip(q,[.095,.20,-.076],[.038,.31,-.17],.030,.013,1);
 q=piece('crest-fins','Fins','crest');poly(q,[[0,0,0],[.14,.24,-.37],[.25,.36,-.74],[.13,.097,-.45],[.10,.13,-.38]],[[0,1,4,3],[1,2,4,4],[2,3,4,3],[3,0,4,2]]);
 q=piece('crest-leaves','Leaves','crest');tip(q,[0,0,0],[.176,.26,-.21],.041,.023,0);poly(q,[[.14,.235,-.19],[.28,.34,-.23],[.42,.42,-.49],[.21,.28,-.41],[.26,.28,-.33]],[[0,1,4,0],[1,2,4,1],[2,3,4,0],[3,0,4,2]]);
-q=piece('eye-round','Round','eye');egg(q,[0,0,-.014],[.116,.120,.031],1,9,5);egg(q,[0,0,.005],[.097,.103,.033],5,8,5);poly(q,[[-.058,.049,.033],[-.024,.08,.038],[.033,.067,.041],[.008,.029,.043]],[[0,1,2,6],[0,2,3,6]]);
-q=piece('eye-slit','Slit','eye');egg(q,[0,0,-.013],[.115,.115,.036],4,9,5);egg(q,[0,0,.016],[.043,.097,.030],5,7,4);egg(q,[-.014,.046,.036],[.019,.026,.014],6,6,4);
-q=piece('eye-sleepy','Sleepy','eye');egg(q,[0,.012,-.007],[.118,.079,.033],0,8,4);egg(q,[0,-.035,.012],[.087,.034,.027],5,8,4);egg(q,[-.024,-.026,.035],[.018,.011,.009],6,5,3);
+q=piece('eye-round','Round','eye');
+egg(q,[0,-.003,-.02],[.122,.128,.030],1,10,6);
+egg(q,[.002,.005,0],[.103,.112,.034],5,10,6);
+poly(q,[[-.056,.055,.038],[-.035,.086,.031],[.015,.080,.035],[.028,.046,.043],[-.012,.032,.047]],[[0,1,2,6],[0,2,4,6],[2,3,4,6]]);
+poly(q,[[.033,-.040,.038],[.060,-.040,.034],[.071,-.060,.030],[.045,-.072,.032]],[[0,1,2,6],[0,2,3,6]]);
+q=piece('eye-slit','Slit','eye');
+egg(q,[0,0,-.015],[.119,.121,.035],4,10,5);
+egg(q,[.005,.003,.013],[.048,.104,.029],5,8,5);
+egg(q,[-.022,.050,.041],[.021,.029,.011],6,7,4);
+egg(q,[.023,-.038,.041],[.011,.015,.007],6,6,4);
+q=piece('eye-sleepy','Sleepy','eye');
+egg(q,[0,.009,-.010],[.120,.081,.033],0,9,5);
+poly(q,[[-.097,-.008,.027],[-.057,-.029,.039],[-.012,-.042,.045],[.042,-.035,.040],[.091,-.015,.027],[-.033,-.066,.027],[.029,-.064,.027]],[[0,1,5,5],[1,2,5,5],[2,6,5,5],[2,3,6,5],[3,4,6,5]]);
+egg(q,[-.041,-.040,.043],[.015,.009,.006],6,6,3);
 writeFileSync(new URL('../dist/parts-appendages.json',import.meta.url),JSON.stringify(out)+'\n');
 console.log(out.length+' independently indexed pieces');

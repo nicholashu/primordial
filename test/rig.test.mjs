@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {normalizeRig,spineEnvelope,deformPoint,rigLegs} from '../dist/rig.mjs';
+
+const torsos=JSON.parse(readFileSync(new URL('../dist/parts-torsos.json',import.meta.url),'utf8'));
+const torso=torsos[3], env=spineEnvelope(torso);
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} should equal ${b}`);
+const manual={id:'hip',u:.55,side:-1,mirror:true,part:'legs-crab',length:1.2,angle:.4};
+
+test('default recipe exactly preserves vertices and authored leg placement for all ten bodies',()=>{
+ const rig=normalizeRig(null);
+ assert.deepEqual(rig.spine.map(k=>k.u),[0,.25,.5,.75,1]);
+ for(const mesh of torsos){
+  const envelope=spineEnvelope(mesh);
+  for(const p of mesh.vertices)assert.deepEqual(deformPoint(rig,envelope,p),p);
+  for(const p of Object.values(mesh.sockets).flatMap(p=>Array.isArray(p[0])?p:[p])){
+   assert.ok(envelope.minZ<=p[2]&&p[2]<=envelope.maxZ);
+  }
+  const legs=rigLegs(rig,envelope,mesh,'legs-plank');
+  assert.deepEqual(legs.map(l=>l.hip),mesh.sockets.legs);
+ }
+});
+
+test('bend moves center; radius expands points radially without changing the center',()=>{
+ const rig=normalizeRig(null);
+ rig.spine[2].dy=.30;rig.spine[2].radius=1.4;
+ const c=env.center(.5);
+ const [x,y,z]=c;
+ const p=deformPoint(rig,env,[x+.10,y+.05,z]);
+ near(p[0],x+.14); near(p[1],y+.37); near(p[2],z);
+ const center=deformPoint(rig,env,c);
+ near(center[0],x); near(center[1],y+.30); near(center[2],z);
+});
+
+test('move a knot longitudinally; inserting a knot preserves order and avoids folds',()=>{
+ const rig=normalizeRig(null);
+ rig.spine[2].u=.66;
+ const mid=deformPoint(normalizeRig(rig),env,env.center(.5));
+ near(mid[2],env.center(.66)[2]);
+ rig.spine.push({id:'inserted',u:.48,dy:.1,radius:.9});
+ const edited=normalizeRig(rig);
+ assert.equal(edited.spine.length,6);
+ assert.equal(edited.spine[2].id,'inserted');
+ const z=Array.from({length:101},(_,i)=>deformPoint(edited,env,env.center(i/100))[2]);
+ assert.ok(z.every((v,i)=>i===0||v>z[i-1]));
+});
+
+test('a mirrored leg shares length, angle and z; single side and no-leg recipes work',()=>{
+ const pair=rigLegs({legs:[manual]},env,torso,'legs-plank');
+ assert.equal(pair.length,2);
+ assert.deepEqual(pair.map(x=>x.id),['hip:left','hip:right']);
+ assert.equal(pair[0].length,1.2);
+ assert.equal(pair[1].part,'legs-crab');
+ assert.equal(pair[1].angle,.4);
+ near(pair[0].hip[2],pair[1].hip[2]);
+ near(pair[0].hip[1],pair[1].hip[1]);
+ near((pair[0].hip[0]+pair[1].hip[0])/2,env.center(.55)[0]);
+ const single=rigLegs({legs:[{...manual,mirror:false}]},env,torso,'legs-plank');
+ assert.deepEqual(single,[pair[0]]);
+ assert.deepEqual(rigLegs({legs:[]},env,torso,'legs-plank'),[]);
+});
+
+test('normalization bounds malformed data, gives independent unique IDs and avoids mutation',()=>{
+ const raw={spine:[{id:'duplicate',u:2,dy:-5,radius:5},{id:'duplicate',u:2,dy:5,radius:-1}],legs:Array(10).fill({id:'duplicate',u:8,length:.1,angle:2,part:'<img>',mirror:1,side:42})};
+ const original=JSON.stringify(raw);
+ const a=normalizeRig(raw),b=normalizeRig(raw);
+ assert.deepEqual(a,b);assert.equal(JSON.stringify(raw),original);
+ assert.equal(a.legs.length,8);
+ assert.equal(new Set(a.legs.map(l=>l.id)).size,8);
+ assert.equal(new Set(a.spine.map(k=>k.id)).size,2);
+ assert.ok(a.spine[0].u<a.spine[1].u);
+ assert.equal(a.spine[0].dy,-.32);assert.equal(a.spine[0].radius,1.45);
+ assert.deepEqual(a.legs[0],{id:'duplicate',u:1,side:1,mirror:false,part:'legs-plank',length:.65,angle:.8});
+ const empty=spineEnvelope(null);
+ assert.ok(empty.center(.7).every(Number.isFinite)&&empty.radius(.7)>0);
+});

@@ -1,3 +1,4 @@
+import {deformPoint,spineEnvelope,rigLegs} from './rig.mjs';
 import {clamp,mixed} from './core.mjs';
 const trim = ids=>Object.freeze(ids.split(' '));
 export const PART_IDS=Object.freeze({
@@ -74,13 +75,44 @@ function backProfile(torso){
 }
 const rand=(x,y,z)=>{const k=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return k-Math.floor(k);};
 const presetSurface=[0xe1ad72,0xf9d58e,0x7b624d,0xcc7594,0xf2af59,0x271e35,0xffedbb,0x9b8eac].map(rgb);
-export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false}){
+const envelopeCache=new WeakMap(),footCache=new WeakMap(),rigCache=new WeakMap();
+function envelopeFor(torso){
+ if(!envelopeCache.has(torso))envelopeCache.set(torso,spineEnvelope(torso));
+ return envelopeCache.get(torso);
+}
+function sole(piece){
+ if(!footCache.has(piece)){
+  const y=Math.min(...piece.vertices.map(v=>v[1])),a=piece.vertices.filter(v=>v[1]<y+.058);
+  footCache.set(piece,a.reduce((total,v)=>[total[0]+v[0]/a.length,0,total[2]+v[2]/a.length],[0,0,0]));
+ }
+ return footCache.get(piece);
+}
+function legLocal(v,leg,side){
+ const [x,rawY,z]=v,c=Math.cos(leg.angle),s=Math.sin(leg.angle);
+ const minY=leg.floor??0,y=clamp((rawY-minY)/Math.max(.1,1-minY),0,1.15);
+ return [side*(x*c+z*s)*leg.length,y,(z*c-x*s)*leg.length];
+}
+export function creatureRig(pieces,design){
+ if(rigCache.has(design))return rigCache.get(design);
+ const torso=pieces.get('torso-'+design.form),env=envelopeFor(torso);
+ const move=p=>deformPoint(design.rig,env,p);
+ const legs=rigLegs(design.rig,env,torso,design.legPiece).map(l=>{
+  const part=pieces.get(l.part)??pieces.get(design.legPiece),side=Math.sign(l.hip[0])||1;
+  const hip=move(l.hip),[x,,z]=legLocal(sole(part),l,side);
+  return {...l,part,side,hip,floor:Math.min(...part.vertices.map(v=>v[1])),foot:[hip[0]+x,0,hip[2]+z],reach:hip[1]*l.length};
+ });
+ const legLift=legs.length?legs.reduce((x,l)=>x+(l.length-1),0)*.31/legs.length:0;
+ const value={torso,env,legs,move,legLift};rigCache.set(design,value);return value;
+}
+export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null}){
  const torso=pieces.get('torso-'+design.form), s=torso.sockets;
  const coat=mixed(palette[1],palette[0],.40+design.pigment*.60);
  const colors=design.pal===4?presetSurface:[coat,palette[1],palette[2],palette[3],mixed(palette[3],palette[1],.55),presetSurface[5],presetSurface[6],mixed(palette[2],palette[1],.40)];
  const bob=Math.abs(Math.sin(phase))*power*.051+.013*Math.sin(time*2.6);
- const stretch=torsoOnly?0:(design.stride-.59)*.31+bob;
+ const rig=creatureRig(pieces,design);
+ const stretch=torsoOnly?0:(design.stride-.59)*.31+bob+rig.legLift;
  const elevate=([x,y,z])=>[x,y+stretch,z];
+ const shape=p=>elevate(rig.move(p));
  const m=(partOrId,place)=>{
   const part=typeof partOrId==='string'?pieces.get(partOrId):partOrId;
   if(!part)return;
@@ -94,13 +126,14 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
     const field=Math.sin(z*11.2+y*4.9)+.71*Math.cos(x*13.8-z*5.7)+.43*Math.sin(y*19.1+z*6.4)+.38*(k-.5);
     let slot=material;
     if(painted&&material===7&&design.marks!=='Freckles')slot=0;
-    if(painted&&material===0&&((design.marks==='Freckles'&&field>.98-design.pigment*.34)||(design.marks==='Stripe'&&Math.abs(x)<.10&&y>.88)))slot=7;
+    if(painted&&material===0&&((design.marks==='Freckles'&&field>(part.kind==='head'?1.11:.98)-design.pigment*.34)||(design.marks==='Stripe'&&Math.abs(x)<.10&&y>.88)))slot=7;
     const uv=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],vw=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];
     const n=[uv[1]*vw[2]-uv[2]*vw[1],uv[2]*vw[0]-uv[0]*vw[2],uv[0]*vw[1]-uv[1]*vw[0]], len=Math.hypot(...n)||1;
     let l=painted&&slot!==5&&slot!==6?.96+Math.abs((-.28*n[0]+.69*n[1]+.41*n[2])/len)*.16+(k-.5)*.18:1;
     if(slot===2&&painted)l*=.87;
     const base=slot===0&&design.pal===4?mixed(presetSurface[1],presetSurface[0],.65+design.pigment*.34):colors[slot];
-    emit(A,B,C,base.map(v=>clamp(v*l,0,1)),false);
+    const paint=part.kind==='head'&&slot===7?mixed(base,colors[1],.34):base;
+    emit(A,B,C,paint.map(v=>clamp(v*l,0,1)),false);
    };
    if(painted&&(material===0||material===7)&&Math.max(Math.hypot(...a.map((v,i)=>v-b[i])),Math.hypot(...b.map((v,i)=>v-c[i])),Math.hypot(...c.map((v,i)=>v-a[i])))>.255){
     const ab=mixed(a,b,.5),bc=mixed(b,c,.5),ca=mixed(c,a,.5);
@@ -108,10 +141,10 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
    }else pf(a,b,c);
   }
  };
- m(torso,elevate);
+ m(torso,shape);
  if(torsoOnly)return;
  const head=pieces.get(design.headPiece), scale=design.head;
- const headSpace=p=>elevate(add(s.head,p.map(v=>v*scale)));
+ const headSpace=p=>add(shape(s.head),p.map(v=>v*scale));
  m(head,headSpace);
  for(const side of design.eyes==='Cyclops'?[0]:[-1,1]){
   const eyeball=head.sockets.eye, mid=head.sockets.mid;
@@ -131,11 +164,16 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  const datum=crown(s.back[2]);
  m(design.backPiece,([x,y,z])=>elevate(xyzAt(s.back,x,y-.050+clamp(crown(s.back[2]+z)-datum,-.29,.16),z)));
  const wag=Math.sin(time*2.5)*.08*power;
- m(design.tailPiece,([x,y,z])=>elevate(xyzAt(s.tail,x+z*wag,y,z)));
- const long=design.legPiece==='legs-stilt', height=s.legs.map(v=>v[1]+stretch);
- for(const [i,hip] of s.legs.entries()){
-  const side=Math.sign(hip[0])||1, cycle=Math.sin(phase+i*Math.PI+(hip[0]>0?Math.PI:0));
-  const offset=cycle*power*(.20+design.stride*.16), rise=Math.max(0,cycle)*power*(long?.23:.16);
-  m(design.legPiece,([x,y,z])=>[hip[0]+x*side,height[i]*y+rise*(1-y),hip[2]+z+offset*(1-y)]);
+ m(design.tailPiece,([x,y,z])=>shape(xyzAt(s.tail,x+z*wag,y,z)));
+ for(const [i,l] of rig.legs.entries()){
+  const H=elevate(l.hip),actual=activeFeet?.get(l.id);
+  const cycle=Math.sin(phase+i*Math.PI+(l.side>0?Math.PI:0));
+  const step=cycle*power*(.20+design.stride*.16), rise=Math.max(0,cycle)*power*.16;
+  const displacement=actual?[actual[0]-l.foot[0],actual[1],actual[2]-l.foot[2]]:[0,rise,step];
+  m(l.part,v=>{
+   const [x,y,z]=legLocal(v,l,l.side),a=1-y;
+   return [H[0]+x+displacement[0]*a,H[1]*y+displacement[1]*a,H[2]+z+displacement[2]*a];
+  });
  }
+
 }

@@ -8,6 +8,7 @@
 <div class="lab-props" aria-hidden="true"><div class="lab-window"><i></i></div><div class="lab-tank"><i></i><b></b></div><div class="lab-scope"><i>⌁</i></div><div class="lab-lamp"></div><div class="lab-pipe"></div><div class="lab-charts"></div></div>
 <canvas width="640" height="440" id="scene" aria-label="Live 3D creature. Drag in the workshop to rotate."></canvas>
 <div class="view-top"><span class="scene-tag"><i></i><span id="mode">HABITAT 01</span></span><div class="camera-controls"><button id="view" type="button" aria-pressed="true">◎ Close-up</button><button id="camera" type="button" title="Rotate camera">↻ <span>Camera</span></button></div></div>
+<div id="rig-overlay" aria-label="Anatomy edit handles"><svg id="rig-lines" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg></div>
 <div class="stage-controls" role="group" aria-label="Rotate your creature"><button type="button" id="spin-prev" aria-label="Rotate creature left"><span aria-hidden="true"></span></button><button type="button" id="spin-next" aria-label="Rotate creature right"><span aria-hidden="true"></span></button></div>
 <div class="game-panel game-profile"><div class="hud-portrait" aria-hidden="true"><span>✦</span></div><div class="hud-info"><strong id="hud-name">Wobblet</strong><small id="hud-lineage">GEN 01</small><div class="hud-meter"><span>MOV</span><i><b id="hud-motion"></b></i></div><div class="hud-meter"><span>FOOD</span><i><b id="hud-charge"></b></i></div><div class="hud-meter"><span>FIT</span><i><b id="hud-fit"></b></i></div></div></div>
 <div class="game-panel game-objectives"><b>⚑ EVOLUTION TRIAL</b><span><i id="hud-walk">□</i> Walk 5 m</span><span><i id="hud-check">□</i> Find food (<strong id="hud-food">0/3</strong>)</span><span><i id="hud-ridge">□</i> Reach the ridge</span></div>
@@ -19,6 +20,7 @@
 <aside id="creator" aria-label="Manual character creator"><div class="specimen">SPECIMEN / <span id="speciesNo">001</span></div><h2 id="species">Bogbean</h2><p id="speciesCopy">A curious little amphibian built for a soft landing.</p>
 <div class="builder-nav" role="group" aria-label="Creator sections"><button type="button" data-maker-tab="shape" aria-pressed="true">BODY</button><button type="button" data-maker-tab="details" aria-pressed="false">DETAILS</button><button type="button" data-maker-tab="colour" aria-pressed="false">COLOUR</button><button type="button" data-maker-tab="gene" aria-pressed="false">GENE</button></div>
 <div class="maker-panels"><div data-maker-panel="shape">
+<button id="rig-toggle" type="button" aria-controls="rig-panel" aria-expanded="false">Edit anatomy</button>
 <fieldset><legend class="body-caption">TORSO <span id="body-label">WOBBLET</span></legend>
 <div class="body-chooser">
 <button type="button" class="body-page" id="body-prev" aria-label="Previous torsos" aria-controls="body-options" disabled><span aria-hidden="true"></span></button>
@@ -57,6 +59,26 @@
 <div data-maker-panel="colour" hidden><div id="full-colours"></div><label for="pigment-strength" class="range tint-note">PIGMENT <output id="pigment-val">55%</output></label><input id="pigment-strength" type="range" min="0" max="100" value="55"></div>
 <div data-maker-panel="gene" hidden><div class="specimen-save"><label for="specimen-name">NAME</label><div><input id="specimen-name" maxlength="28" placeholder="Name your creature"></div><label for="saved-specimens">LOCAL COLLECTION</label><div><select id="saved-specimens" aria-label="Saved creatures"><option value="">No saved creatures</option></select><button id="load-specimen" type="button" disabled>Load</button></div><div class="specimen-actions"><button id="save-as-new" type="button">Save as new</button><button id="reset-specimen" type="button">Reset draft</button></div></div></div></div>
 <div class="specimen-readout"><span id="creator-status" role="status">Draft / local collection</span><button id="wander" type="button" aria-pressed="false">Auto-walk</button></div>
+<section id="rig-panel" aria-labelledby="rig-title">
+<div class="rig-heading"><h2 id="rig-title">ANATOMY</h2><button id="rig-close" type="button">Done</button></div>
+<div class="rig-tool-row" role="group" aria-label="Anatomy tools">
+<button id="rig-spine" type="button" aria-pressed="true">Spine</button>
+<button id="rig-leg" type="button" aria-pressed="false">Legs</button>
+</div>
+<div class="rig-action-row" role="group" aria-label="Edit selected anatomy">
+<button id="rig-add" type="button">Add</button>
+<button id="rig-delete" type="button">Delete</button>
+<button id="rig-duplicate" type="button">Duplicate</button>
+</div>
+<label class="rig-part-row" for="rig-leg-model">Leg part <select id="rig-leg-model" aria-label="Selected or new leg part"></select></label>
+<label class="rig-mirror-row" for="rig-mirror"><input id="rig-mirror" type="checkbox" checked> Mirror legs</label>
+<div class="rig-params">
+<label class="range" for="rig-length">Size</label><input id="rig-length" type="range" min=".65" max="1.45" step=".01" value="1">
+<label class="range" for="rig-angle">Angle</label><input id="rig-angle" type="range" min="-.8" max=".8" step=".02" value="0">
+</div>
+<p id="rig-status" role="status">Drag a spine joint to shape your creature.</p>
+<div class="rig-footer"><button id="rig-reset" type="button">Reset anatomy</button><button id="rig-walk" type="button">Walk test</button></div>
+</section>
 </aside></div>
 <div class="game-dock"><button id="shuffle-specimen" type="button">⚄ RANDOM</button><div class="dock-main"><button id="save-specimen" type="button">SAVE</button><button id="hatch" type="button" class="primary">▶ HATCH</button></div></div>
 <div class="game-control-legend"><span><b>A</b> SELECT</span><span><b>B</b> BACK</span><span><b>R</b> ROTATE</span></div>

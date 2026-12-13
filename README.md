@@ -32,3 +32,8 @@ The ten entries in `dist/parts-torsos.json` are separate authored torso meshes (
 The recipes save to browser-local storage as JSON: torso ID (stable numeric form), part IDs and edits such as colour, eye type and scale. Existing saves get compatible defaults for fields they did not have; **Gene → Save as new** keeps the loaded original. The collection holds 32 and never evicts a save to make space.
 
 Regenerate the mesh assets with `node art/build-torsos.mjs && node art/build-parts.mjs`. Test with `node --test test/*.test.mjs`.
+
+### Editing anatomy
+From **Body → Edit anatomy**, drag a spine joint on the creature to bend or stretch it. Use the width slider for the selected joint. In **Legs**, add or place a leg instance, drag it along the torso, and change its mesh, angle, size or mirroring. Saving persists the edited spine and leg instances as JSON. Untouched recipes keep their authored mounts.
+
+**Walk test** uses fixed world-space foot targets in stance and lifted swing arcs. It is a small procedural workshop tool, not a full physics or inverse-kinematics simulation. Movement is evaluated with actual selected attachments, rather than a prerecorded walk animation.

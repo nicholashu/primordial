@@ -1,9 +1,11 @@
-import {assemble,loadPieces,PART_IDS,partDefaults} from './assembly.mjs';
+import {newStepState,stepFeet,worldToCreature} from './feet.mjs';
+import {createRigEditor} from './rig-ui.mjs';
+import {assemble,loadPieces,PART_IDS,partDefaults,creatureRig} from './assembly.mjs';
 import {BODIES} from './bodies.mjs';
 import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap,dragTurn} from './core.mjs';
 import {TRACK,TRACK_END,evolve} from './gait.mjs';
 import {drawReferenceWobblet} from './wobblet.mjs';
-import {curveInverse,drawCurve} from './crt.mjs';
+import {curvePoint,curveInverse,drawCurve} from './crt.mjs';
 import {DEFAULT,FORMS,PARTS,COLLECTION_LIMIT,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
 let partsLibrary=null;
 try{partsLibrary=await loadPieces();}catch(e){console.warn('Creature mesh library unavailable:',e);}
@@ -217,6 +219,7 @@ function drawStage(){
  disc(0,.022,0,1.24,.665,rgb(0x776388),48);
  disc(0,.026,0,1.07,.59,rgb(0x685778),48);
 }
+let stepState=newStepState(),frameDelta=0,walkTest=null;
 function drawCreature(){
  const workshop=screen==='lab';
  const {x,z,face,power}=workshop?{x:0,z:0,face:labHeading,power:0}:creature;
@@ -225,7 +228,16 @@ function drawCreature(){
  disc(x-(workshop?0:.34*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.82)*sz,(workshop?.81:.47)*sz,rgb(workshop?0x45394c:0x373422),18);
  const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,
   emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit)};
- if(partsLibrary){assemble(partsLibrary,pose);return;}
+ if(partsLibrary){
+  if(!workshop){
+   const anchors=creatureRig(partsLibrary,design).legs.map(l=>({...l,foot:[l.foot[0]*sz,0,l.foot[2]*sz]}));
+   const root={x,z,face,scale:sz};
+   const feet=stepFeet(stepState,anchors,root,frameDelta);
+   pose.activeFeet=new Map([...feet].map(([id,f])=>[id,worldToCreature(f.point,root).map((x,i)=>x/(i===1?ht:sz))]));
+   if(walkTest)walkTest.status.textContent=[...feet.values()].filter(f=>f.planted).length+' / '+feet.size+' feet planted';
+  }
+  assemble(partsLibrary,pose);return;
+ }
  drawReferenceWobblet({...pose,step:Math.sin(pose.phase),
   line:(a,b,ra,rb,col,n)=>stalk(transform(a),transform(b),ra*sz,rb*sz,col,n),
   bead:(p,[a,b,c],col,n,l)=>orb(...transform(p),a*sz,b*ht,c*sz,col,face,0,n,l)});
@@ -256,6 +268,7 @@ function softwareDraw(){
 }
 function render(){
  camera=cameraState();
+ anatomy.redraw();
  verts.length=0;if(screen==='lab')drawStage();else environment();drawCreature();
  if(!gl){softwareDraw();displayScene();return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -293,6 +306,9 @@ function selectScreen(next){
  if(!['lab','play','trials'].includes(next))return;
  if(race&&next!=='trials')endTrial();
  if(wander)wanderMode(false);
+ if(next!=='lab')anatomy.setOpen(false);
+ if(next!=='play'&&walkTest){walkTest.status.hidden=true;walkTest=null;}
+ stepState=newStepState();
  screen=next;document.body.dataset.screen=screen;
  for(const b of document.querySelectorAll('[data-screen-link]'))b.setAttribute('aria-pressed',String(b.dataset.screenLink===screen));
  if(screen==='lab'){setClose(true);targetAngle=.28;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
@@ -361,13 +377,20 @@ function updateTrial(dt){
  $('#trial-note').textContent='Generation '+race.winner.gen+' scored '+Math.round(race.winner.score)+' (+'+change+' vs. the starting gait). '+(race.winner.finish?'It finished the course in '+race.winner.time.toFixed(1)+' s.':'It reached '+race.winner.distance.toFixed(2)+' m.');
 }
 function update(dt){
+ frameDelta=dt;
  t+=dt;if(screen==='lab'&&!spinPointer)labHeading=wrap(labHeading+wrap(labTarget-labHeading)*Math.min(1,dt*11));zoom=lerp(zoom,close?1:0,Math.min(1,dt*5));angle+=wrap(targetAngle-angle)*Math.min(1,dt*6);
  if(race){updateTrial(dt);return;}
  if(screen!=='play')return;
  const v=Number(has('ArrowRight','d'))-Number(has('ArrowLeft','a')),w=Number(has('ArrowUp','w'))-Number(has('ArrowDown','s'));
  let dx=v*Math.cos(angle)-w*Math.sin(angle),dz=-v*Math.sin(angle)-w*Math.cos(angle);
- if(v||w){if(close)setClose(false);if(wander)wanderMode(false);goal=null;}
+ if(v||w){if(walkTest){walkTest.status.hidden=true;walkTest=null;}if(close)setClose(false);if(wander)wanderMode(false);goal=null;}
  else{
+  if(walkTest){
+   const dest=walkTest.turn>.5?-.94:.94,err=dest-creature.x;
+   if(Math.abs(err)<.11){walkTest.turn=1-walkTest.turn;walkTest.count++;}
+   if(walkTest.count>=3){walkTest.status.hidden=true;walkTest=null;}
+   else{dx=err;dz=-creature.z;}
+  }
   if(wander&&!goal){const near=seeds.filter(x=>!x.found).sort((a,b)=>length(a.x-creature.x,a.z-creature.z)-length(b.x-creature.x,b.z-creature.z))[0];if(near)goal=[near.x,near.z];}
   if(goal){dx=goal[0]-creature.x;dz=goal[1]-creature.z;if(length(dx,dz)<.075){dx=0;dz=0;goal=null;}}
  }
@@ -392,6 +415,7 @@ function turnPreview(direction){
 }
 screenCanvas.addEventListener('pointerdown',e=>{
  if(screen!=='lab'||e.button!==0||!e.isPrimary||spinPointer)return;
+ if(anatomy.stagePointer(e)){e.preventDefault();return;}
  const bounds=screenCanvas.getBoundingClientRect();
  spinPointer={id:e.pointerId,x:e.clientX,angle:labHeading,width:bounds.width};
  screenCanvas.setPointerCapture(e.pointerId);
@@ -415,7 +439,7 @@ screenCanvas.addEventListener('pointerup',e=>{
  const xx=u/camera.scale[0],yy=v/camera.scale[1];
  const dir=camera.forward.map((v,i)=>v+camera.right[i]*xx+camera.up[i]*yy);
  if(dir[1]>=-.05)return;const at=-(camera.eye[1]-.02)/dir[1];
- if(wander)wanderMode(false);if(close)setClose(false);goal=limitToIsland(camera.eye[0]+dir[0]*at,camera.eye[2]+dir[2]*at);
+ if(walkTest){walkTest.status.hidden=true;walkTest=null;}if(wander)wanderMode(false);if(close)setClose(false);goal=limitToIsland(camera.eye[0]+dir[0]*at,camera.eye[2]+dir[2]*at);
 });
 $('#view').addEventListener('click',()=>setClose(!close));
 $('#camera').addEventListener('click',()=>turnPreview(1));
@@ -437,7 +461,7 @@ function updateCollection(){
  $('#load-specimen').disabled=!sel.value||!!race;
 }
 function showDesign(raw,inspect=false){
- design=specimen(raw);({form,pal,stride:stretch}=design);
+ design=specimen(raw);stepState=newStepState();({form,pal,stride:stretch}=design);
  choose('data-form',form);choose('data-pal',pal);revealSelectedBody(false);
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
  $('#stride').value=Math.round(stretch*100);$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';
@@ -548,6 +572,24 @@ $('#save-specimen').addEventListener('click',()=>storeCurrent(false));
 $('#save-as-new').addEventListener('click',()=>storeCurrent(true));
 $('#shuffle-specimen').addEventListener('click',()=>{editingId='';showDesign(shuffleSpecimen(),true);$('#creator-status').textContent='New random creature. Save it if you like it.';});
 $('#reset-specimen').addEventListener('click',()=>{editingId='';showDesign(DEFAULT,true);makerTab('shape');$('#creator-status').textContent='Reset. Your saved creatures are unchanged.';});
+const walkBadge=document.createElement('output');walkBadge.className='walk-badge';walkBadge.hidden=true;$('.view').append(walkBadge);
+const anatomy=createRigEditor({
+ enabled:!!partsLibrary,legOptions:partsLibrary?PART_IDS.legPiece.map(id=>[id,partsLibrary.get(id).label]):[],getDesign:()=>design,apply:patch=>updateDesign(patch),
+ preview:()=>{labTarget=1.58;labHeading=1.58;},
+ getContext:()=>{
+  if(!partsLibrary||!camera)return null;
+  const layout=creatureRig(partsLibrary,design),b=screenCanvas.getBoundingClientRect(),factor=.92*(BODIES[form].preview??1);
+  const project=p=>{
+   const world=position(p[0]*design.size*factor,p[1]*design.height*factor,p[2]*design.size*factor,0,0,0,labHeading);
+   const q=sub(world,camera.eye),z=dot(q,camera.forward);if(z<.20)return null;
+   const nx=dot(q,camera.right)*camera.scale[0]/z,ny=dot(q,camera.up)*camera.scale[1]/z;
+   const [u,v]=crt?curvePoint(nx,ny):[nx,ny];
+   return [(u+1)*b.width*.5,(1-v)*b.height*.5];
+  };
+  return {rig:layout,project};
+ },
+ walk:()=>{creature={x:-.90,z:0,face:Math.PI/2,power:0};selectScreen('play');creature.face=Math.PI/2;goal=null;walkBadge.hidden=false;walkTest={turn:0,count:0,status:walkBadge};},
+});
 updateCollection();showDesign(DEFAULT);
 if(!partsLibrary)$('#creator-status').textContent='Part library could not load. Reload to edit parts.';
 try{crt=window.localStorage.getItem('primordial.crt')!=='false';}catch{}

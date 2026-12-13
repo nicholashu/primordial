@@ -396,3 +396,78 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
  #creator .maker-panels{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;padding-bottom:7px}
  #creator .specimen-readout{margin-top:0;flex:none}
 }
+
+/* Anatomy workbench: same screen and viewport as the creature creator. */
+#rig-panel,#rig-overlay{display:none}
+#creator #rig-toggle{
+ grid-column:1/-1;align-self:start;justify-self:start;display:block;
+ min-height:34px;margin:5px 0 2px;padding:4px 8px;
+ background:#2c2442;color:#f8e9fb;border:2px solid #8d75a6;border-radius:4px;
+ font:clamp(10px,1.15vw,16px) var(--pixel);
+}
+body[data-screen=lab][data-rig-edit=on] #creator>.builder-nav,
+body[data-screen=lab][data-rig-edit=on] #creator>.maker-panels,
+body[data-screen=lab][data-rig-edit=on] #creator>.specimen-readout{display:none}
+body[data-screen=lab][data-rig-edit=on] #rig-panel{
+ display:block;flex:1 1 auto;min-height:0;min-width:0;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ padding:8px 5px 12px;
+}
+#rig-overlay{position:absolute;inset:0;z-index:6;pointer-events:none}
+body[data-screen=lab][data-rig-edit=on] #rig-overlay{display:block}
+#rig-lines{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none}
+#rig-lines line,#rig-lines path{vector-effect:non-scaling-stroke}
+#rig-overlay .rig-handle{
+ position:absolute;display:grid;place-items:center;isolation:isolate;
+ width:40px;height:40px;min-height:0;padding:0;
+ transform:translate(-50%,-50%);border:0;border-radius:50%;
+ background:transparent;color:#fff4d5;font:11px var(--pixel);
+ pointer-events:auto;touch-action:none;cursor:grab;
+}
+#rig-overlay .rig-handle::before{
+ content:"";position:absolute;z-index:-1;inset:7px;border:2px solid #e4c4f1;
+ border-radius:50%;background:#312445e6;box-shadow:0 2px 5px #10091f;
+}
+#rig-overlay .rig-handle:is(:hover,:focus-visible,[aria-pressed=true],[data-selected=true]){color:#24192a}
+#rig-overlay .rig-handle:is(:hover,:focus-visible,[aria-pressed=true],[data-selected=true])::before{
+ background:#d7ed81;border-color:#fbffc0;box-shadow:0 0 0 2px #412e54,0 0 9px #e6f390b8;
+}
+#rig-overlay .rig-handle:active{cursor:grabbing}
+#creator .rig-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:6px}
+#creator .rig-heading h2{margin:0;font:clamp(14px,2vw,22px) var(--pixel);color:#f5dbfa}
+#rig-panel .rig-tool-row,#rig-panel .rig-action-row,#rig-panel .rig-footer{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+}
+#rig-panel .rig-action-row{grid-template-columns:.8fr .9fr 1.3fr}
+#rig-panel .rig-tool-row,#rig-panel .rig-action-row{margin-bottom:6px}
+#creator #rig-panel button{
+ min-width:0;min-height:35px;padding:3px 5px;
+ border:2px solid #806895;border-radius:4px;background:#302440;color:#f8eafa;
+ font:clamp(10px,1.15vw,16px) var(--pixel);
+}
+#creator #rig-panel button:focus-visible,#creator #rig-toggle:focus-visible{outline:2px solid #effb8a;outline-offset:1px}
+#creator #rig-panel button[aria-pressed=true],#creator #rig-close,#creator #rig-walk{
+ background:#d9ef83;color:#281b31;border-color:#f2ffa4;
+}
+#creator #rig-panel button:disabled{opacity:.5;cursor:default}
+#rig-panel .rig-mirror-row{
+ display:flex;align-items:center;gap:6px;width:max-content;min-height:33px;
+ font-size:clamp(10px,1.2vw,16px);
+}
+#rig-mirror{width:17px;height:17px;margin:0;accent-color:#d9ef83}
+#rig-panel .rig-params label{font-size:clamp(10px,1.15vw,16px);text-transform:uppercase}
+#creator #rig-status{
+ min-height:0;margin:6px 0;padding:5px 7px;border:1px solid #675176;border-radius:3px;
+ color:#f1e2fb;font:clamp(10px,1vw,14px)/1.35 var(--pixel);overflow-wrap:anywhere;
+}
+@media (max-width:780px) and (orientation:portrait), (max-height:520px) and (orientation:landscape){
+ #creator #rig-panel{padding:6px 7px 8px}
+ #creator #rig-toggle{min-height:34px;font-size:11px}
+ #creator #rig-panel button{min-height:34px;font-size:11px}
+ #creator #rig-panel .rig-params input[type=range]{margin-bottom:5px}
+}
+.walk-badge{position:absolute;z-index:7;bottom:7%;left:50%;transform:translateX(-50%);padding:7px 10px;border:1px solid #e1cc83;background:#20162be9;color:#fff2bd;font:clamp(10px,1.25vw,18px) var(--pixel);white-space:nowrap;pointer-events:none}
+.walk-badge[hidden]{display:none}
+@media(max-width:780px) and (orientation:portrait){.walk-badge{bottom:17%;left:9px;transform:none;font-size:10px}}
+#rig-panel .rig-part-row:not([hidden]){display:grid;grid-template-columns:1fr 65%;align-items:center;gap:6px;margin:4px 0}
+#rig-panel .rig-part-row select{min-width:0;width:100%;min-height:32px;background:#221733;color:#fff0dc;border:1px solid #8d719b;font:inherit;padding:2px 5px}
