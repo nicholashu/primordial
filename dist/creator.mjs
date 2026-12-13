@@ -1,3 +1,4 @@
+import {MAX_PALETTE} from './trail-rewards.mjs';
 import {normalizeRig} from './rig.mjs';
 import {PART_IDS,partRecipe,partDefaults} from './assembly.mjs';
 import {BODIES} from './bodies.mjs';
@@ -21,7 +22,7 @@ export function specimen(raw={}){
   form,
   ...partRecipe(raw,form),
   rig:normalizeRig(raw.rig),
-  pal:Math.round(bounded(raw.pal,DEFAULT.pal,0,7)),
+  pal:Math.round(bounded(raw.pal,DEFAULT.pal,0,MAX_PALETTE)),
   stride:bounded(raw.stride,DEFAULT.stride,0,1),
   head:bounded(raw.head,1,.75,1.35),
   size:bounded(raw.size,1,.75,1.25),height:bounded(raw.height,1,.75,1.3),pigment:bounded(raw.pigment,.55,0,1),

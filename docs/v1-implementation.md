@@ -52,3 +52,9 @@ Scope: all 70 numbered items in **Primordial: what I’d keep, cut and build nex
 - The Trail Journal retains first winning builds. The workshop reward opens it, and a winning creature can be restored. Older saves cannot recover a build they never recorded.
 - The Field Guide introduces the workshop and route controls. Crouch adds a slower, lower posture; the default creature can now clear the first tunnel without changing parts. Contact effects follow the terrain. Compare Last Run keeps the exact previous recipe and result separate from the current draft.
 - The local heuristic Director retains completed evidence across reloads. The optional Ollama adapter has automated protocol tests; no actual LLM provider run was verified. Physical phone, richer balance/traction and remaining art/UX suggestions are not signed off.
+
+### Follow-through after the overnight release
+
+- Route selection now only approaches a lane. Explicit Assist runs it, and Retry assisted reuses the failed route. Crossing width follows heading; body proportions still decide roof clearance. The water grade is continuous, with visible flat footholds that let a sinking creature recover. Default habitat lighting, lane shapes, and foot contact shadows were refined.
+- The Workshop has selected-joint reset, apply a leg part to all attachments, explicit motion and scanline preferences, and pigments earned by crossing both routes in a habitat. A route coach tests the standing build and (where relevant) a crouched pass before proposing a new creature.
+- The assistant-bridge experiment used genuine assistant decisions without model-provider keys; see [the evidence](assistant-playtest.md). It found a two-route Moonroot creature and failed the unseen Ridge. This is not an external Ollama test or a claim that the assistant beats the heuristic. Director can compare posture while respecting its fixed trial budget.

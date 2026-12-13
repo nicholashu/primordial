@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {specimen,DEFAULT,COLLECTION_LIMIT,shuffleSpecimen,readSpecimens,saveSpecimen} from '../dist/creator.mjs';
-test('defaults protect geometry from corrupt data',()=>{assert.deepEqual(specimen(null),DEFAULT);const s=specimen({head:20,eyes:'bad',stride:-9,pal:10,form:'2',name:'   Bean  '});assert.deepEqual(s,{...DEFAULT,head:1.35,stride:0,pal:7,name:'Bean'})});
+test('defaults protect geometry from corrupt data',()=>{assert.deepEqual(specimen(null),DEFAULT);const s=specimen({head:20,eyes:'bad',stride:-9,pal:30,form:'2',name:'   Bean  '});assert.deepEqual(s,{...DEFAULT,head:1.35,stride:0,pal:10,name:'Bean'})});
 test('each randomized creature uses valid parts and dimensions',()=>{for(const f of [0,.25,.5,.75,.99]){const s=shuffleSpecimen(()=>f);assert.deepEqual(specimen(s),s);assert.ok(s.name)}});
 test('collection saves ten distinct recipes, updates the same slot, and refuses to overwrite on overflow',()=>{
  let t='[]';const db={setItem(_,v){t=v},getItem(){return t}};

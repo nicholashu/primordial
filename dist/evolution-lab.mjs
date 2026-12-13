@@ -1,3 +1,4 @@
+import {coachCrossing} from './crossing-coach.mjs';
 import {makeChallengeCode,parseChallengeCode} from './field-cards.mjs';
 import {generateVariants} from './variants.mjs';
 import {runHeadlessTrial} from './headless.mjs';
@@ -66,7 +67,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   routeSelect.replaceChildren(new Option(h.leftName,h.left),new Option(h.rightName,h.right));
  }
  function sync(){
-  for(const node of root.querySelectorAll('[data-lab-run], #lab-stage, #lab-route'))node.disabled=busy||!pieces;
+  for(const node of root.querySelectorAll('[data-lab-run], #lab-stage, #lab-route, #lab-director-crouch'))node.disabled=busy||!pieces;
   $('#lab-cancel').hidden=!busy;
   $('#lab-save-note').textContent=root.dataset.storage==='volatile'?'Browser storage is unavailable. This session’s results have not been saved.':
    lineage.trials.length+' / '+LINEAGE_LIMITS.trials+' replay slots used. Your campaign and collection are separate.';
@@ -76,7 +77,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  }
  function outcome(r){return r.passed?'Passed · '+r.time.toFixed(1)+' s':r.reason||'Did not cross';}
  function details(result){
-  return 'Seed '+result.seed+' · Distance '+result.distance.toFixed(1)+' · '+Math.round(result.maxSink*100)+'% peak sink';
+  return (result.frames?.some(f=>f.crouched)?'Crouched · ':'Standing · ')+'Seed '+result.seed+' · Distance '+result.distance.toFixed(1)+' · '+Math.round(result.maxSink*100)+'% peak sink';
  }
  function archive(){
   const stage=Number(stageSelect.value);
@@ -104,7 +105,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
     const edits=describeChanges(workingParent,c.design,{pieces}).slice(0,3);
     pills.textContent=edits.join(' · ')||'No unlocked changes';
    }
-   const res=last.find(a=>a.c===c);
+   const res=last.find(a=>a.c===c&&a.result.passed)??last.find(a=>a.c===c);
    const controls=el('div',null,'lab-card-actions');
    if(!c.isParent)controls.append(button('Edit this',()=>{const k=putDesign(c.design,c.label);if(k)parentId=k;apply(c.design);root.close();}));
    const baseline=c.isParent?null:last.find(e=>e.c.isParent&&e.result.stage===res?.result.stage&&e.result.route===res?.result.route&&e.result.seed===res?.result.seed)?.result;
@@ -146,6 +147,17 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   const note=c&&!p.passed?c.c.label+' crossed. The parent did not.':!c?'None of these variants crossed. Try a different brief.':'The parent also crossed. Compare time and how deep each sank.';
   statusText(note+(saved<results.length?' Some replays could not be added to the journal.':''));
  }
+ function coach(){
+  if(busy||!pieces)return;
+  capture();
+  const fixed=scenario(),locks=[...root.querySelectorAll('[name=lab-lock]:checked')].map(e=>e.value);
+  const report=coachCrossing(pieces,workingParent,{...fixed,locks});
+  const parent={label:'Parent',description:'Your unchanged workshop build.',design:workingParent,isParent:true};
+  list=[parent];last=[{c:parent,result:report.standing}];
+  if(report.crouched)last.push({c:parent,result:report.crouched});
+  for(const {candidate,result} of report.checked??[]){list.push(candidate);last.push({c:candidate,result});}
+  statusText(report.advice);showCandidates();
+ }
  async function director(){
   if(busy||!pieces)return;
   capture();
@@ -155,7 +167,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   try{
    const {stage,seed}=scenario(),candidates=new Map();
    report=startDirectorReport({stage,seed,maxTrials:8});reportSaved=writeDirectorReport(storage,report);notes();
-   const out=await runDirector({pieces,parent:workingParent,stage,seed,maxTrials:8,signal:task.signal,onEvent(e){
+   const out=await runDirector({pieces,parent:workingParent,stage,seed,maxTrials:8,allowCrouch:$('#lab-director-crouch').checked,signal:task.signal,onEvent(e){
     recordEvent(e);
     if(e.type==='candidate')candidates.set(e.candidate.id,{
      label:e.candidate.label,description:e.candidate.description,design:e.candidate.design,isParent:same(e.candidate.design,workingParent),
@@ -163,7 +175,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
     if(e.type==='trial'){
      const h=HABITATS[e.result.stage],route=e.route===h.left?h.leftName:h.rightName;
      const c=candidates.get(e.candidateId);
-     statusText((e.heldOut?'Unseen route · ':e.baseline?'Parent control · ':'')+(c?.label??'Creature')+' on '+route+': '+outcome(e.result));
+     statusText((e.heldOut?'Unseen route · ':e.baseline?'Parent control · ':'')+(c?.label??'Creature')+' on '+route+(e.posture==='crouched'?' (crouched)':'')+': '+outcome(e.result));
      // Persist finished replays immediately. A closed tab cannot wait for runDirector to resolve.
      if(!c||!storeTrial(c,e.result)||root.dataset.storage==='volatile')replayMisses++;
     }
@@ -186,11 +198,12 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  $('#lab-gait').addEventListener('click',()=>{root.close();openGait();});
  $('#lab-breed').addEventListener('click',breed);
  $('#lab-test').addEventListener('click',experiment);
+ $('#lab-coach').addEventListener('click',coach);
  $('#lab-director').addEventListener('click',director);
  $('#lab-cancel').addEventListener('click',()=>task?.abort());
  $('#lab-code-make').addEventListener('click',()=>{
   capture();
-  const options=scenario(),run=last.find(x=>x.c.isParent&&x.result.stage===options.stage&&x.result.route===options.route)?.result;
+  const options=scenario(),run=last.find(x=>x.c.isParent&&x.result.stage===options.stage&&x.result.route===options.route&&!x.result.frames.some(f=>f.crouched))?.result;
   try{const area=$('#lab-challenge');area.value=makeChallengeCode({design:workingParent,...options,run});area.focus();area.select();statusText('Code ready to copy. It contains this creature and route, not your saves.');}
   catch{statusText('Could not create a challenge code for that route.');}
  });

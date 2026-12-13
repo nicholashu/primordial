@@ -1,3 +1,5 @@
+import {TRAIL_PIGMENTS,earnedPigments} from './trail-rewards.mjs';
+import {attachMotionPreferences} from './motion-prefs.mjs';
 import {crossingSnapshot,readCrossing,writeCrossing,compareBuilds} from './trail-compare.mjs';
 import {courseFromHash,courseHints,courseNames} from './course-data.mjs';
 import {newFreewalkActivities,stepFreewalkActivities,drawFreewalkActivities} from './freewalk-activities.mjs';
@@ -122,6 +124,7 @@ const paletteDefs=[
  [0x8bacdc,0xd7d8ef,0x595688,0xe9a389,'Dusk','#6886c4'],
  [0xe5aa69,0xffd48e,0x765f9f,0xee847d,'Ember','#dfa36b'],
 ];
+for(const reward of TRAIL_PIGMENTS)paletteDefs[reward.id]=[...reward.rgb,reward.label,reward.swatch];
 const palettes=paletteDefs.map(p=>p.slice(0,4).map(rgb));
 for(const sectionId of ['#quick-colours','#full-colours']){
  const field=document.createElement('fieldset'), legend=document.createElement('legend'),row=document.createElement('div');
@@ -195,6 +198,7 @@ function syncCampaignButton(){
  const h=$('#hatch'),unlocked=furthest();h.disabled=!partsLibrary;
  document.body.dataset.seedTrophy=campaign?.finished?'earned':'locked';
  $('#seed-trophy').hidden=!campaign?.finished;
+ syncTrailPigments();
  if(sandbox){h.textContent='▶ TEST COURSE';h.title='Restart this course with the current specimen';return;}
  h.textContent=replaying?'▶ RETURN':campaign?.finished?'▶ JOURNAL':campaign&&unlocked>0?'▶ CONTINUE':'▶ HATCH';
  h.title=replaying?level().name:campaign?.finished?'Open the expedition journal':HABITATS[unlocked].name;
@@ -202,6 +206,8 @@ function syncCampaignButton(){
 function openJournal(){
  if(!partsLibrary)return;
  const count=campaign?.medals.filter(Boolean).length??0;
+ const earned=earnedPigments(campaign);
+ $('#expedition-rewards').textContent=earned.length?'Trail pigments: '+earned.map(p=>p.label).join(', ')+'. Equip them in Workshop → Colour.':'Cross both routes in a habitat to unlock its pigment.';
  $('#expedition-count').textContent=String(count)+' / 3 GLOW SEEDS';
  $('#expedition-title').textContent=count===3?'Expedition complete':'Trail journal';
  $('#expedition-copy').textContent=count===3?'All three seeds found. A seed lamp now lights your workshop. Your first winning build for each recorded route stays here.':'Find one seed in each habitat. The journal keeps the first build to win each route.';
@@ -390,7 +396,6 @@ function drawStage(){
 }
 let stepState=newStepState(),frameDelta=0,walkTest=null,lastChomp=-Infinity,lastFieldStep=0,lastFieldHint='';
 const landedFeet=new Map();
-const reducedMouthMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const previewChomp=$('#chomp-preview');
 function drawCreature(){
  const workshop=screen==='lab';
@@ -410,7 +415,7 @@ function drawCreature(){
   }
  }
  const elapsed=(performance.now()-lastChomp)/1000;
- const mouth=mouthAmount(t,{age:elapsed,moving:power,reduced:reducedMouthMotion.matches});
+ const mouth=mouthAmount(t,{age:elapsed,moving:power,reduced:motionPrefs.reduced()});
  const chewing=elapsed<1.56;
  if(previewChomp.classList.contains('chomping')!==chewing)previewChomp.classList.toggle('chomping',chewing);
  const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,mouth,
@@ -657,14 +662,16 @@ function updateBurrow(dt,side,up){
   lastChomp=performance.now();fieldFX.play('seed');goal=null;retryCrossing=null;clearRoute();syncCrouch();
   if(inSandbox()){courseNote('Course cleared! Your expedition is unchanged.','win');courseHud();return;}
   if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
+  const previousPigments=earnedPigments(campaign);
   campaign=recordCampaignCrossing(campaign,stage,creature.via??level().left,design);
-  courseNote('Glow seed found! '+(stage===2?'Expedition complete.':HABITATS[stage+1].name+' is open.'),'win');
+  const newPigment=earnedPigments(campaign).find(p=>!previousPigments.some(x=>x.id===p.id));
+  courseNote('Glow seed found! '+(stage===2?'Expedition complete.':HABITATS[stage+1].name+' is open.')+(newPigment?' '+newPigment.label+' pigment unlocked.':''),'win');
   persistCampaign(true);syncCampaignButton();courseHud();
  }
 }
 function update(dt){
  frameDelta=dt;
- const reduced=reducedMouthMotion.matches;
+ const reduced=motionPrefs.reduced();
  t+=dt;if(screen==='lab'&&!spinPointer)labHeading=reduced?labTarget:wrap(labHeading+wrap(labTarget-labHeading)*Math.min(1,dt*11));
  zoom=reduced?Number(close):lerp(zoom,close?1:0,Math.min(1,dt*5));
  const lower=isBurrow()&&!!creature.crouched?1:0;
@@ -803,7 +810,17 @@ $('#fullscreen').addEventListener('click',async()=>{
 document.addEventListener('fullscreenchange',()=>$('#fullscreen').setAttribute('aria-pressed',String(!!document.fullscreenElement)));
 function choose(attr,value){document.querySelectorAll(`[${attr}]`).forEach(x=>x.setAttribute('aria-pressed',String(Number(x.getAttribute(attr))===value)));}
 let db,savedDiscoveries;try{db=window.localStorage;savedDiscoveries=JSON.parse(db.getItem('primordial.freewalk.v1'));}catch{}
+const motionPrefs=attachMotionPreferences({body:document.body,storage:db,motionControl:$('#motion-preference'),scanlinesControl:$('#scanlines-preference')});
 let freewalkState=newFreewalkActivities(savedDiscoveries),roamTraits=null;
+function syncTrailPigments(){
+ const holder=$('#trail-pigments'),got=new Set(earnedPigments(campaign).map(p=>p.id));
+ holder.replaceChildren(...TRAIL_PIGMENTS.map(p=>{
+  const b=document.createElement('button');b.type='button';b.className='trail-swatch';b.disabled=!got.has(p.id);b.style.setProperty('--sw',p.swatch);
+  b.textContent=p.label+(b.disabled?' · Locked':'');b.dataset.reward=String(p.id);b.setAttribute('aria-pressed',String(design.pal===p.id));
+  b.addEventListener('click',()=>{if(!b.disabled)updateDesign({pal:p.id});});return b;
+ }));
+}
+
 let collection=readSpecimens(db),editingId='',lastCrossing=readCrossing(db);
 const crossingCompare=$('#crossing-compare'),compareOpen=$('#compare-crossing');
 compareOpen.hidden=!lastCrossing;
@@ -863,13 +880,7 @@ window.addEventListener('keydown',()=>{if(fieldFX.sound)fieldFX.unlock();});
 $('#sound-toggle').addEventListener('click',()=>{fieldFX.setSound(!fieldFX.sound);syncFx();});
 $('#haptics-toggle').addEventListener('click',()=>{fieldFX.setHaptics(!fieldFX.haptics);syncFx();});
 syncFx();
-const scanToggle=$('#scanlines-toggle');
-function syncScanlines(){
- const low=document.body.dataset.scanlines==='low';scanToggle.setAttribute('aria-pressed',String(low));scanToggle.textContent=low?'Scanlines low':'Scanlines normal';
-}
-try{document.body.dataset.scanlines=db.getItem('primordial.scanlines')==='low'?'low':'normal';}catch{}
-syncScanlines();
-scanToggle.addEventListener('click',()=>{document.body.dataset.scanlines=document.body.dataset.scanlines==='low'?'normal':'low';try{db.setItem('primordial.scanlines',document.body.dataset.scanlines);}catch{}syncScanlines();});
+
 function localDownload(name,text,type){
  const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1600);
 }
@@ -895,7 +906,7 @@ function updateCollection(){
 }
 function showDesign(raw,inspect=false,remember=true,record=remember,group){
  design=specimen(raw);roamTraits=null;stepState=newStepState();({form,pal,stride:stretch}=design);
- torsoPicker.select(form);choose('data-pal',pal);
+ torsoPicker.select(form);choose('data-pal',pal);for(const b of document.querySelectorAll('[data-reward]'))b.setAttribute('aria-pressed',String(Number(b.dataset.reward)===pal));
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
  $('#stride').value=Math.round(stretch*100);$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';
  $('#head-range').value=Math.round(design.head*100);$('#head-val').textContent=Math.round(design.head*100)+'%';

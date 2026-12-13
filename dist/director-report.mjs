@@ -12,6 +12,8 @@ const id=x=>typeof x==='string'&&/^c(?:0|[1-9][0-9]?)$/.test(x)?x:null;
 const stage=x=>int(x,0,HABITATS.length-1);
 const route=(s,r)=>stage(s)&&(r===HABITATS[s].left||r===HABITATS[s].right);
 const eventCodes=new Set(['high','wide','mud','balance','grip','bank','align','sinking','route','parts','no-seed','route-mismatch','budget',...HABITATS.flatMap(h=>[h.left,h.right])]);
+const posture=p=>p===undefined||p==='standing'||p==='crouched';
+const statusPosture=p=>p==='crouched'?' · Crouched':p==='standing'?' · Standing':'';
 const title=(s,r)=>r===HABITATS[s].left?HABITATS[s].leftName:HABITATS[s].rightName;
 
 export function startDirectorReport({stage:s,seed,maxTrials}={}){
@@ -43,18 +45,18 @@ function normalizeEvent(report,e){
    return brief&&known(action.parentId)?{type,source,reason,action:{type:'variant',brief,parentId:action.parentId}}:null;
   }
   const s=action.stage??report.stage;
-  return action.type==='trial'&&known(action.candidateId)&&route(s,action.route)?
-   {type,source,reason,action:{type:'trial',candidateId:action.candidateId,stage:s,route:action.route}}:null;
+  return action.type==='trial'&&known(action.candidateId)&&route(s,action.route)&&posture(action.posture)?
+   {type,source,reason,action:{type:'trial',candidateId:action.candidateId,stage:s,route:action.route,...(action.posture?{posture:action.posture}:{})}}:null;
  }
  if(type==='trial'){
   const r=e.result;
-  if(!known(e.candidateId)||!isObj(r)||!route(r.stage,r.route)||r.route!==e.route||r.stage!==e.stage||r.seed!==report.seed||
+  if(!known(e.candidateId)||!isObj(r)||!route(r.stage,r.route)||r.route!==e.route||r.stage!==e.stage||r.seed!==report.seed||!posture(e.posture)||
      typeof e.baseline!=='boolean'||typeof e.heldOut!=='boolean'||(r.stage!==report.stage)!==e.heldOut||
      typeof r.passed!=='boolean'||!int(r.steps,0,2400)||!num(r.time,0,40)||Math.abs(r.time-r.steps/60)>.00001||
      !num(r.distance,0,115)||!num(r.maxSink,0,1)||
      !Array.isArray(r.events)||r.events.length>32||
      report.events.filter(ev=>ev.type==='trial').length>=report.maxTrials||
-     report.events.some(ev=>ev.type==='trial'&&ev.candidateId===e.candidateId&&ev.stage===e.stage&&ev.route===e.route))return null;
+     report.events.some(ev=>ev.type==='trial'&&ev.candidateId===e.candidateId&&ev.stage===e.stage&&ev.route===e.route&&(ev.posture??'standing')===(e.posture??'standing')))return null;
   const physics=[];
   for(const p of r.events){
    if(!isObj(p)||!['rejected','warning','crossed','seed','blocked','aborted'].includes(p.type)||!eventCodes.has(p.code)||
@@ -63,7 +65,7 @@ function normalizeEvent(report,e){
   }
   const reason=r.passed?null:text(r.reason,260);
   if(r.passed?(r.reason!==null||!physics.some(p=>p.type==='seed'&&p.code===r.route)):(!reason||physics.some(p=>p.type==='seed'&&p.code===r.route)))return null;
-  return {type,stage:e.stage,route:e.route,candidateId:e.candidateId,baseline:e.baseline,heldOut:e.heldOut,
+  return {type,stage:e.stage,route:e.route,candidateId:e.candidateId,baseline:e.baseline,heldOut:e.heldOut,...(e.posture?{posture:e.posture}:{}),
    result:{stage:r.stage,route:r.route,seed:r.seed,passed:r.passed,reason,steps:r.steps,time:r.time,distance:r.distance,maxSink:r.maxSink,events:physics}};
  }
  if(!endStatus.includes(e.status)||e.trialsUsed!==report.events.filter(ev=>ev.type==='trial').length||
@@ -114,7 +116,7 @@ export function directorReportMessages(report){
   if(e.type==='trial'){
    const tags=[e.heldOut&&'Unseen route',e.baseline&&'Parent control'].filter(Boolean);
    const res=e.result.passed?'Passed · '+e.result.time.toFixed(1)+' s':e.result.reason;
-   messages.push((tags.length?tags.join(' · ')+' · ':'')+(names.get(e.candidateId)||'Creature')+' on '+title(e.stage,e.route)+': '+res);
+   messages.push((tags.length?tags.join(' · ')+' · ':'')+(names.get(e.candidateId)||'Creature')+' on '+title(e.stage,e.route)+statusPosture(e.posture)+': '+res);
   }
   if(e.type==='fallback'||e.type==='rejected')messages.push((e.type==='fallback'?'Local fallback: ':'Ignored decision: ')+e.reason);
   if(e.type==='note')messages.push(e.reason);
