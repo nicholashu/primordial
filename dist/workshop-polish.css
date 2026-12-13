@@ -93,3 +93,16 @@ body[data-crt=on]:is([data-scanlines],[data-motion]):is([data-screen=play],[data
  #creator .gene-card-controls button{font-size:11px;overflow-wrap:anywhere}
  #creator .gene-card-zoom input{min-width:0}
 }
+
+/* The audio switch belongs with the display controls, not inside Gene. */
+#console #sound-quick{white-space:nowrap;font-variant-numeric:tabular-nums}
+#console #sound-quick[aria-pressed=true]{color:#ffe4ab;border-color:#eaba80}
+@media(min-width:781px) and (min-aspect-ratio:3/4){
+ #console .console-head .console-nav{right:max(176px,16%)}
+}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ body[data-screen=play] #console .console-head .console-nav{right:calc(157px + env(safe-area-inset-right,0px))}
+}
+@media(max-width:780px) and (orientation:landscape){
+ body[data-screen=play] #console .console-head .console-nav{right:131px}
+}

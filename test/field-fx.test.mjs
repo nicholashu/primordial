@@ -51,7 +51,7 @@ test('restored sound requires fresh gesture; cues schedule and throttle independ
   await fx.setSound(false);
   f.setTime(1);
   assert.equal(fx.play('seed'), false);
-  assert.deepEqual(f.saved, {sound:false,haptics:false});
+  assert.deepEqual(f.saved, {sound:false,haptics:false,music:true});
   assert.deepEqual(f.buzz, []);
 });
 
@@ -69,7 +69,7 @@ test('haptics independently opt in and honor restored gesture gate', async () =>
   assert.equal(restored.play('bonk'), true);
   restored.setHaptics(false);
   assert.equal(restored.play('mud'), false);
-  assert.deepEqual(f.saved, {sound:false,haptics:false});
+  assert.deepEqual(f.saved, {sound:false,haptics:false,music:true});
 });
 
 test('unsupported and denied APIs do not disrupt gameplay', async () => {
@@ -106,4 +106,38 @@ test('marks draw deterministic footprints and outward ripples, then expire', () 
   marks.contact({x:0,z:0,at:2});
   marks.clear();
   assert.equal(marks.count, 0);
+});
+
+test('score schedules once per beat, changes between scenes and does not backfill a sleeping tab', async () => {
+  const f = fixture(), fx = makeFieldFX(f.options);
+  const count = () => f.log.filter(([name]) => name === 'start').length;
+  fx.updateMusic('workshop');
+  assert.equal(count(), 0);
+  await fx.setSound(true);
+  fx.updateMusic('workshop');
+  const first = count();
+  assert.ok(first >= 3);
+  for (let i=0;i<45;i++) fx.updateMusic('workshop');
+  assert.equal(count(), first);
+  f.ctx.currentTime = 103;
+  fx.updateMusic('workshop');
+  assert.ok(count()-first < 8);
+  const beforeField = count();
+  fx.updateMusic('field');
+  assert.ok(count() > beforeField);
+  assert.ok(f.log.some(([name,hz]) => name==='set' && Math.abs(hz-146.83)<.01));
+  fx.setMusic(false);
+  const muted = count();
+  fx.updateMusic('workshop');
+  assert.equal(count(), muted);
+  assert.equal(fx.play('splash'), true);
+  assert.equal(f.saved.music,false);
+  fx.setMusic(true);
+  fx.updateMusic('field');
+  const beforeHidden = count();
+  fx.updateMusic(null);
+  assert.equal(count(),beforeHidden);
+  await fx.setSound(false);
+  fx.updateMusic('field');
+  assert.equal(count(),beforeHidden);
 });

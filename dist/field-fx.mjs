@@ -1,3 +1,4 @@
+import {makeFieldScore} from './field-score.mjs';
 const STORAGE_KEY = 'primordial.field-fx.v1';
 // [start pitch, end pitch, seconds, offset seconds, waveform, peak gain]
 const THEMES = {
@@ -6,12 +7,15 @@ const THEMES = {
   scree: [[170, 102, .05, 0, 'triangle', .055], [310, 150, .035, .031, 'triangle', .045], [220, 95, .05, .055, 'triangle', .04]],
   seed: [[660, 740, .10, 0, 'sine', .10], [990, 1047, .20, .064, 'sine', .075]],
   hatch: [[262, 262, .26, 0, 'triangle', .055], [392, 392, .26, .082, 'triangle', .065], [523, 523, .35, .16, 'sine', .085]],
-  step: [[125, 83, .07, 0, 'triangle', .038]],
+  step: [[185, 84, .07, 0, 'triangle', .058]],
+  wetStep: [[205, 95, .096, 0, 'sine', .054],[310, 454, .047, .035, 'sine', .035]],
+  splash: [[385, 105, .19, 0, 'triangle', .088],[650, 335, .062, .045, 'sine', .056],[508, 718, .10, .08, 'sine', .048]],
+  chomp: [[460, 280, .067, 0, 'triangle', .071],[640, 285, .078, .10, 'triangle', .05]],
   jump: [[205, 406, .12, 0, 'triangle', .055]],
   land: [[126, 72, .11, 0, 'triangle', .062]],
 };
 const VIBRATIONS = {bonk: 24, mud: 12, scree: [8, 10, 8], seed: 17, hatch: [15, 45, 20], land: 11};
-const GAP = {bonk: .18, mud: .16, scree: .18, seed: .095, hatch: .45, step: .082, jump: .18, land: .18};
+const GAP = {bonk: .18, mud: .16, scree: .18, seed: .095, hatch: .45, step: .082, wetStep: .12, splash: .28, chomp: .15, jump: .18, land: .18};
 
 function read(storage) {
   try { return JSON.parse(storage?.getItem(STORAGE_KEY) || '{}') || {}; }
@@ -31,9 +35,10 @@ export function makeFieldFX({
   const saved = read(storage);
   let sound = saved.sound === true, haptics = saved.haptics === true;
   let context, pending, gesture = false, master;
-  const last = new Map();
+  const last = new Map(), score = makeFieldScore();
+  let music = saved.music !== false;
   function save() {
-    try { storage?.setItem(STORAGE_KEY, JSON.stringify({sound, haptics})); }
+    try { storage?.setItem(STORAGE_KEY, JSON.stringify({sound, haptics, music})); }
     catch { /* private storage can be disabled */ }
   }
   function unlock() {
@@ -59,6 +64,7 @@ export function makeFieldFX({
   function setSound(enabled) {
     sound = enabled === true;
     if (master) master.gain.value = sound ? .67 : 0;
+    if (!sound) score.stop();
     save();
     return sound ? unlock() : Promise.resolve(false);
   }
@@ -67,6 +73,32 @@ export function makeFieldFX({
     if (haptics) gesture = true;
     save();
   }
+  function voice(startHz, endHz, duration, start, type, volume, bus, attack = .013) {
+    try {
+      const end = start + duration;
+      const oscillator = context.createOscillator(), envelope = context.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(startHz, start);
+      oscillator.frequency.exponentialRampToValueAtTime(endHz, end);
+      envelope.gain.setValueAtTime(.0001, start);
+      envelope.gain.exponentialRampToValueAtTime(volume, start + attack);
+      envelope.gain.exponentialRampToValueAtTime(.0001, end);
+      oscillator.connect(envelope);
+      envelope.connect(bus);
+      oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
+      oscillator.start(start); oscillator.stop(end + .01);
+      return true;
+    } catch { return false; }
+  }
+  function setMusic(enabled) {
+    music = enabled === true;
+    if (!music) score.stop();
+    save();
+  }
+  function updateMusic(scene) {
+    if (!scene || !music || !sound || !master || context.state !== 'running') { score.stop(); return; }
+    try { score.tick(scene, context, master, voice); } catch { score.stop(); }
+  }
   function play(cue) {
     if (!gesture || !Object.hasOwn(THEMES, cue)) return false;
     const t = now();
@@ -74,23 +106,7 @@ export function makeFieldFX({
     let played = false;
     if (sound && master && context.state === 'running') {
       for (const [startHz, endHz, duration, delay, type, volume] of THEMES[cue]) {
-        try {
-          const start = context.currentTime + delay;
-          const end = start + duration;
-          const oscillator = context.createOscillator();
-          const envelope = context.createGain();
-          oscillator.type = type;
-          oscillator.frequency.setValueAtTime(startHz, start);
-          oscillator.frequency.exponentialRampToValueAtTime(endHz, end);
-          envelope.gain.setValueAtTime(.0001, start);
-          envelope.gain.exponentialRampToValueAtTime(volume, start + .013);
-          envelope.gain.exponentialRampToValueAtTime(.0001, end);
-          oscillator.connect(envelope);
-          envelope.connect(master);
-          oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); };
-          oscillator.start(start); oscillator.stop(end + .01);
-          played = true;
-        } catch { /* unsupported audio must not block gameplay */ }
+        played = voice(startHz, endHz, duration, context.currentTime + delay, type, volume, master) || played;
       }
     }
     if (haptics && VIBRATIONS[cue]) {
@@ -100,7 +116,7 @@ export function makeFieldFX({
     if (played) last.set(cue, t);
     return played;
   }
-  return {get sound() { return sound; }, get haptics() { return haptics; }, setSound, setHaptics, play, unlock};
+  return {get sound() { return sound; }, get haptics() { return haptics; }, get music() { return music; }, setSound, setMusic, setHaptics, play, unlock, updateMusic};
 }
 
 const LIFE = {foot: .9, ripple: .67, skid: .74};

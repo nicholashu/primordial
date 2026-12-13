@@ -414,6 +414,7 @@ function drawStage(){
  disc(0,.022,0,1.24,.665,rgb(0x776388),48);
  disc(0,.026,0,1.07,.59,rgb(0x685778),48);
 }
+let audioSurface=null;
 let stepState=newStepState(),frameDelta=0,walkTest=null,lastChomp=-Infinity,lastFieldStep=0,lastFieldHint='';
 const landedFeet=new Map();
 const previewChomp=$('#chomp-preview');
@@ -444,16 +445,16 @@ function drawCreature(){
    const anchors=creatureRig(partsLibrary,design).legs.map(l=>({...l,foot:[l.foot[0]*sz,0,l.foot[2]*sz]}));
    const root={x,z,face,scale:sz};
    const feet=stepFeet(stepState,anchors,root,frameDelta);
-   if(isBurrow()&&!labReplay){
+   if(screen==='play'&&!labReplay){
     for(const [id,f] of feet){
      if(f.planted&&landedFeet.get(id)===false&&power>.20){
-      const surface=crossingSurface(f.point[0],f.point[2],stage,inSandbox()?sandbox:undefined);
-      const wet=surface==='mud'||surface==='reeds';
-      fieldMarks.contact({x:f.point[0],z:f.point[2],at:t,kind:wet?'ripple':surface==='scree'?'skid':'foot',y:wet?.038:surface==='scree'?.07:.017});
-      if(t>lastFieldStep+.18){lastFieldStep=t;fieldFX.play('step');}
+      const surface=isBurrow()?crossingSurface(f.point[0],f.point[2],stage,inSandbox()?sandbox:undefined):audioSurface;
+      const wet=surface==='mud'||surface==='reeds'||surface==='water';
+      if(isBurrow())fieldMarks.contact({x:f.point[0],z:f.point[2],at:t,kind:wet?'ripple':surface==='scree'?'skid':'foot',y:wet?.038:surface==='scree'?.07:.017});
+      if(t>lastFieldStep+.18){lastFieldStep=t;fieldFX.play(wet?'wetStep':surface==='scree'?'scree':'step');}
      }
-     const under=crossingSurface(f.point[0],f.point[2],stage,inSandbox()?sandbox:undefined);
-     if(f.planted&&under!=='mud'&&under!=='reeds'&&sunk<.12)disc(f.point[0],under==='scree'?.069:.039,f.point[2],.12*sz,.083*sz,rgb(0x393342),7);
+     const under=isBurrow()?crossingSurface(f.point[0],f.point[2],stage,inSandbox()?sandbox:undefined):null;
+     if(isBurrow()&&f.planted&&under!=='mud'&&under!=='reeds'&&sunk<.12)disc(f.point[0],under==='scree'?.069:.039,f.point[2],.12*sz,.083*sz,rgb(0x393342),7);
      landedFeet.set(id,f.planted);
     }
    }
@@ -579,7 +580,7 @@ function selectScreen(next,wantedHabitat='burrow'){
  goal=null;trailLineUp=null;keys.clear();clearRoute();orbitPointer=null;delete screenCanvas.dataset.spinning;
  if(next!=='lab')anatomy.setOpen(false);
  if(next!=='play'&&walkTest){walkTest.status.hidden=true;walkTest=null;}
- stepState=newStepState();fieldMarks.clear();landedFeet.clear();lastFieldHint='';crouchOn=false;crouchVisual=0;jumpState=GROUNDED;
+ stepState=newStepState();audioSurface=null;fieldMarks.clear();landedFeet.clear();lastFieldHint='';crouchOn=false;crouchVisual=0;jumpState=GROUNDED;
  screen=next;lastChomp=-Infinity;document.body.dataset.screen=screen;
  if(next==='play'){roamTraits=null;habitat=wantedHabitat;creature=habitat==='burrow'?burrowPlayer:habitat==='jumpyard'?yardPlayer:roamPlayer;}
  document.body.dataset.habitat=next==='play'?habitat:'';
@@ -734,8 +735,13 @@ function roamTerrain(candidate,dt){
  const before=creature;
  const state=stepFreewalkTerrain(creature,candidate,roamTraits??=burrowTraits(partsLibrary,design),{dt,crouch:crouchOn});
  creature=state.player;
+ if(state.surface!==audioSurface){
+  if(state.surface==='water')fieldFX.play('splash');
+  else if(state.surface==='mud')fieldFX.play('mud');
+  audioSurface=state.surface;
+ }
  if(before.crouched!==creature.crouched)syncCrouch();
- if(state.rescued){goal=null;trailLineUp=null;fieldFX.play('mud');}
+ if(state.rescued){goal=null;trailLineUp=null;fieldFX.play(state.surface==='water'?'splash':'mud');}
  else if(state.surface==='tunnel'&&state.feedback?.startsWith('Roof'))goal=null;
  if(state.feedback){
   const label=state.feedback+(state.surface==='water'||state.surface==='mud'?' · '+Math.round((state.peakSink??creature.sink)*100)+'% sink':'');
@@ -757,7 +763,7 @@ function stepFieldJump(dt){
  stepState=newStepState();landedFeet.clear();
  const s=isBurrow()?crossingSurface(creature.x,creature.z,stage,inSandbox()?sandbox:undefined):null;
  fieldMarks.contact({x:creature.x,z:creature.z,at:t,kind:s==='mud'||s==='reeds'?'ripple':'foot',y:s==='scree'?.067:.04,strength:1.35});
- fieldFX.play('land');
+ fieldFX.play(audioSurface==='water'?'splash':audioSurface==='mud'?'wetStep':'land');
 }
 jumpControl.addEventListener('click',requestJump);
 function updateBurrow(dt,side,up){
@@ -924,7 +930,7 @@ $('#orbit-left').addEventListener('click',()=>turnPreview(-1));
 $('#orbit-right').addEventListener('click',()=>turnPreview(1));
 $('#orbit-home').addEventListener('click',()=>{targetAngle=isBurrow()?0:.17;});
 $('#spin-prev').addEventListener('click',()=>turnPreview(-1));
-previewChomp.addEventListener('click',()=>{lastChomp=performance.now();});
+previewChomp.addEventListener('click',()=>{fieldFX.play('chomp');lastChomp=performance.now();});
 $('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play'||isBurrow())selectScreen('play','roam');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
 $('#hatch').addEventListener('click',()=>{fieldFX.play('hatch');if(sandbox)launchSandbox();else if(replaying)launchHabitat(stage);else if(campaign?.finished)openJournal();else launchHabitat();});
@@ -1077,13 +1083,25 @@ function saveFieldCard(){
 $('#gene-card').addEventListener('click',saveFieldCard);
 setFieldCardPose(FIELD_CARD_CAMERA);
 function syncFx(){
- for(const [id,label,value] of [['sound-toggle','Sound',fieldFX.sound],['haptics-toggle','Haptics',fieldFX.haptics]]){
+ for(const [id,label,value] of [['sound-toggle','Sound',fieldFX.sound],['music-toggle','Music',fieldFX.music],['haptics-toggle','Haptics',fieldFX.haptics]]){
   const b=$('#'+id);b.textContent=label+(value?' on':' off');b.setAttribute('aria-pressed',String(value));
  }
+ const quick=$('#sound-quick');
+ quick.querySelector('span').textContent=fieldFX.sound?'ON':'OFF';
+ quick.title=fieldFX.sound?'Turn sound off':'Turn sound on';
+ quick.setAttribute('aria-label',quick.title);
+ quick.setAttribute('aria-pressed',String(fieldFX.sound));
 }
 window.addEventListener('pointerdown',()=>{if(fieldFX.sound)fieldFX.unlock();});
 window.addEventListener('keydown',()=>{if(fieldFX.sound)fieldFX.unlock();});
-$('#sound-toggle').addEventListener('click',()=>{fieldFX.setSound(!fieldFX.sound);syncFx();});
+for(const id of ['sound-toggle','sound-quick'])$('#'+id).addEventListener('click',async ()=>{
+ const active=!fieldFX.sound;
+ const applied=fieldFX.setSound(active);
+ syncFx();
+ if(await applied && active)fieldFX.play('seed');
+});
+$('#music-toggle').addEventListener('click',()=>{fieldFX.setMusic(!fieldFX.music);syncFx();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)fieldFX.updateMusic(null);});
 $('#haptics-toggle').addEventListener('click',()=>{fieldFX.setHaptics(!fieldFX.haptics);syncFx();});
 syncFx();
 
@@ -1297,5 +1315,5 @@ $('#trial-start').addEventListener('click',beginTrial);
 $('#trial-reset').addEventListener('click',()=>selectScreen('play'));
 $('#trial-step').addEventListener('click',()=>{racePaused=!racePaused;$('#trial-step').textContent=racePaused?'Resume':'Pause';});
 $('#trial-replay').addEventListener('click',()=>{raceComplete=false;raceReplay=true;setRaceControls(true);setTrial();});
-let last=performance.now();function frame(now){const dt=clamp((now-last)/1000,0,.045);last=now;update(dt);render();requestAnimationFrame(frame);}
+let last=performance.now();function frame(now){const dt=clamp((now-last)/1000,0,.045);last=now;update(dt);fieldFX.updateMusic(document.hidden?null:screen==='lab'?'workshop':'field');render();requestAnimationFrame(frame);}
 resize();render();document.body.dataset.ready='true';document.body.dataset.renderer=gl?'webgl':'software';requestAnimationFrame(frame);
