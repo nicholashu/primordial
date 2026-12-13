@@ -77,3 +77,18 @@ test('help describes how to chain the adapter through the director CLI',()=>{
  assert.match(output,/--model-arg=tools\/ollama-adviser.mjs/);
  assert.match(output,/--model-arg=--model=/);
 });
+
+test('crouch appears in the schema only when enabled and must match the listed trial',async()=>{
+ const posture={type:'trial',candidateId:'c1',route:'tunnel',posture:'crouched'};
+ const obs={...observation,allowCrouch:true,availableTrials:[posture,{...trial,posture:'standing'}]};
+ const result=await ollamaDecision(obs,{model,fetchImpl:async(_,init)=>{
+  const request=JSON.parse(init.body);
+  assert.deepEqual(request.format.properties.posture.enum,['standing','crouched']);
+  assert.match(request.messages[0].content,/exact posture/);
+  return wrap(posture);
+ }});
+ assert.deepEqual(result,posture);
+ assert.throws(()=>validateDecision(posture,observation),/allowed director action/);
+ assert.throws(()=>validateDecision({...trial,posture:'crouched'},obs),/allowed director action/);
+ assert.throws(()=>validateDecision(trial,obs),/allowed director action/);
+});

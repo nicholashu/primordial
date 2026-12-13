@@ -98,3 +98,29 @@ test('command adapter uses a real local subprocess and accepts one JSON action o
  await assert.rejects(executableDecision(process.execPath,['-e','console.log("x".repeat(17000));process.stdin.resume();'])({}),/16 KiB/);
  assert.throws(()=>executableDecision('node'),/absolute/);
 });
+
+test('standing and crouching are separate opt-in trials for the same stock Wobblet',async()=>{
+ const silent=await runDirector({...config,maxTrials:4});
+ assert.ok(silent.trials.every(t=>!('posture' in t)));
+ const local=await runDirector({...config,allowCrouch:true,maxTrials:4});
+ const baseline=local.trials.find(t=>t.candidateId==='c0'&&t.route==='tunnel'&&t.posture==='standing');
+ const low=local.trials.find(t=>t.candidateId==='c0'&&t.route==='tunnel'&&t.posture==='crouched');
+ assert.equal(baseline.result.passed,false);
+ assert.equal(baseline.result.events.at(-1).code,'high');
+ assert.equal(low.result.passed,true);
+ assert.ok(low.result.frames.some(f=>f.crouched===true));
+ const seen=[];
+ const model=await runDirector({...config,allowCrouch:true,maxTrials:4,decide:o=>{
+  assert.equal(o.allowCrouch,true);
+  assert.ok(o.availableTrials.every(t=>t.posture==='standing'||['tunnel','crosswind'].includes(t.route)));
+  seen.push(o);
+  const choice=o.availableTrials.find(t=>t.candidateId==='c0'&&t.route==='tunnel'&&t.posture==='crouched');
+  return choice??{type:'stop'};
+ }});
+ const matched=model.trials.find(t=>t.candidateId==='c0'&&t.route==='tunnel'&&t.posture==='crouched');
+ assert.deepEqual(matched.result,low.result);
+ assert.equal(seen[1].trials.find(t=>t.posture==='crouched').passed,true);
+ assert.ok(!seen[1].availableTrials.some(t=>t.candidateId==='c0'&&t.route==='tunnel'));
+ const invalid=await runDirector({...config,maxTrials:3,decide:()=>({type:'trial',candidateId:'c0',route:'tunnel',posture:'crouched'})});
+ assert.ok(invalid.events.some(e=>e.type==='rejected'));
+});

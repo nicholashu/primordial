@@ -627,3 +627,62 @@ body[data-habitat=roam] #habitat-camera{left:auto;bottom:auto;right:3%;top:calc(
   grid-template-columns:repeat(3,60px);grid-template-rows:repeat(2,60px);gap:5px;
  }
 }
+
+/* Keep focus visible inside clipped panels and independent maker scroll regions. */
+#console :is(button,input,select,textarea,summary,a[href]):focus-visible{
+ outline:2px solid #f5ffa9;outline-offset:2px;
+}
+#console #creator :is(button,input,select,textarea,summary):focus-visible,
+#console .touch button:focus-visible{outline-offset:-3px}
+#console button:disabled{
+ cursor:not-allowed;opacity:.56;filter:saturate(.3);
+}
+#creator .maker-panels,#creator #rig-panel{scroll-padding-block:6px}
+
+body[data-motion=reduced] #console,
+body[data-motion=reduced] #console *,
+body[data-motion=reduced] #console *::before,
+body[data-motion=reduced] #console *::after{
+ animation:none!important;transition:none!important;scroll-behavior:auto!important;
+}
+@media(prefers-reduced-motion:reduce){
+ body:not([data-motion]) #console,body:not([data-motion]) #console *,
+ body:not([data-motion]) #console *::before,body:not([data-motion]) #console *::after{
+  animation:none!important;transition:none!important;scroll-behavior:auto!important;
+ }
+}
+
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait),(max-height:520px) and (orientation:landscape){
+ #console #creator :is(.builder-nav button,.part-options button,.specimen-save button,.specimen-save select,
+ .specimen-save input:not([type=file]),.specimen-readout button,.workshop-history button,
+ .guide-workshop-actions button,#rig-panel button,.rig-mirror-row,summary){min-height:44px}
+ #console #creator .body-chooser{grid-template-columns:44px minmax(0,1fr) 44px}
+ #console #creator .choice-rail{grid-auto-columns:max(44px,calc((100% - 3 * var(--form-gap))/4))}
+ #console #creator .swatches{grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px}
+ #console #creator .swatches button{min-height:44px}
+ #console #creator input[type=range]{
+  height:44px;border:0;background:linear-gradient(#3a2b57,#665278 45%,#483559) center / 100% 10px no-repeat;
+ }
+ #console #creator input[type=range]::-webkit-slider-thumb{width:19px;height:24px}
+ #console #creator input[type=range]::-moz-range-thumb{width:19px;height:24px}
+ #console #creator .workshop-history{
+  position:static;flex:none;margin:0;padding:0 7px;pointer-events:auto;
+ }
+ #console #creator .maker-panels{padding-bottom:6px}
+ #console #seed-trophy{min-width:44px;min-height:44px}
+ #console .console-head .console-tools button{min-width:44px;min-height:44px}
+ body[data-screen=play] #console .console-head .console-nav button{min-height:44px}
+ body[data-screen=play] #console .console-head .console-nav{right:calc(103px + env(safe-area-inset-right,0px))}
+ body[data-screen=play] #console .console-head .console-tools{right:max(6px,env(safe-area-inset-right,0px))}
+}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ #console #creator .workshop-history{justify-content:flex-start}
+}
+/* At very short portrait heights, return more room to the scrollable maker. */
+@media(max-width:420px) and (max-height:640px) and (orientation:portrait){
+ body[data-screen=lab] main#console{--stage-height:clamp(145px,36dvh,230px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ body[data-screen=lab] #console #creator{bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+ body[data-screen=lab] #console #creator .workshop-history{padding-inline:5px}
+}

@@ -44,9 +44,10 @@ export function executableDecision(command,args=[]){
 }
 
 const usage=`node tools/director-cli.mjs [--stage=0] [--seed=1] [--trials=8] [--design=design.json]
-  [--model-command=/absolute/path/to/executable] [--model-arg=argument ...] [--frames]
+  [--model-command=/absolute/path/to/executable] [--model-arg=argument ...] [--frames] [--allow-crouch]
 
 No command = deterministic local mode, no network.
+--allow-crouch offers separate standing/crouched trials under low roofs.
 The optional executable receives one JSON observation via stdin per decision.
 It returns one JSON action on stdout (no Markdown). For example:
   {"type":"trial","candidateId":"c1","route":"tunnel"}
@@ -65,6 +66,7 @@ export async function main(argv){
   const [,key,value]=match;
   if(key==='help'){console.log(usage);return;}
   if(key==='frames'&&value===undefined){frames=true;continue;}
+  if(key==='allow-crouch'&&value===undefined){config.allowCrouch=true;continue;}
   if(!value&&key!=='model-arg')throw new TypeError('Missing option value: '+key);
   if(key==='model-command')command=value;
   else if(key==='model-arg')args.push(value??'');

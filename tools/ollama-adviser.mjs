@@ -23,6 +23,9 @@ const onlyKeys=(x,allowed)=>Object.keys(x).length===allowed.length&&Object.keys(
 const has=(x,fields)=>fields.every(k=>typeof x?.[k]==='string');
 const candidateId=x=>/^c[0-9]{1,3}$/.test(x);
 const routeId=x=>/^[a-z][a-z0-9-]{0,39}$/.test(x);
+const validPosture=(action,enabled)=>enabled?
+ action.posture==='standing'||(action.posture==='crouched'&&['tunnel','crosswind'].includes(action.route)):
+ action.posture===undefined;
 
 export function ollamaEndpoint(endpoint=DEFAULT_ENDPOINT){
  if(typeof endpoint!=='string'||!/^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]{1,5})?\/?$/i.test(endpoint))
@@ -49,13 +52,13 @@ function parseJSON(text,context){
 
 function validateObservation(obs){
  if(!object(obs)||obs.mode!=='training'||!Array.isArray(obs.candidates)||obs.candidates.length>48||
-  !Array.isArray(obs.availableTrials)||obs.availableTrials.length>96||
+  !Array.isArray(obs.availableTrials)||obs.availableTrials.length>(obs.allowCrouch===true?144:96)||
   !Array.isArray(obs.trials)||obs.trials.length>24||
   !Number.isInteger(obs.remainingTrials)||obs.remainingTrials<0||obs.remainingTrials>24)
   throw new TypeError('Expected a bounded training observation from the director.');
  const ids=obs.candidates.map(c=>c?.id);
  const validIds=ids.every(i=>typeof i==='string'&&candidateId(i))&&new Set(ids).size===ids.length;
- if(!validIds||!obs.availableTrials.every(t=>has(t,['candidateId','route'])&&ids.includes(t.candidateId)&&routeId(t.route)))
+ if(!validIds||!obs.availableTrials.every(t=>has(t,['candidateId','route'])&&ids.includes(t.candidateId)&&routeId(t.route)&&validPosture(t,obs.allowCrouch===true)))
   throw new TypeError('The observation has invalid candidate or route IDs.');
  const json=JSON.stringify(obs);
  if(Buffer.byteLength(json)>INPUT_LIMIT)throw new RangeError('Director observation exceeded 64 KiB.');
@@ -63,9 +66,12 @@ function validateObservation(obs){
 }
 
 export function validateDecision(value,obs){
- if(object(value)&&value.type==='trial'&&onlyKeys(value,['type','candidateId','route'])&&
-  has(value,['candidateId','route'])&&obs.availableTrials.some(t=>t.candidateId===value.candidateId&&t.route===value.route))
-  return {type:'trial',candidateId:value.candidateId,route:value.route};
+ const enabled=obs.allowCrouch===true;
+ const trialKeys=['type','candidateId','route',...(enabled?['posture']:[])];
+ if(object(value)&&value.type==='trial'&&onlyKeys(value,trialKeys)&&has(value,['candidateId','route'])&&
+  validPosture(value,enabled)&&
+  obs.availableTrials.some(t=>t.candidateId===value.candidateId&&t.route===value.route&&t.posture===value.posture))
+  return {type:'trial',candidateId:value.candidateId,route:value.route,...(enabled?{posture:value.posture}:{})};
  if(object(value)&&value.type==='variant'&&onlyKeys(value,['type','parentId','brief'])&&
   has(value,['parentId','brief'])&&value.brief.trim()&&value.brief.length<=160&&
   !/[\u0000-\u001f\u007f]/.test(value.brief)&&obs.candidates.some(t=>t.id===value.parentId))
@@ -80,6 +86,9 @@ export async function ollamaDecision(observation,{model,endpoint,timeoutMs=4000,
   throw new TypeError('Specify an installed Ollama model with --model=<tag> or OLLAMA_MODEL.');
  if(/(?:[:/-]cloud)(?:$|[:/-])/i.test(model))throw new TypeError('Use a local Ollama model, not a cloud tag.');
  const url=ollamaEndpoint(endpoint),message=validateObservation(observation);
+ const enabled=observation.allowCrouch===true;
+ const format=enabled?{...actionSchema,properties:{...actionSchema.properties,posture:{type:'string',enum:['standing','crouched']}}}:actionSchema;
+ const instruction=enabled?directive+' This observation has posture enabled. Include the exact posture from availableTrials (standing or crouched) with every trial. Crouching may clear a low roof but slows movement.':directive;
  const timeout=Number.isFinite(timeoutMs)?Math.max(10,Math.min(30000,Math.trunc(timeoutMs))):4000;
  const controller=new AbortController();
  let fail;
@@ -94,9 +103,9 @@ export async function ollamaDecision(observation,{model,endpoint,timeoutMs=4000,
    if(controller.signal.aborted)throw new Error('Ollama decision cancelled.');
    const response=await fetchImpl(url,{
     method:'POST',headers:{'Content-Type':'application/json'},redirect:'error',signal:controller.signal,
-    body:JSON.stringify({model,stream:false,think:false,format:actionSchema,
+    body:JSON.stringify({model,stream:false,think:false,format,
      options:{temperature:0,num_predict:256,num_ctx:16384},
-     messages:[{role:'system',content:directive},{role:'user',content:message}]}),
+     messages:[{role:'system',content:instruction},{role:'user',content:message}]}),
    });
    if(!response?.ok||!response.body)throw new Error('Local Ollama /api/chat request failed'+(response?.status?' ('+response.status+')':'')+'.');
    const size=Number(response.headers?.get('content-length'));

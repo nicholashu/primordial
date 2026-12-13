@@ -16,12 +16,12 @@
 <div class="game-map" aria-label="Creature position"><span>N</span><div id="map-dot"></div></div>
 <div class="view-bottom"><span id="status">Find the three glow seeds.</span><output id="seeds" aria-label="Glow seeds collected">◇ ◇ ◇</output></div>
 <section id="burrow-hud" aria-labelledby="burrow-title" hidden>
-<div class="burrow-mission"><small id="burrow-stage">HABITAT 01 / 03</small><h2 id="burrow-title">Flooded Burrow</h2><span id="burrow-seed">Find the glow seed on the far bank.</span></div>
+<div class="burrow-mission"><small id="burrow-stage">HABITAT 01 / 03</small><h2 id="burrow-title">Flooded Burrow</h2><span id="burrow-seed">Find the glow seed on the far bank.</span><button id="route-assist" type="button" aria-pressed="false" title="Toggle full crossing assistance">Assist off</button></div>
 <div class="burrow-route-list" aria-label="Choose a route">
 <button id="burrow-tunnel" type="button"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 18V12a12 10 0 0 1 24 0v6h-6v-6a6 5 0 0 0-12 0v6z"/></svg><span id="burrow-left-name">Root tunnel</span><small id="burrow-tunnel-hint">Low and narrow</small></button>
 <button id="burrow-mud" type="button"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 4h24M5 10h17M2 16h24"/></svg><span id="burrow-right-name">Mud crossing</span><small id="burrow-mud-hint">Needs wide feet</small></button>
 </div>
-<div class="burrow-message" id="burrow-message"><p id="burrow-status" role="status">Pick a route or steer with the arrow keys.</p><button id="burrow-edit" type="button">Edit creature</button><button id="burrow-restart" type="button" hidden>Next habitat</button></div>
+<div class="burrow-message" id="burrow-message"><p id="burrow-status" role="status">Pick a route or steer with the arrow keys.</p><button id="burrow-edit" type="button">Edit creature</button><button id="retry-crossing" type="button" hidden title="Retry this route with steering assist">Retry assisted</button><button id="burrow-restart" type="button" hidden>Next habitat</button></div>
 </section>
 <div id="specimen-replay" hidden><strong id="replay-label">Trial replay</strong><span id="replay-status"></span><button id="replay-toggle" type="button">Pause</button><button id="replay-end" type="button">Back to Lab</button></div>
 <div id="habitat-camera" role="group" aria-label="Habitat camera" hidden>
@@ -99,12 +99,12 @@
 <div class="rig-action-row" role="group" aria-label="Edit selected anatomy">
 <button id="rig-add" type="button">Add</button>
 <button id="rig-delete" type="button">Delete</button>
-<button id="rig-duplicate" type="button">Duplicate</button>
+<button id="rig-duplicate" type="button">Duplicate</button><button id="rig-reset-one" type="button">Reset selected</button>
 </div>
 <fieldset class="piece-choice rig-part-row" id="rig-leg-model"><legend class="body-caption">Leg part <span class="choice-label"></span></legend>
 <div class="body-chooser"><button type="button" class="body-page" aria-label="Previous anatomy leg parts" aria-controls="rig-leg-model-options" disabled><span aria-hidden="true"></span></button>
 <div class="forms choice-rail" id="rig-leg-model-options" role="group" aria-label="Leg part choices"></div>
-<button type="button" class="body-page" aria-label="Next anatomy leg parts" aria-controls="rig-leg-model-options" disabled><span aria-hidden="true"></span></button></div>
+<button type="button" class="body-page" aria-label="Next anatomy leg parts" aria-controls="rig-leg-model-options" disabled><span aria-hidden="true"></span></button></div><button id="rig-apply-all" type="button">Apply to all legs</button>
 </fieldset>
 <label class="rig-mirror-row" for="rig-mirror"><input id="rig-mirror" type="checkbox" checked> Mirror legs</label>
 <div class="rig-params">

@@ -54,7 +54,7 @@ export function burrowTraits(pieces,d){
  const travel=(d.stride-.59)*.31+rig.legLift;
  const armor={'back-shell':.08,'back-armour':.06,'back-spines':.10,'back-frill':.06,'back-wings':.02};
  const height=Math.max(Math.max(...rear.map(p=>p[1]))+(armor[d.backPiece]??0),headY+Math.max(...head.vertices.map(p=>p[1]))*d.head);
- let width=Math.max(...rear.map(p=>Math.abs(p[0])),...head.vertices.map(p=>Math.abs(p[0])*d.head)),area=0,grip=0;
+ let axial=Math.max(...rear.map(p=>Math.abs(p[2]))),width=Math.max(...rear.map(p=>Math.abs(p[0])),...head.vertices.map(p=>Math.abs(p[0])*d.head)),area=0,grip=0;
  for(const leg of rig.legs){
   const foot=print(leg.part,leg.floor),span=foot.x*leg.length,depth=foot.z*leg.length;
   const soleArea=span*depth;
@@ -63,6 +63,7 @@ export function burrowTraits(pieces,d){
   const traction={'legs-plank':.81,'legs-web':.28,'legs-stilt':.76,'legs-crab':1.68,'legs-gecko':.97,'legs-digger':1.9,'legs-pads':.64,'legs-turtle':.88};
   grip+=Math.sqrt(soleArea)*(traction[leg.part.id]??.7);
   width=Math.max(width,Math.abs(leg.foot[0])+span*.5);
+  axial=Math.max(axial,Math.abs(leg.foot[2])+depth*.5);
  }
  const bodyW=width*2*d.size*view,bodyH=(height+travel)*d.height*view;
  // More/larger ground contacts spread load; larger creatures and armour add weight.
@@ -71,7 +72,7 @@ export function burrowTraits(pieces,d){
  const feet=rig.legs.length,balance=rig.legs.reduce((n,l)=>n+l.side,0);
  const balanced=feet>=2&&Math.abs(balance)<=1&&rig.legs.some(l=>l.side<0)&&rig.legs.some(l=>l.side>0);
  const result={
-  height:bodyH,width:bodyW,bearing,balanced,feet,grip:grip/(weight*.9),
+  height:bodyH,width:bodyW,length:Math.max(bodyW,axial*2*d.size*view),bearing,balanced,feet,grip:grip/(weight*.9),
   tunnel:bodyH<=COURSE.height&&bodyW<=COURSE.width,mud:bearing>=COURSE.float,
   ridge:bodyW<=.99&&balanced,reeds:bearing>=.66&&feet>=4,
   crosswind:bodyH<=1.01&&bodyW<=1.48,scree:grip/(weight*.9)>=1.08&&balanced,
@@ -83,6 +84,24 @@ const onCrossing=z=>z<COURSE.near&&z>COURSE.far;
 const wetRoute=route=>route==='mud'||route==='reeds';
 const tunnelRoute=route=>route==='tunnel'||route==='ridge'||route==='crosswind';
 export const CROUCH_SCALE=.83;
+const CENTER=Object.freeze({tunnel:COURSE.tunnelX,mud:COURSE.mudX});
+export const FOOTHOLDS=Object.freeze([[.38,.75],[-.38,0],[.38,-.75]].map(Object.freeze));
+export function softGroundFirmness(x,z){
+ const lane=laneAt(x);if(!lane||!onCrossing(z))return 1;
+ const edge=smoothstep(1.04,1.63,Math.abs(z))*.74;
+ const stone=Math.max(...FOOTHOLDS.map(([offset,at])=>1-smoothstep(.16,.44,Math.hypot(x-CENTER[lane]-offset,z-at))));
+ return Math.max(edge,stone);
+}
+function smoothstep(lo,hi,point){const t=clamp((point-lo)/(hi-lo),0,1);return t*t*(3-2*t);}
+export function projectedWidth(traits,face){
+ const length=Number.isFinite(traits.length)?traits.length:traits.width;
+ return Math.hypot(traits.width*Math.cos(face),length*Math.sin(face));
+}
+function wetSupport(traits,route){
+ const threshold=route==='reeds'?.66:COURSE.float;
+ const penalty=route==='reeds'?Math.min(1,(traits.feet??4)/4):1;
+ return Math.max(0,(traits.bearing??0)*penalty/threshold);
+}
 const lowRoof=route=>route==='tunnel'||route==='crosswind';
 export function crossingSurface(x,z,stage=0,rawLayout){
  if(!Number.isFinite(x)||!Number.isFinite(z)||!onCrossing(z))return null;
@@ -94,16 +113,22 @@ export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout,controls
  const level=layout||HABITATS[stage]||HABITATS[0];
  const c=COURSE,b={...p,feedback:null};
  const routeAt=x=>{const lane=laneAt(x);return lane==='tunnel'?level.left:lane==='mud'?level.right:null;};
- const startRoute=routeAt(p.x),wet=onCrossing(p.z)&&wetRoute(startRoute),floats=traits[startRoute];
+ const startRoute=routeAt(p.x),wet=onCrossing(p.z)&&wetRoute(startRoute);
+ const support=wet?wetSupport(traits,startRoute):0,firmness=wet?softGroundFirmness(p.x,p.z):0;
  // Keep a lowered creature down while directly underneath a low roof.
  // Toggling back to stand takes effect on the bank, never inside solid rock.
  const crouched=controls?.crouch===true||(p.crouched===true&&onCrossing(p.z)&&lowRoof(startRoute)&&!traits[startRoute]);
  const height=traits.height*(crouched?CROUCH_SCALE:1);
  if(crouched)b.crouched=true;else delete b.crouched;
- const d=Math.hypot(dx,dz),moving=d>.005,multiplier=wet?(floats?(startRoute==='reeds'?.59:.68):.55):1;
+ const d=Math.hypot(dx,dz),moving=d>.005;
+ const swimSpeed=.42+(startRoute==='reeds'?.17:.27)*Math.min(1,support);
+ const multiplier=wet?swimSpeed+(1-swimSpeed)*firmness:1;
  if(moving){
   const angle=Math.atan2(dx,dz),turnSpeed=.28+.72*clamp(Math.cos(wrap(angle-p.face))*Math.SQRT2,0,1);
-  const dist=Math.min(d,dt*speed*multiplier*turnSpeed*(crouched?.72:1));
+  const face=turnYaw(p.face,angle,dt);
+  const loose=onCrossing(p.z)&&startRoute==='scree';
+  const screePace=loose?.65+.35*clamp((traits.grip-1.08)/.65,0,1):1;
+  const dist=Math.min(d,dt*speed*multiplier*turnSpeed*screePace*(crouched?.72:1));
   const x=clamp(p.x+dx/d*dist,-c.half,c.half),z=clamp(p.z+dz/d*dist,c.front,c.back);
   // Stop diagonal movement from clipping through the central bank or supports.
   const valid=(x,z)=>{
@@ -112,12 +137,13 @@ export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout,controls
    if(!route)return 'bank';
    if(tunnelRoute(route)){
     const ceiling=route==='crosswind'?1.01:c.height;
-    const fits=route==='ridge'||!crouched?traits[route]:height<=ceiling&&traits.width<=(route==='crosswind'?1.48:c.width);
+    const span=projectedWidth(traits,face);
+    const fits=route==='ridge'?traits.balanced&&span<=.99:height<=ceiling&&span<=(route==='crosswind'?1.48:c.width);
     if(!fits){
      if(route==='ridge')return traits.balanced?'wide':'balance';
      return height>ceiling?'high':'wide';
     }
-    const room=route==='ridge'?Math.max(.13,.61-traits.width*.42):Math.max(.11,c.tunnelGap-traits.width/2);
+    const room=route==='ridge'?Math.max(.13,.61-span*.42):Math.max(.11,c.tunnelGap-span/2);
     if(Math.abs(x-(lane==='tunnel'?c.tunnelX:c.mudX))>room)return 'align';
    }else if(route==='scree'&&!traits.scree)return 'grip';
    return null;
@@ -126,15 +152,18 @@ export function advanceBurrow(p,dx,dz,dt,speed,traits,stage=0,rawLayout,controls
   if(!blocked){b.x=x;b.z=z;}
   else if(!valid(x,p.z))b.x=x;
   else if(!valid(p.x,z))b.z=z;
-  b.face=turnYaw(p.face,angle,dt);
+  b.face=face;
  }else b.power=Math.max(0,p.power-dt*6);
  if(moving)b.power=Math.hypot(b.x-p.x,b.z-p.z)>.001?Math.min(1,p.power+dt*7):Math.max(0,p.power-dt*7);
- const exitRoute=routeAt(b.x),zone=onCrossing(b.z)&&wetRoute(exitRoute),holds=traits[exitRoute];
- b.sink=zone?Math.min(.82,p.sink+dt*(holds?.03:1.50)):Math.max(0,p.sink-dt*2.7);
- if(zone&&holds)b.sink=Math.min(.14,b.sink);
- if(zone&&!holds){
+ const exitRoute=routeAt(b.x),zone=onCrossing(b.z)&&wetRoute(exitRoute);
+ const supportHere=zone?wetSupport(traits,exitRoute):0,firmHere=zone?softGroundFirmness(b.x,b.z):1;
+ const softRate=supportHere>=1?.03:Math.min(2.5,.13+3.1*(1-supportHere));
+ const sinkRate=softRate*(1-firmHere)-2.2*firmHere;
+ b.sink=zone?clamp(p.sink+dt*sinkRate,0,.82):Math.max(0,p.sink-dt*2.7);
+ if(zone&&supportHere>=1)b.sink=Math.min(.14,b.sink);
+ if(zone&&supportHere<1&&sinkRate>.12&&b.sink>.08){
   b.feedback='sinking';
-  if(b.sink>=.77){const near=p.z>0;b.x=laneAt(b.x)==='tunnel'?c.tunnelX:c.mudX;b.z=near?c.near+.37:c.far-.37;b.sink=0;b.power=0;b.feedback='mud';}
+  if(b.sink>=.77){const near=p.z>0;b.x=CENTER[laneAt(b.x)];b.z=near?c.near+.37:c.far-.37;b.sink=0;b.power=0;b.feedback='mud';}
  }
  if(p.z>c.far&&b.z<=c.far)b.via=routeAt(p.x)??level.right;
  const goal=layout?.seed??c.seed;
@@ -151,4 +180,13 @@ export function routePoints(p,route,stage=0,rawLayout,laneOverride){
  if(p.z>=c.near)points.push([x,c.near+.43]);
  else if(laneAt(p.x)!==side)points.push([p.x,c.near+.45],[x,c.near+.43]);
  return points.concat([[x,c.far-.46],[goal.x,goal.z]]);
+}
+
+// Route selection alone guides to the entrance; a full run is separately opt-in.
+export function routeApproachPoints(p,lane){
+ if(lane!=='left'&&lane!=='right')return [];
+ const side=lane==='left'?'tunnel':'mud',x=CENTER[side];
+ if(p.z<=COURSE.far)return [[x,COURSE.far-.43]];
+ if(p.z<COURSE.near)return laneAt(p.x)===side?[]:[[p.x,COURSE.near+.43],[x,COURSE.near+.43]];
+ return [[x,COURSE.near+.40]];
 }

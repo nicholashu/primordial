@@ -9,7 +9,7 @@ import {campaignFraming,trialFraming} from './camera-framing.mjs';
 import {makeRoamWorld} from './roam-world.mjs';
 import {makeTrialWorld} from './trial-world.mjs';
 import {readCampaign,recordCampaignCrossing,writeCampaign} from './campaign-save.mjs';
-import {COURSE,HABITATS,newBurrow,burrowTraits,advanceBurrow,routePoints,routeNames,CROUCH_SCALE,crossingSurface,laneAt} from './burrow.mjs';
+import {COURSE,HABITATS,newBurrow,burrowTraits,advanceBurrow,routePoints,routeApproachPoints,routeNames,CROUCH_SCALE,crossingSurface,laneAt} from './burrow.mjs';
 import {BASIN_LIP,makeBurrowScenery} from './burrow-art.mjs';
 import {mouthAmount} from './mouth.mjs';
 import {bindRail,partPicker} from './picker.mjs';
@@ -174,7 +174,7 @@ const level=()=>inSandbox()?{
 const expedition=$('#expedition-journal');
 let roamPlayer=creature,burrowPlayer=newBurrow(),habitat='burrow',coursePoints=[],chosenLane=null,noticeUntil=0;
 const isBurrow=()=>screen==='play'&&habitat==='burrow';
-const courseInitial='Tap or steer to explore. Route buttons steer for you. Crouch lowers your creature.';
+const courseInitial='Pick a route to approach it, then steer. Turn on Assist for a full guided run.';
 function courseNote(text,kind='hint'){
  const area=$('#burrow-message'),status=$('#burrow-status');
  if(status.textContent!==text)status.textContent=text;
@@ -233,11 +233,13 @@ function openJournal(){
  $('#expedition-saving').textContent=campaignSaved?'Progress and the current creature are saved in this browser.':'This browser blocked saving. Progress will last until you close or reload this page.';
  if(!expedition.open)expedition.showModal();
 }
+let assistedCrossing=false,activeGuidance=null,retryCrossing=null;
 function launchHabitat(index=furthest(),fresh=false){
  if(!partsLibrary)return;
  if(sandbox){launchSandbox();return;}
  if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
  if(index!==stage||fresh){
+  retryCrossing=null;
   replaying=!!campaign.medals[index];
   const clean=newBurrow();if(isBurrow())creature=clean;
   stage=index;burrowYaw=0;burrowPlayer=clean;
@@ -248,6 +250,7 @@ function launchHabitat(index=furthest(),fresh=false){
 function launchSandbox(){
  if(!sandbox||!partsLibrary)return;
  if(labReplay)restoreLabReplay();
+ retryCrossing=null;
  const clean=newBurrow(sandbox);burrowYaw=0;burrowPlayer=clean;
  if(isBurrow())creature=clean;
  selectScreen('play','burrow');
@@ -260,7 +263,10 @@ function courseHud(){
  $('#burrow-left-name').textContent=h.leftName;$('#burrow-right-name').textContent=h.rightName;
  const hintLeft=inSandbox()?courseHints[h.left]:['Low passage','Narrow footing','Very low arch'][stage],hintRight=inSandbox()?courseHints[h.right]:['Soft mud','Deep, soft mud','Loose stone'][stage];
  $('#burrow-tunnel-hint').textContent=hintLeft;$('#burrow-mud-hint').textContent=hintRight;
- $('#burrow-tunnel').title='Assisted run: '+h.leftName;$('#burrow-mud').title='Assisted run: '+h.rightName;
+ const prefix=assistedCrossing?'Assisted run: ':'Walk to entrance: ';
+ $('#burrow-tunnel').title=prefix+h.leftName;$('#burrow-mud').title=prefix+h.rightName;
+ const assist=$('#route-assist');assist.setAttribute('aria-pressed',String(assistedCrossing));assist.textContent=assistedCrossing?'Assist on':'Assist off';assist.disabled=creature.found;
+ $('#retry-crossing').hidden=!retryCrossing||creature.found;
  for(const [control,terrain] of [['tunnel',h.left],['mud',h.right]]){
   const button=$('#burrow-'+control),path=button.querySelector('svg path');
   if(path.getAttribute('d')!==terrainIcons[terrain])path.setAttribute('d',terrainIcons[terrain]);
@@ -275,12 +281,14 @@ function courseHud(){
   const button=$('#burrow-'+id);button.setAttribute('aria-pressed',String(chosenLane===lane));button.disabled=creature.found;
  }
 }
-function clearRoute(){coursePoints=[];chosenLane=null;}
-function routeTo(lane){
+function clearRoute(){coursePoints=[];chosenLane=null;activeGuidance=null;}
+function routeTo(lane,assist=assistedCrossing){
  if(!isBurrow()||creature.found)return;
  const h=level(),route=h[lane];
- goal=null;keys.clear();chosenLane=lane;coursePoints=routePoints(creature,route,stage,inSandbox()?sandbox:undefined,lane);noticeUntil=0;
- courseNote('Heading to '+h[lane+'Name']+'.');courseHud();
+ goal=null;keys.clear();chosenLane=lane;activeGuidance=assist?'assist':'approach';
+ coursePoints=assist?routePoints(creature,route,stage,inSandbox()?sandbox:undefined,lane):routeApproachPoints(creature,lane);noticeUntil=0;
+ courseNote(assist?'Assist: crossing via '+h[lane+'Name']+'.':coursePoints.length?'Walking to '+h[lane+'Name']+' entrance.':'Already on this route. Steer to cross.');
+ if(!coursePoints.length)clearRoute();courseHud();
 }
 function nextHabitat(){
  if(inSandbox()){launchSandbox();return;}
@@ -420,6 +428,8 @@ function drawCreature(){
       fieldMarks.contact({x:f.point[0],z:f.point[2],at:t,kind:wet?'ripple':surface==='scree'?'skid':'foot',y:wet?.038:surface==='scree'?.07:.017});
       if(t>lastFieldStep+.18){lastFieldStep=t;fieldFX.play('step');}
      }
+     const under=crossingSurface(f.point[0],f.point[2],stage,inSandbox()?sandbox:undefined);
+     if(f.planted&&under!=='mud'&&under!=='reeds'&&sunk<.12)disc(f.point[0],under==='scree'?.069:.039,f.point[2],.12*sz,.083*sz,rgb(0x393342),7);
      landedFeet.set(id,f.planted);
     }
    }
@@ -605,6 +615,9 @@ function updateBurrow(dt,side,up){
  else{
   const p=coursePoints[0]??goal;
   if(p){dx=p[0]-creature.x;dz=p[1]-creature.z;if(Math.hypot(dx,dz)<.050){if(coursePoints.length)coursePoints.shift();else goal=null;dx=dz=0;}}
+  if(activeGuidance==='approach'&&!coursePoints.length){
+   clearRoute();courseNote('At the entrance. Steer to cross, or turn on Assist.');courseHud();
+  }
  }
  const old=creature;
  creature=advanceBurrow(old,dx,dz,dt,1.95+stretch*.68,burrowTraits(partsLibrary,design),stage,inSandbox()?sandbox:undefined,{crouch:crouchOn});burrowPlayer=creature;
@@ -625,7 +638,7 @@ function updateBurrow(dt,side,up){
   const blocked=['high','wide','mud','balance','grip'].includes(f);
   if(blocked&&f!==lastFieldHint&&!creature.found){
    const lane=chosenLane??(laneAt(old.x)==='tunnel'?'left':laneAt(old.x)==='mud'?'right':null);
-   saveLastCrossing(f,lane?level()[lane+'Name']:'',old.crouched||crouchOn);
+   saveLastCrossing(f,lane?level()[lane+'Name']:'',old.crouched||crouchOn);if(lane){retryCrossing=lane;courseHud();}
   }
   if((blocked||f==='sinking')&&f!==lastFieldHint)fieldFX.play(f==='mud'||f==='sinking'?'mud':f==='grip'?'scree':'bonk');
   if((f==='grip'||f==='mud'||f==='balance')&&f!==lastFieldHint){
@@ -641,7 +654,7 @@ function updateBurrow(dt,side,up){
  if(!old.found&&creature.found){
   const shown=level(),via=creature.via;
   saveLastCrossing('win',via===shown.left?shown.leftName:via===shown.right?shown.rightName:'',creature.crouched||crouchOn);
-  lastChomp=performance.now();fieldFX.play('seed');goal=null;clearRoute();syncCrouch();
+  lastChomp=performance.now();fieldFX.play('seed');goal=null;retryCrossing=null;clearRoute();syncCrouch();
   if(inSandbox()){courseNote('Course cleared! Your expedition is unchanged.','win');courseHud();return;}
   if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
   campaign=recordCampaignCrossing(campaign,stage,creature.via??level().left,design);
@@ -756,6 +769,14 @@ $('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play'||isBurrow())selectScreen('play','roam');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
 $('#hatch').addEventListener('click',()=>{fieldFX.play('hatch');if(sandbox)launchSandbox();else if(replaying)launchHabitat(stage);else if(campaign?.finished)openJournal();else launchHabitat();});
 $('#habitat-mode').addEventListener('click',()=>{if(sandbox){location.assign('./course-builder.html');return;}if(isBurrow())selectScreen('play','roam');else launchHabitat(stage);});
+$('#route-assist').addEventListener('click',()=>{
+ if(!isBurrow()||creature.found)return;
+ assistedCrossing=!assistedCrossing;
+ if(activeGuidance==='assist'&&!assistedCrossing){clearRoute();courseNote('Assist stopped. Steer to continue.');}
+ else courseNote(assistedCrossing?'Assist on. Choose a route for a full crossing.':'Assist off. Route buttons move to the entrance only.');
+ courseHud();
+});
+$('#retry-crossing').addEventListener('click',()=>{if(retryCrossing)routeTo(retryCrossing,true);});
 $('#burrow-crouch').addEventListener('click',toggleCrouch);
 $('#burrow-tunnel').addEventListener('click',()=>routeTo('left'));
 $('#burrow-mud').addEventListener('click',()=>routeTo('right'));

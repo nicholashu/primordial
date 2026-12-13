@@ -104,3 +104,9 @@ body[data-lab-replay=on] #burrow-hud,body[data-lab-replay=on] .touch,body[data-l
 .compare-metrics{width:100%;border-collapse:collapse;text-align:left;font: .78rem/1.36 ui-monospace,monospace}
 .compare-metrics :is(th,td){padding:4px 6px;border-bottom:1px solid #735982}
 #compare-edits{font: .82rem/1.4 ui-monospace,monospace;color:#e5f8a5}
+
+#route-assist{pointer-events:auto;display:block;margin-top:4px;min-width:72px;min-height:44px;padding:3px 6px;border:1px solid #a288b7;background:#302443;color:#eee8d3;font: .69rem/1.2 ui-monospace,monospace}
+#route-assist[aria-pressed=true]{background:#414a35;color:#e8fab4;border-color:#c5d985}
+#retry-crossing[hidden]{display:none}
+@media(pointer:coarse){#route-assist{min-height:44px}}
+@media(max-width:440px){#burrow-message:has(#retry-crossing:not([hidden])){flex-wrap:wrap}#burrow-message:has(#retry-crossing:not([hidden])) p{flex:1 1 100%}}

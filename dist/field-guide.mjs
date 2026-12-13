@@ -12,7 +12,7 @@ export const GUIDE_ENTRIES=Object.freeze([
   title:'Find your first seed',
   action:'Choose Hatch to enter Flooded Burrow.',
   copy:[
-   'Choose Root Tunnel or Mud Crossing for steering assist. Your creature walks the route and still has to fit or hold its footing.',
+   'Choose a route to move to its entrance. Turn on Assist before choosing if you want the creature to attempt the full crossing. It still has to fit or hold its footing.',
    'For manual movement, tap the ground, use the on-screen arrows, or press WASD or the arrow keys. Manual movement stops the assist. Drag the terrain to orbit without walking.',
    'Reach the glow seed on the far bank to open the next habitat.',
   ],
@@ -23,7 +23,7 @@ export const GUIDE_ENTRIES=Object.freeze([
   copy:[
    'Try Crouch (C on keyboard) at a low roof. If it still blocks you, lower Height in Body. For mud, try Webbed paddles in the Legs rail.',
    'Custom legs can have their own foot pieces. If changing the Legs rail does not help, open Edit anatomy and check the leg attachments.',
-   'Choose Hatch or Continue to return and retry. The Trail journal shows which route got you through, and lets you replay a cleared habitat.',
+   'Choose Hatch or Continue to return. Retry assisted reuses the last blocked route. The Trail journal shows which route got you through, and lets you replay a cleared habitat.',
   ],
  }),
  Object.freeze({

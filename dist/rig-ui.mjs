@@ -4,10 +4,16 @@ import {normalizeRig} from './rig.mjs';
 const ns='http://www.w3.org/2000/svg', sel=id=>document.getElementById(id);
 const createId=type=>type+'-'+(crypto.randomUUID?.().slice(0,8)??Date.now().toString(36));
 const between=(n,a,b)=>clamp(n,Math.min(a,b),Math.max(a,b));
+export function applyRigLegPart(design,part){
+ return {legPiece:part,rig:normalizeRig({...design.rig,legs:design.rig.legs?.map(leg=>({...leg,part}))??null})};
+}
+export function resetAnatomyItemPatch(tool,defaultPart){
+ return tool==='legs'?{length:1,angle:0,part:defaultPart}:{dy:0,radius:1};
+}
 export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk,legOptions=[]}){
  const panel=sel('rig-panel'),overlay=sel('rig-overlay'),stage=sel('scene'),lines=sel('rig-lines');
  const openButton=sel('rig-toggle'), close=sel('rig-close'), spine=sel('rig-spine'),legs=sel('rig-leg'), add=sel('rig-add'),remove=sel('rig-delete'),duplicate=sel('rig-duplicate');
- const modelField=sel('rig-leg-model');
+ const modelField=sel('rig-leg-model'),applyAll=sel('rig-apply-all'),resetOne=sel('rig-reset-one');
  const model=partPicker(modelField,{items:legOptions,pick:id=>{newPart=id;if(!placement&&current)alter({part:id});else model.select(id);}});
  const mirror=sel('rig-mirror'),size=sel('rig-length'),angle=sel('rig-angle'),status=sel('rig-status');
  const graphic=document.createElementNS(ns,'path');graphic.setAttribute('fill','none');graphic.setAttribute('stroke','#caff88');graphic.setAttribute('stroke-width','2');graphic.setAttribute('stroke-dasharray','4 4');lines.append(graphic);
@@ -34,7 +40,8 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   spine.setAttribute('aria-pressed',String(tool==='spine'));legs.setAttribute('aria-pressed',String(tool==='legs'));
   add.textContent=placement?'Tap torso':tool==='legs'?'Add legs':'Add joint';
   add.disabled=items.length>=8&&!placement;remove.disabled=!item||(tool==='spine'&&items.length<=3);
-  duplicate.disabled=!item||items.length>=8;angle.disabled=!item||tool==='spine';
+  resetOne.disabled=!item;applyAll.disabled=placement||!items.length;
+ duplicate.disabled=!item||items.length>=8;angle.disabled=!item||tool==='spine';
   size.disabled=!item;mirror.disabled=tool==='spine';
   size.max=tool==='spine'?'1.45':'1.35';
   size.value=item?tool==='spine'?item.radius:item.length:1;
@@ -48,7 +55,7 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
   label.textContent=tool==='spine'?'Joint width':'Leg size';
   status.textContent=placement?'Tap the torso where the new legs should go.':
    tool==='spine'?'Drag a joint to stretch or bend the spine.':
-   'Drag a leg attachment along the torso. Turn off Mirror for one leg.';
+   'This picker changes the selected leg. Apply to all keeps the individual positions and angles.';
  }
  function switchTool(next){
   tool=next;current=null;placement=false;drag=null;updateControl();
@@ -119,6 +126,17 @@ export function createRigEditor({enabled,getDesign,getContext,apply,preview,walk
  size.addEventListener('input',()=>alter(tool==='spine'?{radius:Number(size.value)}:{length:Number(size.value)}));
  angle.addEventListener('input',()=>alter({angle:Number(angle.value)}));
  mirror.addEventListener('change',()=>{if(tool==='legs'&&!placement&&current)alter({mirror:mirror.checked});});
+ applyAll.addEventListener('click',()=>{
+  if(!active||tool!=='legs'||placement)return;
+  const p=model.value||getDesign().legPiece;newPart=p;
+  apply(applyRigLegPart(getDesign(),p));updateControl();
+  status.textContent='Applied this leg part to every attachment.';
+ });
+ resetOne.addEventListener('click',()=>{
+  if(!active||!current)return;
+  alter(resetAnatomyItemPatch(tool,getDesign().legPiece));
+  status.textContent='Reset the selected '+(tool==='legs'?'leg':'joint')+'. Its placement is unchanged.';
+ });
  sel('rig-reset').addEventListener('click',()=>{apply({rig:normalizeRig()});current=null;placement=false;updateControl();});
  sel('rig-walk').addEventListener('click',()=>{setOpen(false);walk();});
  const make=(item)=>{
