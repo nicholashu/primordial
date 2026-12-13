@@ -278,7 +278,7 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #creator #rig-panel .rig-params label{margin:0;font-size:11px;align-items:center}
 #console #creator #rig-panel .rig-params input{box-sizing:border-box;width:100%;min-height:36px;margin:0}
 #console #creator #rig-panel #rig-length-value{color:#dced98}
-#console #creator #rig-panel .rig-leg-options{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center;margin:2px 0 10px}
+#console #creator #rig-panel .rig-leg-options{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center;margin:12px 0 10px}
 #console #creator #rig-panel .rig-mirror-row{min-height:44px;font-size:11px;width:auto}
 #console #creator #rig-panel #rig-apply-all{min-height:44px;font-size:11px;padding-inline:7px}
 #console #creator #rig-panel .rig-icon-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0 8px}
