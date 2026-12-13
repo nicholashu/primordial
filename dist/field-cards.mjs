@@ -101,8 +101,7 @@ export function makeSpecimenCard({design,viewCanvas,lineage,stage}={}){
  for(let y=38;y<HEIGHT;y+=7){ctx.fillStyle='rgba(0,0,0,.09)';ctx.fillRect(38,y,WIDTH-76,1);}
  shield(ctx,22,22,1036,676,22);ctx.lineWidth=4;ctx.strokeStyle=ink.line;ctx.stroke();
  ctx.fillStyle=ink.line;ctx.fillRect(46,100,988,2);ctx.fillRect(46,634,988,2);
- word(ctx,'PRIMORDIAL',47,80,{size:44,weight:900,color:ink.lilac});
- word(ctx,'EXPEDITION FIELD CARD',688,76,{size:24,color:ink.amber,width:347});
+ word(ctx,'EXPEDITION FIELD CARD',48,77,{size:34,weight:900,color:ink.amber,width:693});
  shield(ctx,47,123,616,478,18);ctx.fillStyle='#100e21';ctx.fill();
  ctx.save();
  shield(ctx,52,128,606,468,14);ctx.clip();ctx.imageSmoothingEnabled=false;

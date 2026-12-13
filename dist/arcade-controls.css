@@ -1,21 +1,22 @@
 /* Primordial's original dock bevel, scaled down for HUD and menu commands.
    Surface roles: purple = command, parchment = selected, moss = confirm. */
 #console{
- --cabinet-command:linear-gradient(#493557,#281d39 92%);
- --cabinet-bevel:#a38ab3;
+ --cabinet-command:linear-gradient(#463454,#241e40);
+ --cabinet-primary:repeating-linear-gradient(0deg,#dcf977 0 3px,#c9e85f 3px 6px);
+ --cabinet-bevel:#857399;
  --cabinet-ink:#fff0d1;
  --cabinet-floor:#181022;
  --cabinet-highlight:#f5e1a4;
 }
 #console :is(#habitat-camera,#jump-trail,#specimen-replay,.burrow-route-list,.burrow-message,.burrow-mission,#field-guide,#evolution-lab,#creator .gene-page,.workshop-history) button,
 #console :is(#habitat-mode,#sandbox-exit,#creator #game-modes-open,.console-tools #sound-quick,.touch [data-key]),
-#console .game-modes-grid :is(button,a),#console #game-modes .lab-heading button,#console #evolution-lab .lab-extras a{
+#console .game-modes-grid :is(button,a),#console #game-modes .lab-top button,#console #evolution-lab .lab-extras a{
  box-sizing:border-box;
  border:2px solid var(--cabinet-bevel);
- border-radius:3px;
+ border-radius:7px;
  color:var(--cabinet-ink);
  background:var(--cabinet-command);
- box-shadow:inset 0 1px #f1c4ef30,inset 0 -2px #634572,0 2px var(--cabinet-floor);
+ box-shadow:inset 0 0 0 1px #514063,2px 2px var(--cabinet-floor);
  text-shadow:1px 1px #221329;
  font:12px/1.12 var(--pixel),monospace;
  text-transform:uppercase;
@@ -27,9 +28,9 @@
 }
 #console :is(#habitat-camera,#jump-trail,.burrow-route-list,.burrow-mission,#evolution-lab,#creator .gene-page,.console-tools) button[aria-pressed=true],
 #console #habitat-camera #habitat-jump[data-airborne=true]{
- color:#281c2b;
- background:linear-gradient(#ffebae,#d5b67f);
- border-color:#fff1c7;
+ color:#181322;
+ background:var(--cabinet-primary);
+ border-color:#f1ffa1;
  text-shadow:none;
  box-shadow:inset 0 -2px #90704c,inset 0 1px #fff9d6,0 2px var(--cabinet-floor);
 }
@@ -38,7 +39,7 @@
  box-shadow:inset 0 1px #2d192f,0 1px var(--cabinet-floor);
 }
 #console #creator :is(#gene-lab,#gene-card),#console #burrow-restart,#console #jump-trail #jump-run,#console #jump-trail #terrain-cross{
- color:#21242a;border-color:#d9e6ab;background:linear-gradient(#e8eeae,#a9bd79);
+ color:#181322;border-color:#f1ffa1;background:var(--cabinet-primary);
  box-shadow:inset 0 -2px #6f8154,inset 0 1px #f6f8d3,0 2px var(--cabinet-floor);
  text-shadow:none;
 }
@@ -89,3 +90,74 @@ body[data-lab-replay=on] #console #habitat-camera .habitat-actions{display:none}
  body[data-screen=play][data-habitat=burrow] #console #habitat-mode{bottom:calc(115px + var(--field-safe-bottom))}
  body[data-screen=play][data-habitat=burrow] #console .view .touch{bottom:calc(115px + var(--field-safe-bottom))}
 }
+
+/* The workshop uses the same raised purple buttons as Save and the same
+   lime scan stripe as Journal. Apply that material without enlarging menus. */
+#console #creator :is(.part-options button,.trail-pigments button,#rig-panel button,#rig-toggle,[data-field-guide-open],.gene-section>summary,.gene-page select,.body-chooser .body-page,.choice-rail button),
+#console :is(#expedition-journal,#crossing-compare,#game-modes) button{
+ box-sizing:border-box;
+ border:3px solid var(--cabinet-bevel);
+ border-radius:7px;color:var(--cabinet-ink);
+ background:var(--cabinet-command);
+ box-shadow:inset 0 0 0 1px #514063,2px 2px var(--cabinet-floor);
+ text-shadow:1px 1px #36263c;
+ font:12px/1.18 var(--pixel),monospace;
+ text-transform:uppercase;
+}
+#console #creator :is(.part-options,.trail-pigments,.choice-rail,#rig-panel) button[aria-pressed=true]{
+ border-color:#d9f175;
+ background:linear-gradient(#52623f,#2f382e);
+ color:#eff6bc;
+ box-shadow:inset 0 0 0 1px #809654,2px 2px #141326;
+}
+#console #creator :is(.part-options,.trail-pigments,.choice-rail,#rig-panel) button:hover:not(:disabled){border-color:var(--cabinet-highlight)}
+#console #creator .gene-section>summary{
+ display:flex;gap:7px;align-items:center;min-height:38px;padding:6px 8px;
+}
+#console #creator .gene-page select{
+ min-height:44px;appearance:none;padding:4px 24px 4px 8px;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23fae7c9' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 7px center,var(--cabinet-command);
+}
+#console #creator .choice-rail button{
+ position:relative;box-sizing:border-box;overflow:hidden;
+}
+#console #creator .choice-rail .body-thumbnail{
+ display:block;position:absolute;inset:4px;width:auto;height:auto;min-width:0;
+}
+#console #creator .choice-rail .body-thumbnail canvas{
+ display:block;width:100%;height:100%;max-width:none;max-height:none;
+ object-fit:contain;object-position:center;
+}
+#console .game-dock #wander{font-size:clamp(13px,1.7vw,27px);padding-inline:clamp(5px,1.35vw,22px);text-transform:uppercase}
+#console .game-dock .dock-main{min-width:0}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ #console .game-dock{gap:5px}
+ #console .game-dock .dock-main{display:grid;grid-template-columns:auto auto auto;gap:5px}
+ #console .game-dock :is(#wander,#save-specimen,#shuffle-specimen){font-size:clamp(9px,2.6vw,15px);padding-inline:5px}
+ #console .game-dock #hatch{font-size:clamp(10px,2.8vw,16px);padding-inline:7px}
+ #console #creator .gene-section>summary{min-height:44px}
+}
+#console .game-dock #wander{
+ border:4px solid #857399;border-radius:10px;color:#fff0da;
+ background:var(--cabinet-command);text-shadow:1px 2px #36263c;
+ box-shadow:inset 0 0 0 2px #514063,3px 4px #140f22;
+}
+#console #creator #compare-crossing{
+ color:var(--cabinet-ink);background:var(--cabinet-command);border:3px solid var(--cabinet-bevel);
+ border-radius:7px;box-shadow:inset 0 0 0 1px #514063,2px 2px var(--cabinet-floor);
+}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ #console .game-dock{display:flex;flex-flow:row nowrap;align-items:end;justify-content:space-between}
+ #console .game-dock .dock-main{display:flex;flex-flow:row nowrap;align-items:end;justify-content:flex-end;flex:1 1 auto}
+ #console .game-dock .dock-main button,#console .game-dock #shuffle-specimen{
+  width:auto;min-width:0;min-height:44px;flex:0 1 auto;padding-inline:5px;box-sizing:border-box;
+ }
+ #console .game-dock #hatch{padding-inline:5px;letter-spacing:0}
+}
+/* A full-width field card deserves its own row; inherited specimen grid
+   columns made the single Lab action stretch to portrait-card height. */
+#console #creator .gene-page{grid-template-columns:minmax(0,1fr);align-content:start}
+#console #creator .gene-card-heading{flex-wrap:nowrap}
+#console #creator .gene-featured{grid-template-columns:minmax(0,1fr);align-items:start}
+#console #creator .gene-featured button{width:100%;min-height:44px}
+#console #creator .gene-section>summary::after{margin-inline-start:auto}

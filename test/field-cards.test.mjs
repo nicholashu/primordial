@@ -64,6 +64,8 @@ test('card uses the game canvas without cropping; displays a correctly linked tr
  assert(Math.abs(draw[4]/draw[5]-viewCanvas.width/viewCanvas.height)<1e-6);
  const words=calls.filter(e=>e[0]==='text').map(e=>e[1]);
  assert(words.includes('<POCKET> CREATURE'));
+ assert(words.includes('EXPEDITION FIELD CARD'));
+ assert(!words.includes('PRIMORDIAL'));
  assert(words.includes('GLOW SEED RECOVERED'));
  assert(words.includes('3.33 s   /   9.40 m'));
  assert(!words.includes('1.00 s   /   9.40 m'));

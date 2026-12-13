@@ -1,3 +1,4 @@
+import {centerThumbnail} from './picker-thumbnail.mjs';
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function bindRail(root,{items,pick}){
  const rail=root.querySelector('.forms'),[prev,next]=root.querySelectorAll('.body-page');
@@ -54,6 +55,7 @@ function drawPart(node,part){
    g.closePath();g.fillStyle=g.strokeStyle=inks[m];g.lineWidth=.6;g.fill();g.stroke();
   }
  }
+ centerThumbnail(g);
  node.append(canvas);
 }
 export function partPicker(field,{items,pick}){

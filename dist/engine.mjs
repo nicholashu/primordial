@@ -1,3 +1,4 @@
+import {centerThumbnail} from './picker-thumbnail.mjs';
 import {TERRAIN_RANGE,freewalkRoof,terrainStart,terrainEnd,stepFreewalkTerrain,drawFreewalkTerrain} from './freewalk-terrain.mjs';
 import {LEAPFEN,PRACTICE_LEDGE,newJumpCourse,traverseJumps,drawJumpCourse} from './jump-course.mjs';
 import {GROUNDED,jumpRoom,startJump,advanceJump,isJumpKey,jumpBlockReason} from './jump.mjs';
@@ -549,7 +550,7 @@ new ResizeObserver(resize).observe(screenCanvas);
 const moves=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'];const has=(a,b)=>keys.has(a)||keys.has(b);
 const messages=['Find the three glow seeds.','One seed! Two more to find.','Two seeds! One more to find.','All three seeds found. Nice work!'];
 function setClose(v){close=v;$('#view').setAttribute('aria-pressed',String(v));$('#view').textContent=v?'◎ Close-up':'◎ Habitat';}
-function wanderMode(value){if(value)setClose(false);wander=value;goal=null;$('#wander').setAttribute('aria-pressed',String(wander));$('#wander').textContent=wander?'Take control':'Auto-walk';$('#mode').textContent=wander?'AUTONOMOUS WALK':'HABITAT 01';}
+function wanderMode(value){if(value)setClose(false);wander=value;goal=null;$('#wander').setAttribute('aria-pressed',String(wander));$('#wander').textContent='Playground';$('#mode').textContent=wander?'AUTONOMOUS WALK':'HABITAT 01';}
 let portraitId=-1;
 function refreshHud(){
  if(screen==='play'&&portraitId!==form){
@@ -1228,6 +1229,7 @@ function drawBodyThumb(node,index,recipe=null){
   g.fillStyle=g.strokeStyle=tone;if(kind){g.lineWidth=Math.max(1,width*scale*1.5);g.stroke();}
   else{g.closePath();g.lineWidth=.45;g.fill();g.stroke();}
  }
+ centerThumbnail(g);
  node.append(canvas);
 }
 for(const b of torsoButtons)drawBodyThumb(b.querySelector('.body-thumbnail'),Number(b.dataset.form));
