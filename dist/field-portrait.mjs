@@ -29,3 +29,10 @@ export function zoomPortraitFrame(frame,value){
  const zoom=fieldCardPose({zoom:value}).zoom;
  return {scale:frame.scale.map(x=>x*zoom),offset:frame.offset.map(x=>x*zoom)};
 }
+
+// Once captured as a drag or scroll, returning to the origin is not a tap.
+export function portraitGesture(current,dx,dy){
+ if(current!=='pending')return current;
+ if(Math.max(Math.abs(dx),Math.abs(dy))<6)return 'pending';
+ return Math.abs(dx)>=Math.abs(dy)?'turn':'scroll';
+}

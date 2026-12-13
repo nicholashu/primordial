@@ -11,7 +11,7 @@ import {newFreewalkActivities,stepFreewalkActivities,drawFreewalkActivities} fro
 import {createEvolutionLab} from './evolution-lab.mjs';
 import {makeBuildHistory,specimenEnvelopeJSON,parseSpecimenEnvelope} from './build-history.mjs';
 import {makeSpecimenCard} from './field-cards.mjs';
-import {FIELD_PORTRAIT,FIELD_CARD_CAMERA,fieldPortraitFraming,fieldCardPose,zoomPortraitFrame} from './field-portrait.mjs';
+import {FIELD_PORTRAIT,FIELD_CARD_CAMERA,fieldPortraitFraming,fieldCardPose,zoomPortraitFrame,portraitGesture} from './field-portrait.mjs';
 import {makeFieldFX,makeFieldMarks} from './field-fx.mjs';
 import {campaignFraming,trialFraming} from './camera-framing.mjs';
 import {makeRoamWorld} from './roam-world.mjs';
@@ -1077,12 +1077,10 @@ function syncCardGesture(direction=0){
  let index=choices.findIndex(c=>c.id===cardGesture);
  if(index<0)index=choices.findIndex(c=>c.id==='rest');
  const choice=choices[(index+direction+choices.length)%choices.length];
- cardGesture=choice.id;$('#gene-pose-name').textContent=choice.label;
- cardPreview.setAttribute('aria-label','Field card preview: '+choice.label);
+ cardGesture=choice.id;
+ cardPreview.setAttribute('aria-label','Change creature pose: '+choice.label);
 }
-for(const [id,direction] of [['gene-pose-prev',-1],['gene-pose-next',1]]){
- $('#'+id).addEventListener('click',()=>{syncCardGesture(direction);redrawFieldCard();});
-}
+function advanceFieldCardPose(){syncCardGesture(1);redrawFieldCard();}
 function makeFieldCardPreview(){
  const recipe=specimen({...design,name:$('#specimen-name').value});
  syncCardGesture();
@@ -1115,25 +1113,31 @@ $('#gene-card-right').addEventListener('click',()=>turnFieldCard(Math.PI/9));
 $('#gene-card-reset').addEventListener('click',()=>setFieldCardPose(FIELD_CARD_CAMERA));
 cardDistance.addEventListener('input',()=>setFieldCardPose({...cardPose,zoom:Number(cardDistance.value)/100}));
 cardPreview.addEventListener('keydown',e=>{
- if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turnFieldCard((e.key==='ArrowLeft'?-1:1)*Math.PI/9);}
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)advanceFieldCardPose();}
+ else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turnFieldCard((e.key==='ArrowLeft'?-1:1)*Math.PI/9);}
  else if(e.key==='+'||e.key==='-'){e.preventDefault();setFieldCardPose({...cardPose,zoom:cardPose.zoom+(e.key==='+'?.05:-.05)});}
 });
 cardPreview.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return;
- cardPointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:cardPose.yaw,width:cardPreview.clientWidth,dragging:false};
+ cardPointer={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:cardPose.yaw,width:cardPreview.clientWidth,mode:'pending'};
  cardPreview.setPointerCapture(e.pointerId);
 });
 cardPreview.addEventListener('pointermove',e=>{
  const p=cardPointer;if(!p||p.id!==e.pointerId)return;
  const dx=e.clientX-p.x,dy=e.clientY-p.y;
- if(!p.dragging){
-  if(Math.abs(dy)>8&&Math.abs(dy)>Math.abs(dx)){cardPointer=null;return;}
-  if(Math.abs(dx)<5)return;
-  p.dragging=true;
- }
- setFieldCardPose({...cardPose,yaw:dragTurn(p.yaw,dx,p.width)});
+ p.mode=portraitGesture(p.mode,dx,dy);
+ if(p.mode==='turn')setFieldCardPose({...cardPose,yaw:dragTurn(p.yaw,dx,p.width)});
 });
-for(const event of ['pointerup','pointercancel','lostpointercapture'])cardPreview.addEventListener(event,e=>{if(cardPointer?.id===e.pointerId)cardPointer=null;});
+cardPreview.addEventListener('pointerup',e=>{
+ const p=cardPointer;if(!p||p.id!==e.pointerId)return;
+ cardPointer=null;
+ const dx=e.clientX-p.x,dy=e.clientY-p.y,mode=portraitGesture(p.mode,dx,dy);
+ if(mode==='pending')advanceFieldCardPose();
+ else if(mode==='turn')setFieldCardPose({...cardPose,yaw:dragTurn(p.yaw,dx,p.width)});
+});
+// Assistive technology can activate the button without firing a pointer sequence.
+cardPreview.addEventListener('click',e=>{if(e.detail===0&&!(e.pointerType))advanceFieldCardPose();});
+for(const event of ['pointercancel','lostpointercapture'])cardPreview.addEventListener(event,e=>{if(cardPointer?.id===e.pointerId)cardPointer=null;});
 async function saveFieldCard(){
  try{
   await fieldCardFont;

@@ -33,3 +33,19 @@ test('portrait controls wrap cleanly, clamp zoom, and zoom around the same centr
  assert.equal(frame.scale[0],2.4);
  assert(Math.abs(frame.offset[0]/frame.scale[0]-base.offset[0]/base.scale[0])<1e-8);
 });
+
+test('tapping the portrait cycles a pose, while dragging or scrolling never turns back into a tap',async()=>{
+ const {portraitGesture}=await import('../dist/field-portrait.mjs');
+ assert.equal(portraitGesture('pending',3,-4),'pending');
+ assert.equal(portraitGesture('pending',12,2),'turn');
+ assert.equal(portraitGesture('pending',2,12),'scroll');
+ assert.equal(portraitGesture('turn',0,0),'turn');
+ assert.equal(portraitGesture('scroll',0,0),'scroll');
+ const {readFileSync}=await import('node:fs');
+ const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
+ const script=readFileSync(new URL('../dist/engine.mjs',import.meta.url),'utf8');
+ assert.match(html,/id="gene-card-preview"[^>]+role="button"[^>]+aria-keyshortcuts="Enter Space"/);
+ assert.doesNotMatch(html,/gene-pose-prev|gene-pose-next/);
+ assert.match(script,/if\(mode==='pending'\)advanceFieldCardPose\(\)/);
+ assert.match(script,/if\(e.key==='Enter'\|\|e.key===' '\).*advanceFieldCardPose\(\)/);
+});
