@@ -15,7 +15,7 @@ const coordinates=sample=>record(sample)&&finite(sample.x,-COURSE.half,COURSE.ha
 const eventCode=code=>code===null||(typeof code==='string'&&/^[a-z][a-z-]{0,39}$/.test(code));
 
 function normalizeResult(result){
- if(!record(result)||!Number.isInteger(result.stage)||!finite(result.stage,0,HABITATS.length-1)||
+ if(!record(result)||(result.movementPolicy!==undefined&&!['ordinary','cautious','quick-steps'].includes(result.movementPolicy))||!Number.isInteger(result.stage)||!finite(result.stage,0,HABITATS.length-1)||
     !uint(result.seed)||typeof result.passed!=='boolean'||!Number.isInteger(result.steps)||
     !finite(result.steps,0,2400)||!finite(result.time,0,40)||
     Math.abs(result.time-result.steps/60)>.00001||!finite(result.distance,0,115)||!finite(result.maxSink,0,1)||
@@ -43,7 +43,7 @@ function normalizeResult(result){
  }
  if(result.passed&&!events.some(e=>e.type==='seed'&&e.code===result.route))return null;
  return {stage:result.stage,route:result.route,seed:result.seed,passed:result.passed,reason:result.reason,
-  steps:result.steps,time:result.time,distance:result.distance,maxSink:result.maxSink,events,frames};
+  steps:result.steps,time:result.time,distance:result.distance,maxSink:result.maxSink,events,frames,...(result.movementPolicy?{movementPolicy:result.movementPolicy}:{})};
 }
 
 function eligibleSpecimen(item,ids){

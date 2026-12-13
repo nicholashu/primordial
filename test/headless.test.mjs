@@ -110,3 +110,50 @@ test('opt-in crouch uses lowered clearance in headless runs and records the post
  assert.ok(standing.frames.every(f=>f.crouched===undefined));
  assert.equal(runHeadlessTrial(pieces,DEFAULT,{stage:2,route:'crosswind',crouch:true}).passed,false);
 });
+
+test('explicit ordinary preserves default physics and new modes do not mutate the submitted creature',()=>{
+ for(const [stage,route,overrides] of samples){
+  const creature=Object.freeze({...DEFAULT,...overrides});
+  const opt={stage,route,seed:93};
+  const plain=runHeadlessTrial(pieces,creature,opt);
+  const {movementPolicy,...ordinary}=runHeadlessTrial(pieces,creature,{...opt,movementPolicy:'ordinary'});
+  assert.equal(movementPolicy,'ordinary');
+  assert.deepEqual(ordinary,plain);
+ }
+});
+
+test('cautious stock Wobblet picks its way over actual footholds instead of sinking down the centre',()=>{
+ const original=Object.freeze({...DEFAULT});
+ const route={stage:0,route:'mud',seed:36};
+ const ordinary=runHeadlessTrial(pieces,original,{...route,movementPolicy:'ordinary'});
+ const cautious=runHeadlessTrial(pieces,original,{...route,movementPolicy:'cautious'});
+ assert.equal(ordinary.passed,false);
+ assert.equal(ordinary.events.at(-1).code,'mud');
+ assert.equal(cautious.passed,true);
+ assert.equal(cautious.movementPolicy,'cautious');
+ assert.equal(cautious.events.at(-1).type,'seed');
+ assert.ok(cautious.maxSink<ordinary.maxSink);
+ assert.ok(cautious.frames.some(p=>p.z<COURSE.near&&p.z>COURSE.far&&p.x>COURSE.mudX+.2));
+ assert.ok(cautious.frames.some(p=>p.z<COURSE.near&&p.z>COURSE.far&&p.x<COURSE.mudX-.2));
+ assert.deepEqual(cautious,runHeadlessTrial(pieces,original,{...route,movementPolicy:'cautious'}));
+ const swapped={left:'mud',right:'tunnel'};
+ const left=runHeadlessTrial(pieces,original,{layout:swapped,lane:'left',movementPolicy:'cautious'});
+ assert.ok(left.passed);
+ assert.ok(left.frames.some(p=>p.z<COURSE.near&&p.z>COURSE.far&&p.x<COURSE.tunnelX-.2));
+});
+
+test('short quick steps change time but still obey body clearance and the same step budget',()=>{
+ const opt={stage:0,route:'tunnel',seed:73};
+ const original=Object.freeze({...DEFAULT,height:.75});
+ const ordinary=runHeadlessTrial(pieces,original,{...opt,movementPolicy:'ordinary'});
+ const short=runHeadlessTrial(pieces,original,{...opt,movementPolicy:'quick-steps'});
+ assert.ok(ordinary.passed&&short.passed);
+ assert.ok(short.time<ordinary.time);
+ assert.equal(short.movementPolicy,'quick-steps');
+ assert.ok(short.frames.some((p,i,a)=>i>0&&p.x===a[i-1].x&&p.z===a[i-1].z));
+ assert.equal(runHeadlessTrial(pieces,original,{...opt,maxSteps:short.steps-1,movementPolicy:'quick-steps'}).passed,false);
+ assert.equal(runHeadlessTrial(pieces,DEFAULT,{...opt,movementPolicy:'quick-steps'}).events.at(-1).code,'high');
+ const bad=runHeadlessTrial(pieces,original,{...opt,movementPolicy:'unknown'});
+ assert.equal(bad.steps,0);
+ assert.equal(bad.events.at(-1).code,'movement-policy');
+});

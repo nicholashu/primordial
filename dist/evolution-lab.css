@@ -120,3 +120,8 @@ body[data-lab-replay=on] #burrow-hud,body[data-lab-replay=on] .touch,body[data-l
 @media(pointer:coarse){#trail-pigments .trail-swatch,#creator .preference-select select{min-height:44px}}
 
 .lab-crouch-option{display:flex;align-items:center;gap:8px;color:#eee0c8;font: .78rem/1.3 ui-monospace,monospace}.lab-crouch-option input{width:1.1rem;height:1.1rem}
+
+.lab-branch{margin-left:calc(var(--branch-depth)*7px);display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:center;border-left:2px solid #806399;border-bottom:1px solid #503f62;padding:3px 0 3px 6px}
+.lab-branch .lab-record-main{min-width:0;overflow-wrap:anywhere}
+.lab-branch button{padding-inline:6px;min-height:34px}
+@media(pointer:coarse){.lab-branch button{min-height:44px}}

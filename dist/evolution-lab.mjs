@@ -1,3 +1,4 @@
+import {lineageForest,pinnedLineage,changeLineagePin} from './lineage-tree.mjs';
 import {coachCrossing} from './crossing-coach.mjs';
 import {makeChallengeCode,parseChallengeCode} from './field-cards.mjs';
 import {generateVariants} from './variants.mjs';
@@ -19,6 +20,7 @@ const id=()=>crypto.randomUUID?.()??Date.now().toString(36)+'-'+Math.random().to
 const same=(a,b)=>JSON.stringify(specimen(a))===JSON.stringify(specimen(b));
 export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,renderCreature,openGait}){
  const $=s=>root.querySelector(s),status=$('#lab-log'),stageSelect=$('#lab-stage'),routeSelect=$('#lab-route');
+ let pins=pinnedLineage(storage);
  let lineage=readLineage(storage),parentId=null,workingParent=null,list=[],last=[],busy=false,task=null,nonce=1,challengeSeed=null;
  const reportArea=$('#lab-director-notes');
  let report=readDirectorReport(storage),reportSaved=true;
@@ -60,14 +62,14 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  }
  function scenario(){
   const stage=Number(stageSelect.value);
-  return {stage,route:routeSelect.value,seed:challengeSeed??1};
+  return {stage,route:routeSelect.value,seed:challengeSeed??1,movementPolicy:$('#lab-footwork').value};
  }
  function remakeRoutes(){
   const h=HABITATS[Number(stageSelect.value)];
   routeSelect.replaceChildren(new Option(h.leftName,h.left),new Option(h.rightName,h.right));
  }
  function sync(){
-  for(const node of root.querySelectorAll('[data-lab-run], #lab-stage, #lab-route, #lab-director-crouch'))node.disabled=busy||!pieces;
+  for(const node of root.querySelectorAll('[data-lab-run], #lab-stage, #lab-route, #lab-director-crouch, #lab-footwork'))node.disabled=busy||!pieces;
   $('#lab-cancel').hidden=!busy;
   $('#lab-save-note').textContent=root.dataset.storage==='volatile'?'Browser storage is unavailable. This session’s results have not been saved.':
    lineage.trials.length+' / '+LINEAGE_LIMITS.trials+' replay slots used. Your campaign and collection are separate.';
@@ -77,9 +79,22 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  }
  function outcome(r){return r.passed?'Passed · '+r.time.toFixed(1)+' s':r.reason||'Did not cross';}
  function details(result){
-  return (result.frames?.some(f=>f.crouched)?'Crouched · ':'Standing · ')+'Seed '+result.seed+' · Distance '+result.distance.toFixed(1)+' · '+Math.round(result.maxSink*100)+'% peak sink';
+  return (result.frames?.some(f=>f.crouched)?'Crouched · ':'Standing · ')+(result.movementPolicy&&result.movementPolicy!=='ordinary'?result.movementPolicy+' · ':'')+'Seed '+result.seed+' · Distance '+result.distance.toFixed(1)+' · '+Math.round(result.maxSink*100)+'% peak sink';
+ }
+ function renderTree(){
+  const branches=lineageForest(lineage,parentId,pins),tree=$('#lab-tree');
+  tree.replaceChildren(...(branches.length?branches.map(row=>{
+   const tile=el('article',null,'lab-branch'),data=el('div',null,'lab-record-main');
+   tile.style.setProperty('--branch-depth',String(Math.min(row.depth,4)));
+   data.append(el('strong',row.label),el('small',(row.active?'Current parent · ':'')+row.win+' '+(row.win===1?'route':'routes')+' cleared · '+row.trials+' '+(row.trials===1?'trial':'trials')));
+   const pin=button(row.pinned?'Unpin':'Pin',()=>{pins=changeLineagePin(storage,pins,row.id);renderTree();tree.querySelector('[data-pin="'+row.id+'"]')?.focus();});
+   pin.dataset.pin=row.id;pin.setAttribute('aria-pressed',String(row.pinned));pin.setAttribute('aria-label',(row.pinned?'Unpin ':'Pin ')+row.label);
+   const fork=button('Fork',()=>{parentId=row.id;workingParent=row.specimen.design;list=[];last=[];apply(row.specimen.design);root.close();});
+   fork.setAttribute('aria-label','Fork '+row.label);tile.append(data,pin,fork);return tile;
+  }):[el('p','Run a comparison to start a lineage.','lab-empty')]));
  }
  function archive(){
+  renderTree();
   const stage=Number(stageSelect.value);
   const records=lineage.trials.filter(t=>t.result.stage===stage).slice().reverse();
   const rows=records.map(t=>{
@@ -88,8 +103,8 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
    const row=el('article',null,'lab-record'),head=el('div',null,'lab-record-main');
    head.append(el('strong',creature.label),el('small',p?'Child of '+p.label:'Original specimen'),el('small',details(t.result)));
    const result=el('output',outcome(t.result),t.result.passed?'lab-pass':'lab-fail');
-   const parentRun=p?records.find(f=>f.specimenId===p.id&&f.result.route===t.result.route&&f.result.seed===t.result.seed):null;
-   const replayBtn=button('Replay',()=>{root.close();replay(t.result,creature.design,parentRun?.result);});
+   const parentRun=p?records.find(f=>f.specimenId===p.id&&f.result.route===t.result.route&&f.result.seed===t.result.seed&&(f.result.movementPolicy??'ordinary')===(t.result.movementPolicy??'ordinary')):null;
+   const replayBtn=button('Replay',()=>{root.close();replay(t.result,creature.design,parentRun?.result,p?.design);});
    const use=button('Fork',()=>{parentId=creature.id;workingParent=creature.design;list=[];last=[];apply(creature.design);root.close();});
    row.append(head,result,replayBtn,use);return row;
   }).filter(Boolean);
@@ -108,8 +123,8 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
    const res=last.find(a=>a.c===c&&a.result.passed)??last.find(a=>a.c===c);
    const controls=el('div',null,'lab-card-actions');
    if(!c.isParent)controls.append(button('Edit this',()=>{const k=putDesign(c.design,c.label);if(k)parentId=k;apply(c.design);root.close();}));
-   const baseline=c.isParent?null:last.find(e=>e.c.isParent&&e.result.stage===res?.result.stage&&e.result.route===res?.result.route&&e.result.seed===res?.result.seed)?.result;
-   if(res)controls.append(button('Replay',()=>{root.close();replay(res.result,c.design,baseline);}));
+   const baseline=c.isParent?null:last.find(e=>e.c.isParent&&e.result.stage===res?.result.stage&&e.result.route===res?.result.route&&e.result.seed===res?.result.seed&&(e.result.movementPolicy??'ordinary')===(res?.result.movementPolicy??'ordinary'))?.result;
+   if(res)controls.append(button('Replay',()=>{root.close();replay(res.result,c.design,baseline,workingParent);}));
    article.append(fig,h,info);
    if(pills.textContent)article.append(pills);
    if(res)article.append(el('output',outcome(res.result),res.result.passed?'lab-pass':'lab-fail'),el('small',details(res.result),'lab-evidence'));
@@ -194,6 +209,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  for(const [i,h] of HABITATS.entries())stageSelect.add(new Option(h.name,i));
  stageSelect.addEventListener('change',()=>{challengeSeed=null;remakeRoutes();clearResult();});
  routeSelect.addEventListener('change',clearResult);
+ $('#lab-footwork').addEventListener('change',clearResult);
  $('#lab-close').addEventListener('click',()=>root.close());
  $('#lab-gait').addEventListener('click',()=>{root.close();openGait();});
  $('#lab-breed').addEventListener('click',breed);
@@ -203,14 +219,14 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  $('#lab-cancel').addEventListener('click',()=>task?.abort());
  $('#lab-code-make').addEventListener('click',()=>{
   capture();
-  const options=scenario(),run=last.find(x=>x.c.isParent&&x.result.stage===options.stage&&x.result.route===options.route&&!x.result.frames.some(f=>f.crouched))?.result;
+  const options=scenario(),run=last.find(x=>x.c.isParent&&x.result.stage===options.stage&&x.result.route===options.route&&(x.result.movementPolicy??'ordinary')==='ordinary'&&!x.result.frames.some(f=>f.crouched))?.result;
   try{const area=$('#lab-challenge');area.value=makeChallengeCode({design:workingParent,...options,run});area.focus();area.select();statusText('Code ready to copy. It contains this creature and route, not your saves.');}
   catch{statusText('Could not create a challenge code for that route.');}
  });
  $('#lab-code-load').addEventListener('click',()=>{
   const card=parseChallengeCode($('#lab-challenge').value.trim());
   if(!card){statusText('That challenge code is incomplete or not valid.');return;}
-  capture();challengeSeed=card.seed;stageSelect.value=String(card.stage);remakeRoutes();routeSelect.value=card.route;
+  capture();$('#lab-footwork').value='ordinary';challengeSeed=card.seed;stageSelect.value=String(card.stage);remakeRoutes();routeSelect.value=card.route;
   list=[{label:'Your creature',description:'Your own workshop build.',design:workingParent,isParent:true},
    {label:'Challenge creature',description:'Imported preview. Your saves are unchanged until you test or edit it.',design:card.design}];last=[];
   showCandidates();archive();statusText('Challenge loaded. Run a comparison to verify it yourself.');

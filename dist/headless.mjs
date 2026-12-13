@@ -1,5 +1,6 @@
 import {HABITATS,normalizeBurrowLayout,newBurrow,advanceBurrow,burrowTraits,routePoints} from './burrow.mjs';
 import {specimen} from './creator.mjs';
+import {movementSpeedMultiplier,movementWaypoints,normalizeMovementPolicy} from './movement-policy.mjs';
 
 // Desktop advances by elapsed wall time. Emulate its normal 60 Hz frames
 // exactly, without depending on device refresh or browser throttling.
@@ -22,6 +23,7 @@ export function runHeadlessTrial(pieces,design,options={}){
  const level=layout??habitat;
  const lane=opt.lane==='right'||opt.lane==='left'?opt.lane:null;
  const route=opt.route===undefined?(level?.[lane??'left']??null):typeof opt.route==='string'?opt.route.slice(0,40):null;
+ const policy=normalizeMovementPolicy(opt.movementPolicy);
  const activeRule=layout?HABITATS.find(h=>h.left===route||h.right===route):habitat;
  // No RNG is used by the shared physics. Retain the seed for repeatable
  // experiment records and future opt-in experiments, not to perturb this run.
@@ -30,10 +32,12 @@ export function runHeadlessTrial(pieces,design,options={}){
  let p=newBurrow(layout),steps=0,distance=0,maxSink=0,reason=null;
  const frames=[sample(0,p)],events=[];
  const emit=(type,code)=>events.push({at:steps*HEADLESS_DT,type,code,x:p.x,z:p.z});
- const result=(passed=false)=>({stage:habitat?stage:null,route,seed,passed,reason,steps,time:steps*HEADLESS_DT,distance,maxSink,events,frames});
+ const result=(passed=false)=>({stage:habitat?stage:null,route,seed,passed,reason,steps,time:steps*HEADLESS_DT,distance,maxSink,events,frames,
+  ...(opt.movementPolicy!==undefined&&policy?{movementPolicy:policy}:{})});
  if(!level||(opt.layout!==undefined&&!layout)||!(route===level.left||route===level.right)||(lane&&route!==level[lane])){
   reason='Choose a valid route for this habitat.';emit('rejected','route');return result();
  }
+ if(!policy){reason='Choose Ordinary, Cautious footwork, or Short quick steps.';emit('rejected','movement-policy');return result();}
  let traits,speed;
  try{
   if(!pieces||typeof pieces.get!=='function')throw new Error('missing parts');
@@ -43,7 +47,7 @@ export function runHeadlessTrial(pieces,design,options={}){
  }catch{
   reason='The creature parts were unavailable.';emit('rejected','parts');return result();
  }
- const points=routePoints(p,route,stage,layout,lane);
+ const points=movementWaypoints(routePoints(p,route,stage,layout,lane),{policy,route});
  const controls=opt.crouch===true?{crouch:true}:undefined;
  let seenSinking=false;
  for(;steps<budget&&!p.found;){
@@ -53,7 +57,8 @@ export function runHeadlessTrial(pieces,design,options={}){
    if(Math.hypot(dx,dz)<.050){points.shift();dx=0;dz=0;}
   }
   const previous=p;
-  p=advanceBurrow(previous,dx,dz,HEADLESS_DT,speed,traits,stage,layout,controls);
+  const pace=movementSpeedMultiplier(policy,{step:steps,route,position:previous});
+  p=advanceBurrow(previous,pace===0?0:dx,pace===0?0:dz,HEADLESS_DT,speed*pace,traits,stage,layout,controls);
   steps++;
   // Report traversed movement, not the automatic teleport back to shore.
   if(p.feedback!=='mud')distance+=Math.hypot(p.x-previous.x,p.z-previous.z);

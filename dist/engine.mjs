@@ -1,3 +1,4 @@
+import {makeReplayGhost} from './replay-ghost.mjs';
 import {TRAIL_PIGMENTS,earnedPigments} from './trail-rewards.mjs';
 import {attachMotionPreferences} from './motion-prefs.mjs';
 import {crossingSnapshot,readCrossing,writeCrossing,compareBuilds} from './trail-compare.mjs';
@@ -405,15 +406,7 @@ function drawCreature(){
  const sunk=isBurrow()?(creature.sink??0)*.64:screen==='trials'?-.035:0;
  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,-sunk,z,face,race?raceTilt:0);
  if(sunk<.13)disc(x-(workshop?0:.18*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.71)*sz,(workshop?.81:.43)*sz,rgb(workshop?0x45394c:0x414638),18);
- if(labReplay?.baseline){
-  const tape=labReplay.baseline.frames,playhead=Math.min(labReplay.clock,labReplay.baseline.time);
-  const f=tape[Math.min(tape.length-1,Math.floor(playhead*20))];
-  if(f){
-   for(let i=0;i<7;i++){const a=i*TAU/7,ax=f.x+Math.cos(a)*.26,az=f.z+Math.sin(a)*.26;
-    disc(ax,.052,az,.037,.037,rgb(0x9de2de),6);}
-   orb(f.x,.17,f.z,.05,.05,.05,rgb(0x9de2de),0,0,5,4);
-  }
- }
+ labReplay?.ghost?.draw(drawTools,labReplay.clock,camera?.eye);
  const elapsed=(performance.now()-lastChomp)/1000;
  const mouth=mouthAmount(t,{age:elapsed,moving:power,reduced:motionPrefs.reduced()});
  const chewing=elapsed<1.56;
@@ -1041,15 +1034,16 @@ function updateLabReplay(dt){
  const tick=Math.round(s.clock*10);
  if(tick!==s.lastTick||isOver){s.lastTick=tick;$('#replay-status').textContent=isOver?(result.passed?'Crossing passed':result.reason):s.clock.toFixed(1)+' / '+result.time.toFixed(1)+' s';}
 }
-function beginLabReplay(result,draft,baseline=null){
+function beginLabReplay(result,draft,baseline=null,parentDesign=null){
  if(!result.frames?.length)return;
  const saved={stage,creature,burrowPlayer,design,yaw:burrowYaw};
  selectScreen('play','burrow');stage=result.stage;
  document.body.dataset.course=String(stage);document.body.dataset.labReplay='on';
  showDesign(draft,false,false,false);
- labReplay={saved,result,baseline,clock:0,frame:0,paused:false,lastTick:-1};syncCrouch();
+ const ghost=makeReplayGhost({pieces:partsLibrary,design:parentDesign,baseline});
+ labReplay={saved,result,ghost,clock:0,frame:0,paused:false,lastTick:-1};syncCrouch();
  creature={...result.frames[0],power:0,found:false};angle=targetAngle=0;
- $('#specimen-replay').hidden=false;$('#replay-label').textContent=HABITATS[stage].name+' replay'+(baseline?' · Blue marks: parent':'');$('#replay-toggle').textContent='Pause';
+ $('#specimen-replay').hidden=false;$('#replay-label').textContent=HABITATS[stage].name+' replay'+(ghost?' · '+(ghost.hasModel?'Blue ghost':'Blue markers')+': parent':'');$('#replay-toggle').textContent='Pause';
 }
 $('#replay-toggle').addEventListener('click',()=>{
  const r=labReplay;if(!r)return;
