@@ -22,3 +22,15 @@ test('all saved crest styles still render finite three-dimensional geometry',()=
   assert.ok(vertices.concat(lines,beads).every(v=>v.length===3&&v.every(Number.isFinite)));
  }
 });
+test('all ten meshes remain distinct, animate, and have finite coordinates',()=>{
+ const signatures=new Set();
+ for(let form=0;form<10;form++){
+  const d=specimen({...DEFAULT,form}),m=mesh(d),a=mesh(d,.88,.9);
+  assert.ok(m.vertices.length>500&&m.vertices.every(p=>p.every(Number.isFinite)));
+  assert.notDeepEqual(m.vertices,a.vertices);
+  const lo=[0,1,2].map(i=>Math.min(...m.vertices.map(p=>p[i])));
+  const hi=[0,1,2].map(i=>Math.max(...m.vertices.map(p=>p[i])));
+  signatures.add([...lo,...hi,m.vertices.length].map(x=>x.toFixed(3)).join(','));
+ }
+ assert.equal(signatures.size,10);
+});

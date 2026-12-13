@@ -6,3 +6,11 @@ test('six generations select survivors rather than inventing scores',()=>{const 
 test('recorded physical samples stay within course limits',()=>{for(let form=0;form<4;form++)for(const stride of [0,.3,1])for(const r of evolve({form,stride}).trials){assert.ok(r.frames.length>3);assert.ok(r.frames.every(s=>Number.isFinite(s.v)&&s.x>=0&&s.x<=TRACK_END));assert.equal(r.frames.at(-1).x,r.distance);assert.equal(r.finish,r.distance===TRACK_END)}});
 test('track crosses physically different surfaces',()=>{assert.notEqual(groundAt(.5).grip,groundAt(2).grip);assert.notEqual(groundAt(2).rough,groundAt(5).rough)});
 test('rejects non-numeric configuration instead of scoring NaN',()=>{assert.throws(()=>evolve({form:0,stride:{value:'30'}}),/Invalid creature body/)});
+
+test('all ten body ids work in the evolution track',()=>{
+ for(let form=0;form<10;form++){
+  const runs=evolve({form,stride:.57},2026).trials;
+  assert.equal(runs.length,6);
+  assert.ok(runs.every(r=>Number.isFinite(r.score)));
+ }
+});

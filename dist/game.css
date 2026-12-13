@@ -315,3 +315,52 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
 @media(max-width:780px) and (orientation:portrait){
  body[data-screen=play] .console-head .console-nav button[data-screen-link=lab]::after{content:none}
 }
+
+/* The body cards keep the same four-across framing as the reference, with more
+   silhouettes available by swiping the strip or using the flanking buttons. */
+#creator .body-chooser{
+ display:grid;grid-template-columns:minmax(23px,7%) minmax(0,1fr) minmax(23px,7%);
+ gap:3px;align-items:stretch;min-width:0;
+}
+#creator .body-chooser .body-page{
+ display:grid;place-items:center;min-width:0;width:100%;min-height:44px;padding:0;
+ background:#241835;border:1px solid #624c78;border-radius:4px;color:#dec7f0;
+}
+#creator .body-chooser .body-page:hover:not(:disabled){background:#473358;border-color:#c398dc}
+#creator .body-chooser .body-page:disabled{opacity:.36;cursor:default}
+#creator .body-chooser .body-page span{
+ width:9px;height:9px;border:solid currentColor;border-width:0 0 2px 2px;
+ transform:translateX(2px) rotate(45deg);
+}
+#creator .body-chooser .body-page:last-child span{transform:translateX(-2px) rotate(225deg)}
+#creator #body-options{
+ --form-gap:5px;
+ display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 3 * var(--form-gap))/4);
+ grid-template-columns:none;gap:var(--form-gap);min-width:0;
+ padding:2px 0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+ scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y;
+}
+#creator #body-options::-webkit-scrollbar{display:none}
+#creator #body-options::before,#creator #body-options::after,#creator #body-options button::before{content:none}
+#creator #body-options button{
+ display:grid;place-items:center;min-width:0;min-height:clamp(45px,8.5dvh,100px);
+ padding:5px!important;scroll-snap-align:start;
+}
+#creator #body-options button:focus-visible{outline-offset:-5px}
+#creator #body-options .body-thumbnail{
+ display:grid;place-items:center;width:100%;height:100%;min-height:0;pointer-events:none;
+}
+#creator #body-options .body-thumbnail svg{
+ display:block;width:100%;height:auto;max-height:100%;overflow:visible;pointer-events:none;
+}
+@media (max-width:380px) and (orientation:portrait){
+ #creator .body-chooser{grid-template-columns:minmax(25px,11%) minmax(0,1fr) minmax(25px,11%)}
+ #creator #body-options{--form-gap:4px}
+}
+@media (prefers-reduced-motion:reduce){#creator #body-options{scroll-behavior:auto}}
+#creator #body-options .body-thumbnail canvas{
+ position:static;display:block;width:100%;height:auto;max-height:100%;image-rendering:pixelated;pointer-events:none;
+}
+#creator .body-caption{width:100%;padding-right:2px}
+#body-label{float:right;font-size:.72em;color:#d4bddf;text-transform:uppercase;letter-spacing:0;padding-top:.17em}
+.hud-portrait canvas{position:static;width:96%;height:auto;image-rendering:pixelated;filter:sepia(.3) saturate(1.35)}

@@ -1,3 +1,4 @@
+import {BODIES} from './bodies.mjs';
 import {TAU,clamp} from './core.mjs';
 export const TRACK_END=5.4;
 export const DURATION=7;
@@ -13,9 +14,9 @@ function gene(v){return Object.fromEntries(['cadence','drive','duty','offset','l
 function random(seed){let n=seed>>>0;return()=>{n=Math.imul(1664525,n)+1013904223>>>0;return n/4294967296;};}
 const frac=v=>v-Math.floor(v);
 export function simulate(gait,{form=0,stride=.3}={}){
- if(!Number.isInteger(form)||form<0||form>3||!Number.isFinite(stride)||stride<0||stride>1) throw new TypeError('Invalid creature body');
- const dt=1/90, mass=[1.02,.84,1.19,1.1][form], reach=.62+stride*.8;
- const balance=([1.07,.85,1.21,1.09][form])*(1-.23*stride);
+ if(!Number.isInteger(form)||form<0||form>=BODIES.length||!Number.isFinite(stride)||stride<0||stride>1) throw new TypeError('Invalid creature body');
+ const dt=1/90, mass=BODIES[form].mass, reach=.62+stride*.8;
+ const balance=BODIES[form].balance*(1-.23*stride);
  let x=0,v=0,tilt=0,omega=0,e=0,clock=0,slip=0,peakTilt=0,fallen=false;const frames=[];
  const keep=(force,left,right,over)=>frames.push({t:clock,x,v,tilt,phase:clock*gait.cadence*TAU,contactLeft:left,contactRight:right,slip:over,force,ground:groundAt(x).name});
  keep(0,0,0,0);

@@ -1,6 +1,7 @@
+import {BODIES} from './bodies.mjs';
 import {clamp} from './core.mjs';
 export const SPECIMEN_KEY='primordial.creatures.v1';
-export const FORMS=['Bogbean','Moss Sprout','Pond Skitter','Wobblet'];
+export const FORMS=Object.freeze(BODIES.map(b=>b.name));
 export const PARTS={
  eyes:['Round','Slit','Sleepy','Cyclops'],
  crest:['Lanterns','Sprouts','Fins','Antlers','Leaves','None'],
@@ -13,7 +14,7 @@ export function specimen(raw={}){
  if(typeof raw!=='object'||raw===null||Array.isArray(raw))raw={};
  const part=k=>PARTS[k].includes(raw[k])?raw[k]:DEFAULT[k];
  return {
-  form:Math.round(bounded(raw.form,DEFAULT.form,0,3)),
+  form:Math.round(bounded(raw.form,DEFAULT.form,0,FORMS.length-1)),
   pal:Math.round(bounded(raw.pal,DEFAULT.pal,0,7)),
   stride:bounded(raw.stride,DEFAULT.stride,0,1),
   head:bounded(raw.head,1,.75,1.35),
@@ -24,7 +25,7 @@ export function specimen(raw={}){
 }
 export function shuffleSpecimen(rand=Math.random){
  const pick=a=>a[Math.min(a.length-1,Math.floor(rand()*a.length))];
- return specimen({form:Math.floor(rand()*4),pal:Math.floor(rand()*8),stride:Math.round(rand()*100)/100,
+ return specimen({form:Math.min(FORMS.length-1,Math.floor(rand()*FORMS.length)),pal:Math.floor(rand()*8),stride:Math.round(rand()*100)/100,
  head:Math.round((.8+rand()*.45)*100)/100,eyes:pick(PARTS.eyes),crest:pick(PARTS.crest),tail:pick(PARTS.tail),marks:pick(PARTS.marks),
  name:pick(['Fern','Pebble','Pip','Miso','Mochi','Noodle','Glim','Flick'])});
 }

@@ -19,7 +19,24 @@
 <aside id="creator" aria-label="Manual character creator"><div class="specimen">SPECIMEN / <span id="speciesNo">001</span></div><h2 id="species">Bogbean</h2><p id="speciesCopy">A curious little amphibian built for a soft landing.</p>
 <div class="builder-nav" role="group" aria-label="Creator sections"><button type="button" data-maker-tab="shape" aria-pressed="true">BODY</button><button type="button" data-maker-tab="details" aria-pressed="false">DETAILS</button><button type="button" data-maker-tab="colour" aria-pressed="false">COLOUR</button><button type="button" data-maker-tab="gene" aria-pressed="false">GENE</button></div>
 <div class="maker-panels"><div data-maker-panel="shape">
-<fieldset><legend>BODY SHAPE</legend><div class="forms"><button data-form="0" aria-pressed="false"><b>Bean</b></button><button data-form="1" aria-pressed="false"><b>Sprout</b></button><button data-form="3" aria-pressed="true"><b>Wobblet</b></button><button data-form="2" aria-pressed="false"><b>Skitter</b></button></div></fieldset>
+<fieldset><legend class="body-caption">BODY SHAPE <span id="body-label">WOBBLET</span></legend>
+<div class="body-chooser">
+<button type="button" class="body-page" id="body-prev" aria-label="Previous body shapes" aria-controls="body-options" disabled><span aria-hidden="true"></span></button>
+<div class="forms" id="body-options">
+<button type="button" data-form="0" aria-pressed="false" aria-label="Bogbean" title="Bogbean"><span class="body-thumbnail" aria-hidden="true"></span></button>
+<button type="button" data-form="1" aria-pressed="false" aria-label="Moss Sprout" title="Moss Sprout"><span class="body-thumbnail" aria-hidden="true"></span></button>
+<button type="button" data-form="3" aria-pressed="true" aria-label="Wobblet" title="Wobblet"><span class="body-thumbnail" aria-hidden="true"></span></button>
+<button type="button" data-form="2" aria-pressed="false" aria-label="Pond Skitter" title="Pond Skitter"><span class="body-thumbnail" aria-hidden="true"></span></button>
+<button type="button" data-form="4" aria-pressed="false" aria-label="Glimmerback" title="Glimmerback"><span class="body-thumbnail" aria-hidden="true"></span></button>
+<button type="button" data-form="5" aria-pressed="false" aria-label="Reedhopper" title="Reedhopper"><span class="body-thumbnail" aria-hidden="true"></span></button>
+<button type="button" data-form="6" aria-pressed="false" aria-label="Frillfin" title="Frillfin"><span class="body-thumbnail" aria-hidden="true"></span></button>
+<button type="button" data-form="7" aria-pressed="false" aria-label="Burrowling" title="Burrowling"><span class="body-thumbnail" aria-hidden="true"></span></button>
+<button type="button" data-form="8" aria-pressed="false" aria-label="Pebbleback" title="Pebbleback"><span class="body-thumbnail" aria-hidden="true"></span></button>
+<button type="button" data-form="9" aria-pressed="false" aria-label="Skybud" title="Skybud"><span class="body-thumbnail" aria-hidden="true"></span></button>
+</div>
+<button type="button" class="body-page" id="body-next" aria-label="Next body shapes" aria-controls="body-options"><span aria-hidden="true"></span></button>
+</div>
+</fieldset>
 <label class="range" for="stride">LEG LENGTH <output id="strideVal">LONG</output></label><input id="stride" type="range" min="0" max="100" value="59">
 <label class="range" for="body-size">SIZE <output id="body-size-val">100%</output></label><input id="body-size" type="range" min="75" max="125" value="100">
 <label class="range" for="body-height">HEIGHT <output id="body-height-val">100%</output></label><input id="body-height" type="range" min="75" max="130" value="100">

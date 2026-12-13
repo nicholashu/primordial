@@ -1,3 +1,4 @@
+import {BODIES} from './bodies.mjs';
 import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap,dragTurn} from './core.mjs';
 import {TRACK,TRACK_END,evolve} from './gait.mjs';
 import {drawReferenceWobblet} from './wobblet.mjs';
@@ -24,49 +25,28 @@ const canvas=document.createElement('canvas');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true});
 const $=s=>document.querySelector(s);
 const ctx=gl?null:canvas.getContext('2d',{alpha:true});
-let buffer,program,creaturePaint; const u={};
+let buffer,program; const u={};
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 if(gl){
 program=gl.createProgram();
 gl.attachShader(program,shader(gl.VERTEX_SHADER,`
-attribute vec3 p; attribute vec3 c; varying vec3 col; varying float depth; varying vec3 point;
+attribute vec3 p; attribute vec3 c; varying vec3 col; varying float depth;
 uniform vec3 eye,right,up,forward; uniform vec2 scale,pixels;
 void main(){vec3 q=p-eye; float z=dot(q,forward); vec2 xy=vec2(dot(q,right),dot(q,up))*scale;
 if(z>.2){xy=(floor(xy/z*pixels+.5)/pixels)*z;}
-gl_Position=vec4(xy,1.002*z-.19,z);col=c;depth=z;point=p;}`));
+gl_Position=vec4(xy,1.002*z-.19,z);col=c;depth=z;}`));
 gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
-precision mediump float; varying vec3 col; varying float depth; varying vec3 point;
-uniform float painted,marks,bodyLevel;
-uniform vec4 pose;
-uniform vec2 modelSize;
-uniform vec3 marking;
-float grain(vec3 q){return fract(sin(dot(q,vec3(17.17,63.35,81.43)))*3637.63);}
-void main(){vec2 p=mod(gl_FragCoord.xy,2.0); float d=(p.x+2.0*p.y-1.5)*.009;
-vec3 localCol=col;
-if(painted>.5){
- vec2 xz=point.xz-pose.xy;
- vec3 v=vec3((xz.x*pose.z-xz.y*pose.w)/modelSize.x,point.y/modelSize.y,(xz.x*pose.w+xz.y*pose.z)/modelSize.x);
- vec3 q=(floor(v*43.)+.50)/43.;
- float n=grain(floor(v*53.));
- float field=sin(q.x*10.+sin(q.z*7.))*0.47+cos(q.z*10.+q.y*11.)*0.40+sin(q.y*12.-q.x*11.+q.z*4.)*.31;
- float top=step(bodyLevel-.24,q.y);
- float back=1.-step(.60,q.z);
- float paint=step(.20,field+.19*(n-.5))*top*mix(.36,1.,back);
- // Small irregular pigment islands, with a two-tone rim. Keep dark pupil pixels clean.
- float rim=step(.12,field+.19*(n-.5))*top*mix(.36,1.,back);
- float skinMask=smoothstep(.30,.59,col.r);
- float shade=clamp(max(col.r,col.g)*1.06,.56,1.04);
- localCol=mix(localCol,marking*shade,(.69*paint+.15*rim)*marks*skinMask);
- localCol+=(n-.52)*.055*skinMask;
-}
-vec3 fog=vec3(.60,.53,.45);vec3 pix=mix(localCol,fog,smoothstep(10.,28.,depth)*.63);
+precision mediump float; varying vec3 col; varying float depth;
+void main(){
+vec2 p=mod(gl_FragCoord.xy,2.0);float d=(p.x+2.0*p.y-1.5)*.009;
+vec3 fog=vec3(.60,.53,.45);vec3 pix=mix(col,fog,smoothstep(10.,28.,depth)*.63);
 gl_FragColor=vec4(clamp(pix+d,0.,1.),1.);}`));
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
 buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
 const pa=gl.getAttribLocation(program,'p'),ca=gl.getAttribLocation(program,'c');
 gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,24,0);
 gl.enableVertexAttribArray(ca);gl.vertexAttribPointer(ca,3,gl.FLOAT,false,24,12);
-for(const k of ['eye','right','up','forward','scale','pixels','painted','marks','bodyLevel','pose','modelSize','marking'])u[k]=gl.getUniformLocation(program,k);
+for(const k of ['eye','right','up','forward','scale','pixels'])u[k]=gl.getUniformLocation(program,k);
 }
 const rgb=(i)=>[(i>>16&255)/255,(i>>8&255)/255,(i&255)/255];
 const unit=a=>{let d=length(...a)||1;return a.map(v=>v/d)};
@@ -139,7 +119,7 @@ let walkMeters=0,ridge=false,hudTick=0,bestGen=0,bestScore=0;
 let race=null,raceGen=0,raceTime=0,racePhase=0,raceTilt=0,racePaused=false,raceComplete=false,raceReplay=false;
 const trackX=x=>x-TRACK_END/2;const keys=new Set();let camera;
 const names=FORMS;
-const copy=['A curious little amphibian built for a soft landing.','An upright explorer with a little more bounce.','Low to the ground, fast on its little feet.','A big-eyed little quadruped from the Violet Flats.'];
+const copy=BODIES.map(b=>b.tip);
 function cameraState(){
  const lab=screen==='lab',play=screen==='play',portrait=matchMedia('(max-width:780px) and (orientation:portrait)').matches;
  const r=lab?(portrait?5.17:4.82):play?5.25:lerp(9.65,4.1,zoom),h=lab?2.17:play?1.98:lerp(6.15,2.50,zoom);
@@ -234,193 +214,16 @@ function drawStage(){
  disc(0,.022,0,1.24,.665,rgb(0x776388),48);
  disc(0,.026,0,1.07,.59,rgb(0x685778),48);
 }
-// A sculpted silhouette, built from continuous lofts rather than stacked primitives.
-// Local axes: +Z faces forward, +Y is up. Four body plans share the face and skin.
-const bodySculpts=[
- {width:1.12,body:.89,leg:.83,neck:.90,face:1.12,legs:4},
- {width:.84,body:.72,leg:1.16,neck:1.37,face:1.02,legs:2},
- {width:1.14,body:.98,leg:.70,neck:.71,face:.98,legs:6},
- {width:1,body:1,leg:1,neck:1,face:1,legs:4},
-];
 function drawCreature(){
- if(form===3){
-  const workshop=screen==='lab';
-  const {x,z,face,power}=workshop?{x:0,z:0,face:labHeading,power:0}:creature;
-  const view=workshop?.92:1,sz=design.size*view,ht=design.height*view;
-  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,0,z,face,race?raceTilt:0);
-  disc(x-(workshop?0:.34*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.82)*sz,(workshop?.81:.47)*sz,rgb(workshop?0x45394c:0x373422),18);
-  // The reference has material painted into its facets; bypass the shared procedural shader.
-  creaturePaint=null;
-  drawReferenceWobblet({design,palette:palettes[pal],time:t,step:Math.sin(race?racePhase:cycle),power,facing:face,
-   emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit),
-   line:(a,b,ra,rb,col,n)=>stalk(transform(a),transform(b),ra*sz,rb*sz,col,n),
-   bead:(p,[a,b,c],col,n,l)=>orb(...transform(p),a*sz,b*ht,c*sz,col,face,0,n,l)});
-  return;
- }
- const inLab=screen==='lab';
- const {x,z,face,power}=inLab?{x:0,z:0,face:labHeading,power:0}:creature;
- const frame=bodySculpts[form];
- const [raw,cream,ink,petal]=palettes[pal], coat=mixed(cream,raw,.31+design.pigment*.66);
- const lantern=design.crest==='Lanterns';
- const opal=pal===4?rgb(lantern?0x8478ac:0x9e56bf):mixed(raw,ink,.56);
- const tip=pal===4?rgb(0xd97479):mixed(petal,ink,.33);
- const warm=pal===4?rgb(0xfaa36b):petal;
- const sz=design.size,ht=design.height,M=design.head*(lantern?.89:1),B=frame.body,W=frame.width;
- const step=Math.sin(race?racePhase:cycle),breath=.012*Math.sin(t*3);
- const leg=(.44+stretch*.43)*frame.leg,bus=leg+.24+Math.abs(step)*power*.055+breath;
- const hy=bus+(lantern?.29:.305)*frame.neck,hz=.72*B;
- const focal=([a,b,c])=>position(a*sz,b*ht,c*sz,x,0,z,face,race?raceTilt:0);
- const squared=(v,p)=>Math.sign(v)*Math.pow(Math.abs(v),p);
- creaturePaint={pose:[x,z,Math.cos(face),Math.sin(face)],size:[sz,ht],shade:opal,marks:design.marks==='Freckles'?1:0,bus};
- const bead=(a,b,c,rx,ry,rz,col,tilt=0,n=12,l=7)=>{
-  const q=focal([a,b,c]);orb(...q,rx*sz,ry*ht,rz*sz,col,face,tilt,n,l);
- };
- const line=(a,b,ra,rb,col,n=8)=>stalk(focal(a),focal(b),ra*sz,rb*sz,col,n);
- // Watertight rings; alternating quads read as small textured facets, not checkerboards.
- const loft=(rows,n,sample,tint)=>{
-  const rings=rows.map((r,j)=>Array.from({length:n},(_,i)=>{
-   const p=sample(r,(i+.5)*TAU/n,j),col=tint(p,r,i,j);
-   return {p:focal(p),col};
-  }));
-  const emit=(a,b,c)=>{
-   const normal=unit(cross(sub(c.p,a.p),sub(b.p,a.p)));
-   const light=dot(normal,sun),shade=.94+Math.max(0,light)*.20+Math.min(0,light)*.37;
-   for(const q of [a,b,c])verts.push(...q.p,...q.col.map((v,i)=>clamp(v*shade+(i===2?.018:0),0,1)));
-  };
-  for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){
-   const k=(i+1)%n,a=rings[j][i],b=rings[j+1][i],c=rings[j+1][k],d=rings[j][k];
-   if((i+j)%2){emit(a,b,d);emit(b,c,d);}else{emit(a,b,c);emit(a,c,d);}
-  }
- };
- disc(x,.032,z,.68*sz,.73*sz,rgb(inLab?0x47334d:0x444529),18);
- for(const side of [-1,1])for(let k=0;k<frame.legs/2;k++){
-  const l=frame.legs===2?.06:k===0?.31:k===1?-.46:-.10;
-  const stride=step*((k%2)?-side:side)*power, lift=Math.max(0,stride)*.155;
-  const a=side*W*(k===2?.44:.31),splay=(k===0?.17:.20)*side*W;
-  const strideZ=stride*.28, lz=(l-.09)*B;
-  const rows=[
-   [a,bus+.015,l*B,.011,.011],
-   [a,bus-.075,l*B,.155,.190],
-   [a+splay*.28,leg*.72+lift*.22,lz-.017+strideZ*.20,.159,.174],
-   [a+splay*.76,leg*.46+lift*.64,lz-.112+strideZ*.61,.116,.132],
-   [a+splay,.239+lift,lz-.030+strideZ,.118,.140],
-   [a+splay,.164+lift,lz-.009+strideZ,.143,.156],
-   [a+splay,.052+lift,lz-.009+strideZ,.145,.158],
-   [a+splay,.035+lift,lz-.009+strideZ,.141,.153],
-   [a+splay,.035+lift,lz-.009+strideZ,.001,.001],
-  ];
-  loft(rows,8,(r,v,j)=>{
-   // Rings at 22.5-degree increments create four planar faces and chamfered edges.
-   const bevel=j>=4?.23:.66;
-   return [r[0]+squared(Math.cos(v),bevel)*r[3],r[1],r[2]+squared(Math.sin(v),bevel)*r[4]];
-  },(p,r,i,j)=>j>=5?mixed(tip,coat,j===5&&i%3===0?.17:0):coat);
- }
- // Tail, pear-shaped torso, upward neck, broad brow and shallow muzzle are one surface.
- const tail=design.tail;
- const tailZ=tail==='None'?-.70:tail==='Bud'?-1.02:tail==='Fin'?-1.15:-1.23;
- const trunk=[
-   [tailZ*B,bus+(tail==='Stinger'?.27:tail==='Bud'?.075:-.05),.001,.001],
-   [lerp(tailZ,-.67,.32)*B,bus+.016,.132*W,.135],
-   [-.62*B,bus,.292*W,.252],
-   [-.42*B,bus+.011,.437*W,.345],
-   [-.21*B,bus+.012,.478*W,.361],
-   [.02*B,bus-.004,.418*W,.312],
-   [.22*B,bus+.044,.331*W,.264],
-   [.39*B,bus+.132*frame.neck,.288*W,.235],
-   [.56*B,hy-.04,.328*M*frame.face,.275*M],
-   [hz,hy,.401*M*frame.face,.314*M],
-   [hz+.18*M,hy-.018*M,.389*M*frame.face,.271*M],
-   [hz+.34*M,hy-.096*M,.354*M*frame.face,.224*M],
-   [hz+.49*M,hy-.146*M,.277*M*frame.face,.159*M],
-   [hz+.55*M,hy-.162*M,.238*M*frame.face,.120*M],
-   [hz+.555*M,hy-.162*M,.002,.002],
- ];
- loft(trunk,16,(r,v,j)=>{
-  const faceRing=j>=10;
-  const sn=Math.sin(v);
-  return [r[2]*squared(Math.cos(v),faceRing?.55:.88),r[1]+r[3]*(faceRing?clamp(squared(sn,.65),-.86,.90):sn),r[0]+(faceRing?-sn*.031*M:0)];
- },(p,r)=>{
-  const [a,b,c]=p;
-  let col=mixed(coat,cream,clamp((r[1]-b)*1.18+.16,0,.65));
-  const top=clamp((b-r[1]+.065)*2.5,0,1);
-  if(design.marks==='Stripe'){
-   col=mixed(col,opal,top*clamp(1-Math.abs(a+.055)*8,0,1)*.86);
-  }
-  if(!gl&&design.marks==='Freckles'&&b>bus-.24){
-   const f=Math.sin(a*10+Math.sin(c*7))*.47+Math.cos(c*10+b*11)*.40+Math.sin(b*12-a*11+c*4)*.31;
-   if(f>.20)col=mixed(col,opal,c>.60?.31:.76);
-  }
-  if(c>hz+.33*M)col=mixed(col,b<hy-.117*M?mixed(coat,ink,.18):cream,b<hy-.117*M?.42:.40);
-  return col;
- });
- if(lantern){
-  // Coral plates are a part of this crest, extending down the spine like the reference.
-  for(const [k,backZ,rise,span] of [[0,-.71,.17,.30],[1,-.46,.42,.36],[2,-.13,.48,.39]]){
-   const a=[-.102,bus+.254,backZ*B-span*.45],c=[.115,bus+.280,backZ*B+span*.52];
-   const b=[.015,bus+.33+rise,backZ*B-span*.30],base=[.06,bus+.312,backZ*B-span*.37];
-   const left=pal===4?rgb(k===0?0xb96481:0xce7e95):mixed(petal,tip,.5);
-   tri(focal(a),focal(b),focal(c),left);tri(focal(c),focal(b),focal(base),mixed(left,cream,.25));
-   tri(focal(base),focal(b),focal(a),mixed(left,ink,.22));
-  }
- }
- if(tail==='Fin'){
-  const start=focal([0,bus-.02,tailZ*B+.23]),end=focal([0,bus+.02,tailZ*B+.01]);
-  for(const s of [-1,1]){
-   const p=focal([s*.28,bus+.11,tailZ*B-.13]),q=focal([s*.13,bus+.22,tailZ*B-.05]);tri(start,p,q,tip);tri(start,end,p,warm);
-  }
- }
- if(tail==='Stinger')bead(0,bus+.265,tailZ*B,.08,.1,.09,tip,0,10,6);
- const hs=(a,b,c,rx,ry,rz,col,n=14,l=8)=>bead(a*M,hy+b*M,hz+c*M,rx*M,ry*M,rz*M,col,0,n,l);
- const blink=(t%5.7)>5.31&&(t%5.7)<5.42, sleepy=design.eyes==='Sleepy';
- const single=design.eyes==='Cyclops',slit=design.eyes==='Slit';
- for(const s of single?[0]:[-1,1]){
-  const X=s*.298*frame.face,Y=.123+(single?.015:0),Z=single?.355:.257,K=single?1.22:1;
-  // One rounded socket and a dark eye with two crisp catchlights; no separate bulging white ball.
-  hs(X,Y-.019,Z-.066,.168*K,.171*K,.132,mixed(coat,cream,.39));
-  hs(X,Y,Z+.018,.148*K,(blink?.034:sleepy?.091:.155)*K,.103,mixed(coat,cream,.72));
-  hs(X+s*.027,Y-.009,Z+.090,(slit?.050:.119)*K,(blink?.013:sleepy?.065:.132)*K,.067,rgb(0x201526));
-  if(!blink){
-   hs(X+s*.027-.033,Y+(sleepy?.020:.052),Z+.149,.032*K,.045*K,.023,rgb(0xfff8df),9,5);
-   hs(X+s*.027+.041,Y-.055,Z+.151,.017*K,.018*K,.016,rgb(0xb6abc6),8,5);
-  }
-  if(s!==0&&design.marks==='Freckles')for(let i=0;i<2;i++)hs(s*(.318+i*.026),-.101-i*.058,.367-i*.052,.031-i*.007,.019,.028,mixed(tip,cream,.26),8,5);
- }
- for(const s of [-1,1])hs(s*.079,-.114,.576,.020,.013,.015,mixed(coat,ink,.52),9,5);
- const mouth=[[-.245,-.187,.527],[-.166,-.235,.563],[-.083,-.247,.577],[0,-.247,.578],[.083,-.247,.577],[.166,-.235,.563],[.245,-.187,.527]];
- const hpoint=([a,b,c])=>[a*M,hy+b*M,hz+c*M];
- for(let i=0;i<mouth.length-1;i++)line(hpoint(mouth[i]),hpoint(mouth[i+1]),.012*M,.012*M,mixed(coat,ink,.68),6);
- // Two soft swept fins on the default silhouette, with raised and tinted centre seams.
- const foil=(a,m,b,width)=>{
-  const A=focal(a),B=focal(b),C=focal([m[0]-width,m[1]-.055,m[2]+.025]);
-  const D=focal([m[0]+width,m[1]+.012,m[2]-.03]),E=focal([m[0],m[1]+width*.39,m[2]+.026]);
-  tri(A,C,E,tip);tri(C,B,E,warm);tri(B,D,E,mixed(warm,cream,.23));tri(D,A,E,mixed(tip,opal,.40));
- };
- for(const s of [-1,1]){
-  const sway=.017*Math.sin(t*2+s);
-  if(design.crest==='Fins'||design.crest==='Leaves'){
-   const f=design.crest==='Fins'?1:.71;
-   const far=s===1?.038:0;
-   const a=hpoint([s*.195,.199,-.130]),m=hpoint([s*.28,.46*f+sway+far,-.52*f]),b=hpoint([s*.32,.63*f+sway+far,-1.02*f]);
-   foil(a,m,b,.156*M);
-  }else if(lantern){
-   const close=s<0,long=close?1:.79;
-   const a=hpoint([s*.175,.245,-.08]),m=hpoint([s*.228,.52*long+sway,-.20]);
-   const c=hpoint([s*.29,.72*long+sway,-.31]),b=hpoint([s*.42,.83*long+sway,-.37]);
-   line(a,m,.047*M,.037*M,rgb(0xc78658),6);
-   line(m,c,.037*M,.028*M,rgb(0xe1a16a),6);
-   line(c,b,.028*M,.024*M,rgb(0xefb778),6);
-   bead(...b,.104*M,.113*M,.092*M,rgb(0xffc578),0,7,5);
-   const glint=[b[0]-.023*M,b[1]+.043*M,b[2]+.046*M];
-   bead(...glint,.047*M,.045*M,.037*M,rgb(0xffedb4),0,6,4);
-  }else if(design.crest==='Sprouts'||design.crest==='Antlers'){
-   const a=hpoint([s*.183,.240,-.103]),m=hpoint([s*.28,.47+sway,-.19]),b=hpoint([s*.42,.68+sway,-.22]);
-   line(a,m,.052*M,.039*M,tip);line(m,b,.040*M,.024*M,warm);
-   if(design.crest==='Sprouts')bead(...b,.087*M,.066*M,.075*M,cream,0,10,6);
-   else{
-    const c=hpoint([s*.24,.69+sway,-.35]);line(m,c,.031*M,.013*M,cream);
-   }
-  }
- }
+ const workshop=screen==='lab';
+ const {x,z,face,power}=workshop?{x:0,z:0,face:labHeading,power:0}:creature;
+ const view=(workshop?.92:1)*(BODIES[form].preview??1),sz=design.size*view,ht=design.height*view;
+ const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,0,z,face,race?raceTilt:0);
+ disc(x-(workshop?0:.34*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.82)*sz,(workshop?.81:.47)*sz,rgb(workshop?0x45394c:0x373422),18);
+ drawReferenceWobblet({design,palette:palettes[pal],time:t,step:Math.sin(race?racePhase:cycle),power,
+  emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit),
+  line:(a,b,ra,rb,col,n)=>stalk(transform(a),transform(b),ra*sz,rb*sz,col,n),
+  bead:(p,[a,b,c],col,n,l)=>orb(...transform(p),a*sz,b*ht,c*sz,col,face,0,n,l)});
 }
 function softwareDraw(){
  const w=canvas.width,h=canvas.height,pro=[];
@@ -448,17 +251,14 @@ function softwareDraw(){
 }
 function render(){
  camera=cameraState();
- verts.length=0;if(screen==='lab')drawStage();else environment();const scenery=verts.length/6;drawCreature();
+ verts.length=0;if(screen==='lab')drawStage();else environment();drawCreature();
  if(!gl){softwareDraw();displayScene();return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const {eye,right,up,forward,scale}=camera;
  for(const [key,val] of Object.entries({eye,right,up,forward}))gl.uniform3fv(u[key],val);
  gl.uniform2fv(u.scale,scale);gl.uniform2f(u.pixels,canvas.width*.54,canvas.height*.54);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
- gl.uniform1f(u.painted,0);gl.drawArrays(gl.TRIANGLES,0,scenery);
- const p=creaturePaint;
- if(p){gl.uniform1f(u.painted,1);gl.uniform1f(u.marks,p.marks);gl.uniform1f(u.bodyLevel,p.bus);gl.uniform4fv(u.pose,p.pose);gl.uniform2fv(u.modelSize,p.size);gl.uniform3fv(u.marking,p.shade);}
- gl.drawArrays(gl.TRIANGLES,scenery,verts.length/6-scenery);displayScene();
+ gl.drawArrays(gl.TRIANGLES,0,verts.length/6);displayScene();
 }
 function resize(){
  const b=screenCanvas.getBoundingClientRect(),w=Math.round(clamp(b.width*.78,280,650)),h=Math.round(w*b.height/Math.max(1,b.width));
@@ -469,7 +269,12 @@ const moves=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'];con
 const messages=['Find the three glow seeds.','One seed! Two more to find.','Two seeds! One more to find.','All three seeds found. Nice work!'];
 function setClose(v){close=v;$('#view').setAttribute('aria-pressed',String(v));$('#view').textContent=v?'◎ Close-up':'◎ Habitat';}
 function wanderMode(value){if(value)setClose(false);wander=value;goal=null;$('#wander').setAttribute('aria-pressed',String(wander));$('#wander').textContent=wander?'Take control':'Auto-walk';$('#mode').textContent=wander?'AUTONOMOUS WALK':'HABITAT 01';}
+let portraitId=-1;
 function refreshHud(){
+ if(portraitId!==form){
+  const thumb=bodyRail.querySelector('[data-form="'+form+'"] canvas');const panel=$('.hud-portrait');
+  if(thumb&&panel){const canvas=document.createElement('canvas');canvas.width=thumb.width;canvas.height=thumb.height;canvas.getContext('2d')?.drawImage(thumb,0,0);panel.replaceChildren(canvas);portraitId=form;}
+ }
  const n=seeds.filter(s=>s.found).length;
  $('#hud-food').textContent=n+'/3';$('#hud-check').textContent=n===3?'✓':'□';
  $('#hud-name').textContent=design.name||names[form];$('#hud-lineage').textContent='GEN '+String(bestGen||1).padStart(2,'0');
@@ -502,7 +307,7 @@ function showTrialLog(){
  $('#trial-log').replaceChildren(...cells);
 }
 function setRaceControls(on){
- for(const el of document.querySelectorAll('[data-form],[data-part],#head-range,#body-size,#body-height,#pigment-strength,#stride,#wander,#shuffle-specimen,#reset-specimen,#load-specimen'))el.disabled=on;
+ for(const el of document.querySelectorAll('[data-form],[data-part],#body-prev,#body-next,#head-range,#body-size,#body-height,#pigment-strength,#stride,#wander,#shuffle-specimen,#reset-specimen,#load-specimen'))el.disabled=on;
  if(!on)$('#load-specimen').disabled=!$('#saved-specimens').value;
  $('#trial-step').hidden=!on||raceComplete;$('#trial-reset').hidden=!on;
  $('#trial-replay').disabled=!on||!raceComplete;
@@ -561,7 +366,7 @@ function update(dt){
   if(wander&&!goal){const near=seeds.filter(x=>!x.found).sort((a,b)=>length(a.x-creature.x,a.z-creature.z)-length(b.x-creature.x,b.z-creature.z))[0];if(near)goal=[near.x,near.z];}
   if(goal){dx=goal[0]-creature.x;dz=goal[1]-creature.z;if(length(dx,dz)<.075){dx=0;dz=0;goal=null;}}
  }
- const before=creature;creature=stepCreature(creature,dx,dz,dt,(form===2?1.65:1.29)+stretch*.7);
+ const before=creature;creature=stepCreature(creature,dx,dz,dt,BODIES[form].speed+stretch*.7);
  walkMeters+=length(creature.x-before.x,creature.z-before.z);if(creature.z<-2.15)ridge=true;
  cycle+=dt*(7+stretch*4)*creature.power;if(t-hudTick>.10){refreshHud();hudTick=t;}
  const picked=pickSeed(seeds,creature.x,creature.z);
@@ -628,11 +433,12 @@ function updateCollection(){
 }
 function showDesign(raw,inspect=false){
  design=specimen(raw);({form,pal,stride:stretch}=design);
- choose('data-form',form);choose('data-pal',pal);
+ choose('data-form',form);choose('data-pal',pal);revealSelectedBody(false);
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
  $('#stride').value=Math.round(stretch*100);$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';
  $('#head-range').value=Math.round(design.head*100);$('#head-val').textContent=Math.round(design.head*100)+'%';
  for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']]){const v=Math.round(design[k]*100);$('#'+id).value=v;$('#'+(k==='pigment'?'pigment':id)+'-val').textContent=v+'%';}
+ $('#body-label').textContent=names[form];
  $('#species').textContent=design.name||names[form];$('#speciesCopy').textContent=copy[form];$('#speciesNo').textContent=String(form+1).padStart(3,'0');
  $('#specimen-name').value=design.name;
  if(inspect&&!race){if(wander)wanderMode(false);setClose(true);}
@@ -641,12 +447,69 @@ function updateDesign(patch,inspect=true){showDesign({...design,name:$('#specime
 function makerTab(value){
  for(const b of document.querySelectorAll('[data-maker-tab]'))b.setAttribute('aria-pressed',String(b.dataset.makerTab===value));
  for(const section of document.querySelectorAll('[data-maker-panel]'))section.hidden=section.dataset.makerPanel!==value;
+ if(value==='shape')revealSelectedBody(false);
 }
 for(const b of document.querySelectorAll('[data-maker-tab]'))b.addEventListener('click',()=>makerTab(b.dataset.makerTab));
 $('#stride').addEventListener('input',e=>updateDesign({stride:Number(e.target.value)/100}));
 for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']])$('#'+id).addEventListener('input',e=>updateDesign({[k]:Number(e.target.value)/100}));
 $('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.value)/100}));
-for(const b of document.querySelectorAll('[data-form]'))b.addEventListener('click',()=>updateDesign({form:Number(b.dataset.form)}));
+const bodyRail=$('#body-options'),bodyPrev=$('#body-prev'),bodyNext=$('#body-next');
+function bodyArrows(){
+ if(!bodyRail)return;
+ bodyPrev.disabled=!!race||bodyRail.scrollLeft<=2;
+ bodyNext.disabled=!!race||bodyRail.scrollLeft+bodyRail.clientWidth>=bodyRail.scrollWidth-2;
+}
+function revealSelectedBody(smooth=false){
+ if(!bodyRail?.clientWidth)return;
+ const b=bodyRail.querySelector('[data-form="'+form+'"]');if(!b)return;
+ const rail=bodyRail.getBoundingClientRect(),r=b.getBoundingClientRect();
+ if(r.left<rail.left-1||r.right>rail.right+1){
+  bodyRail.scrollBy({left:r.left-rail.left-(rail.width-r.width)/2,behavior:smooth?'smooth':'instant'});
+ }
+ bodyArrows();
+}
+function drawBodyThumb(node,index){
+ const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;canvas.setAttribute('aria-hidden','true');
+ const g=canvas.getContext('2d');if(!g)return;
+
+ const positions=[],pieces=[];
+ const uv=([x,y,z])=>[z*.918+x*.4,-y+.10*z-.10*x,.92*x-.36*z];
+ function poly(points,col,kind=0,width=1){const f=points.map(uv);positions.push(...f);pieces.push({f,col,kind,width,z:f.reduce((d,p)=>d+p[2],0)/f.length});}
+ const palette=[rgb(0xa18ac4),rgb(0xe3d2f0),rgb(0x584569),rgb(0xe19bbc)];
+ drawReferenceWobblet({design:specimen({...DEFAULT,form:index,pal:2,crest:BODIES[index].crest,marks:'Plain'}),palette,time:1,step:0,power:0,
+  emit:(a,b,c,col)=>poly([a,b,c],col),
+  line:(a,b,ra,rb,col)=>poly([a,b],col,1,(ra+rb)*.5),
+  bead:(p,r,col)=>{const [x,y,z]=p;poly([[x,y+r[1],z],[x+r[0],y,z],[x,y-r[1],z],[x-r[0],y,z]],col);}
+ });
+ const bounds=[0,1].map(i=>[Math.min(...positions.map(p=>p[i])),Math.max(...positions.map(p=>p[i]))]);
+ const [[xl,xh],[yl,yh]]=bounds,scale=Math.min(87/(xh-xl),57/(yh-yl));
+ const plot=p=>[48+(p[0]-(xl+xh)/2)*scale,32+(p[1]-(yl+yh)/2)*scale];
+ pieces.sort((a,b)=>a.z-b.z);
+ g.lineJoin='round';g.lineCap='round';
+ for(const {f,col,kind,width} of pieces){
+  const [a,...rest]=f.map(plot);const tone='rgb('+col.map(v=>Math.round(v*255)).join(',')+')';
+  g.beginPath();g.moveTo(...a);for(const p of rest)g.lineTo(...p);
+  g.fillStyle=g.strokeStyle=tone;if(kind){g.lineWidth=Math.max(1,width*scale*1.5);g.stroke();}
+  else{g.closePath();g.lineWidth=.45;g.fill();g.stroke();}
+ }
+ node.append(canvas);
+}
+bodyRail.addEventListener('scroll',bodyArrows,{passive:true});
+new ResizeObserver(bodyArrows).observe(bodyRail);
+for(const [b,delta] of [[bodyPrev,-1],[bodyNext,1]])b.addEventListener('click',()=>{
+ bodyRail.scrollBy({left:delta*bodyRail.clientWidth*.77,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+});
+bodyRail.addEventListener('keydown',e=>{
+ if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+ const b=e.target.closest('[data-form]');if(!b)return;
+ const next=e.key==='ArrowLeft'?b.previousElementSibling:b.nextElementSibling;
+ if(next){e.preventDefault();next.focus();}
+});
+for(const b of document.querySelectorAll('[data-form]')){
+ const i=Number(b.dataset.form);drawBodyThumb(b.querySelector('.body-thumbnail'),i);
+ b.addEventListener('click',()=>updateDesign({form:i,...(design.crest===BODIES[form].crest?{crest:BODIES[i].crest}:{})}));
+}
+
 for(const b of document.querySelectorAll('[data-pal]'))b.addEventListener('click',()=>updateDesign({pal:Number(b.dataset.pal)}));
 for(const b of document.querySelectorAll('[data-part]'))b.addEventListener('click',()=>{
  const {part,value}=b.dataset;if(PARTS[part]?.includes(value))updateDesign({[part]:value});
