@@ -670,7 +670,7 @@ function syncCrouch(){
  const b=$('#burrow-crouch'),pressed=crouchOn||creature.crouched===true,underRoof=pressed&&!crouchOn;
  b.hidden=screen!=='play'||inJumpYard()||!!labReplay;b.disabled=underRoof||(isBurrow()&&!!creature.found);
  b.setAttribute('aria-pressed',String(pressed));
- b.textContent=underRoof?'Under roof':pressed?'Stand':'Crouch';
+ b.querySelector('span').textContent=underRoof?'Under roof':pressed?'Stand':'Crouch';
 }
 function toggleCrouch(){
  if(screen!=='play'||inJumpYard()||(isBurrow()&&creature.found)||labReplay||(!crouchOn&&creature.crouched===true))return;

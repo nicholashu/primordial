@@ -1,0 +1,91 @@
+/* Primordial's original dock bevel, scaled down for HUD and menu commands.
+   Surface roles: purple = command, parchment = selected, moss = confirm. */
+#console{
+ --cabinet-command:linear-gradient(#493557,#281d39 92%);
+ --cabinet-bevel:#a38ab3;
+ --cabinet-ink:#fff0d1;
+ --cabinet-floor:#181022;
+ --cabinet-highlight:#f5e1a4;
+}
+#console :is(#habitat-camera,#jump-trail,#specimen-replay,.burrow-route-list,.burrow-message,.burrow-mission,#field-guide,#evolution-lab,#creator .gene-page,.workshop-history) button,
+#console :is(#habitat-mode,#sandbox-exit,#creator #game-modes-open,.console-tools #sound-quick,.touch [data-key]),
+#console .game-modes-grid :is(button,a),#console #game-modes .lab-heading button,#console #evolution-lab .lab-extras a{
+ box-sizing:border-box;
+ border:2px solid var(--cabinet-bevel);
+ border-radius:3px;
+ color:var(--cabinet-ink);
+ background:var(--cabinet-command);
+ box-shadow:inset 0 1px #f1c4ef30,inset 0 -2px #634572,0 2px var(--cabinet-floor);
+ text-shadow:1px 1px #221329;
+ font:12px/1.12 var(--pixel),monospace;
+ text-transform:uppercase;
+ letter-spacing:.015em;
+}
+#console :is(#habitat-camera,#jump-trail,#specimen-replay,.burrow-route-list,.burrow-message,.burrow-mission,#field-guide,#evolution-lab,#creator .gene-page,.workshop-history) button:hover:not(:disabled),
+#console :is(#habitat-mode,#sandbox-exit,#game-modes-open):hover:not(:disabled),#console .game-modes-grid :is(button,a):hover{
+ border-color:var(--cabinet-highlight);
+}
+#console :is(#habitat-camera,#jump-trail,.burrow-route-list,.burrow-mission,#evolution-lab,#creator .gene-page,.console-tools) button[aria-pressed=true],
+#console #habitat-camera #habitat-jump[data-airborne=true]{
+ color:#281c2b;
+ background:linear-gradient(#ffebae,#d5b67f);
+ border-color:#fff1c7;
+ text-shadow:none;
+ box-shadow:inset 0 -2px #90704c,inset 0 1px #fff9d6,0 2px var(--cabinet-floor);
+}
+#console :is(#habitat-camera,#jump-trail,#evolution-lab,#creator .gene-page) button:active:not(:disabled){
+ transform:translateY(1px);
+ box-shadow:inset 0 1px #2d192f,0 1px var(--cabinet-floor);
+}
+#console #creator :is(#gene-lab,#gene-card),#console #burrow-restart,#console #jump-trail #jump-run,#console #jump-trail #terrain-cross{
+ color:#21242a;border-color:#d9e6ab;background:linear-gradient(#e8eeae,#a9bd79);
+ box-shadow:inset 0 -2px #6f8154,inset 0 1px #f6f8d3,0 2px var(--cabinet-floor);
+ text-shadow:none;
+}
+#console :is(#jump-trail,.burrow-route-list) button small,#console .game-modes-grid small{
+ text-shadow:none;text-transform:none;letter-spacing:0;
+ font:500 11px/1.25 system-ui,sans-serif;
+}
+#console :is(#jump-trail strong,#terrain-range summary){font:13px/1.14 var(--pixel),monospace;text-transform:uppercase}
+#console #jump-trail{background:#281c36f7;border:2px solid #a38ab3;border-radius:4px;box-shadow:inset 0 0 0 1px #493754,0 2px #181022}
+#console #terrain-range{border-top:2px solid #705a85}
+#console #jump-trail .terrain-sites button{font-size:11px;padding:3px 1px}
+#console #jump-trail .terrain-sites button[aria-pressed=true]{color:#291c2d;background:linear-gradient(#ffebae,#d5b67f);border-color:#fff1c7}
+#console .burrow-route-list button{font-size:13px;text-align:left}
+#console .burrow-route-list button small{display:block}
+#console #evolution-lab .lab-card-actions button{font-family:var(--pixel),monospace}
+#console #creator .gene-page button{min-height:44px;overflow-wrap:normal;font-size:12px;padding-inline:5px}
+#console #creator .gene-card-controls button{font-size:11px}
+#console #habitat-camera .habitat-actions{display:flex;gap:4px;margin-inline-start:4px;align-items:stretch}
+#console #habitat-camera .habitat-actions button{
+ position:relative;display:flex;flex-direction:row;gap:4px;align-items:center;justify-content:center;
+ min-width:64px;min-height:44px;padding:4px 6px;
+}
+#console #habitat-camera .habitat-actions button[hidden]{display:none}
+#console #habitat-camera .habitat-actions svg{width:15px;height:15px;flex:0 0 15px;stroke-width:1.5;stroke-linecap:square}
+#console #habitat-camera #habitat-jump{touch-action:none}
+#console #habitat-camera #habitat-jump:not([data-airborne=true]){border-color:#d9ad7e;color:#ffe8b2}
+#console #burrow-crouch[aria-pressed=true]{color:#281c2b}
+body[data-lab-replay=on] #console #habitat-camera .habitat-actions{display:none}
+@media(pointer:fine) and (min-width:781px){
+ body[data-screen=play] #console .view .touch{display:none}
+}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ body[data-screen=play] #console #habitat-camera{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
+ #console #habitat-camera .habitat-actions{grid-column:1/-1;grid-row:1;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #console #habitat-camera .habitat-actions button{padding:3px;min-width:0;font-size:11px}
+ #console #habitat-camera .habitat-actions button[hidden]+button{grid-column:1/-1}
+ #console #habitat-camera .habitat-actions svg{width:12px;height:12px;flex-basis:12px}
+ #console .burrow-route-list button{font-size:12px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ body[data-screen=play] #console #habitat-camera .habitat-actions button{min-width:55px;font-size:11px}
+}
+#console .touch [data-key]{touch-action:none}
+@media(max-width:360px) and (orientation:portrait){
+ body[data-screen=play] #console .console-head .brand h1{font-size:11px;letter-spacing:0}
+ body[data-screen=play] #console .console-head .brand .logo{font-size:11px}
+ body[data-screen=play][data-habitat=burrow] #console #habitat-camera{bottom:calc(163px + var(--field-safe-bottom))}
+ body[data-screen=play][data-habitat=burrow] #console #habitat-mode{bottom:calc(115px + var(--field-safe-bottom))}
+ body[data-screen=play][data-habitat=burrow] #console .view .touch{bottom:calc(115px + var(--field-safe-bottom))}
+}

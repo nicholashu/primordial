@@ -34,3 +34,14 @@ test('Space variants and J are accepted, and blocked jumps say why',async()=>{
  assert.match(jumpBlockReason({sink:.25}),/deep/);
  assert.equal(jumpBlockReason({room:true,sink:.04}),'');
 });
+
+test('jump and crouch share a field action group without moving the steering pad',async()=>{
+ const {readFileSync}=await import('node:fs'), read=name=>readFileSync(new URL('../dist/'+name,import.meta.url),'utf8');
+ const page=read('index.html');
+ const group=page.match(/<div class="habitat-actions"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+ assert.match(group??'',/id="burrow-crouch"[\s\S]*id="habitat-jump"/);
+ const steering=page.match(/<div class="touch"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+ assert.equal((steering?.match(/data-key="/g)??[]).length,4);
+ assert.equal(steering.includes('habitat-jump'),false);
+ assert.match(read('arcade-controls.css'),/#habitat-jump\{touch-action:none\}/);
+});
