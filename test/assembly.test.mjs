@@ -86,3 +86,15 @@ test('Wobblet keeps a broad chest with a narrower throat below the head',()=>{
  assert.ok(body.sockets.head[2]>=.54&&body.sockets.head[2]<=.61);
  assert.ok(body.vertices.some(([,y,z])=>z>.61&&y>.95),'The neck still reaches into the head.');
 });
+
+test('Wobblet has a distinct knee and hock without moving the hip or sole',async()=>{
+ const {wobbletLegFlex}=await import('../dist/assembly.mjs');
+ const feet=pieces.get('legs-wobblet'),ring=y=>feet.vertices.filter(p=>p[1]===y);
+ const centreZ=y=>ring(y).reduce((sum,p)=>sum+p[2],0)/ring(y).length;
+ assert.ok(centreZ(.592)>centreZ(.314)+.07);
+ assert.ok(centreZ(.095)>centreZ(.314)+.12);
+ assert.equal(wobbletLegFlex(0,.03,.2,.2),0);
+ assert.equal(wobbletLegFlex(1,.03,.2,.2),0);
+ assert.ok(wobbletLegFlex(.64,.03,.2,.2)>0);
+ assert.ok(wobbletLegFlex(.29,.03,.2,.2)<0);
+});

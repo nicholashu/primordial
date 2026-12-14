@@ -152,6 +152,15 @@ export function creatureRig(pieces,design){
  const legLift=legs.length?legs.reduce((x,l)=>x+(l.length-1),0)*.31/legs.length:0;
  const value={torso,env,legs,move,legLift};rigCache.set(design,value);return value;
 }
+// Counter-flex around two joints. Both influences vanish at the heel and hip.
+export function wobbletLegFlex(y,breath,lift,travel){
+ const weight=(mid,radius)=>{
+  const t=clamp(1-Math.abs(y-mid)/radius,0,1);
+  return t*t*(3-2*t);
+ };
+ const effort=clamp(breath+.25*Math.max(0,lift)+.11*Math.abs(travel),0,.065);
+ return effort*(weight(.64,.28)-.73*weight(.29,.22));
+}
 export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null,mouth=0,tongue=0,tilt=0,nod=0,squint=0,perk=0,tail=0,wing=0,crest=0,breath=null,blinkPose=null,kneeFlex=0}){
  const torso=pieces.get('torso-'+design.form), s=torso.sockets;
  const coat=mixed(palette[1],palette[0],.40+design.pigment*.60);
@@ -282,7 +291,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  const wag=tail;
  const wagSin=Math.sin(wag),wagCos=Math.cos(wag);
  m(design.tailPiece,([x,y,z])=>shape(xyzAt(s.tail,x*wagCos+z*wagSin,concept&&design.tailPiece==='tail-bud'?y+z*.72:y,z*wagCos-x*wagSin)));
- const hipMid=kneeFlex?rig.env.center(.5)[2]:0;
+ const hipMid=(kneeFlex||concept)?rig.env.center(.5)[2]:0;
  for(const [i,l] of rig.legs.entries()){
   const H=elevate(l.hip),actual=activeFeet?.get(l.id);
   const cycle=Math.sin(phase+i*Math.PI+(l.side>0?Math.PI:0));
@@ -295,7 +304,8 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
   const forward=l.hip[2]<hipMid?-1:1,kneeX=l.side*Math.sin(l.angle)*forward,kneeZ=Math.cos(l.angle)*forward;
   m(l.part,v=>{
    const [x,y,z]=legLocal(v,l,l.side),a=1-y;
-   const u=clamp((y-.23)/.67,0,1),flex=kneeFlex*4*u*(1-u);
+   const u=clamp((y-.23)/.67,0,1);
+   const flex=l.part.id==='legs-wobblet'?wobbletLegFlex(y,kneeFlex,displacement[1],displacement[2]):kneeFlex*4*u*(1-u);
    return [H[0]+x+displacement[0]*a+kneeX*flex,H[1]*y+displacement[1]*a,H[2]+z+displacement[2]*a+kneeZ*flex];
   });
  }
