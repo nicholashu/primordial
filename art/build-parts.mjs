@@ -118,9 +118,9 @@ for(const s of [-1,1]){
 }
 happy(q,{width:.19,cheekY:.106,cheekX:.09,cheekR:.029,tilt:.49});
 q=piece('head-crane','Crane beak','head',{...layout(.197,.337,.322,.414,.14,[0,.388,.293]),antenna:[.105,.414,.14]});
-// Square chick cheeks and a compact, blunt spoonbill. Its lower bill still hinges separately.
+// Square chick cheeks with a long, straight, tapered crane beak and an independent lower jaw.
 jaw(q,[[-.20,-.144,.252,.185],[-.043,-.092,.406,.240],[.157,-.013,.458,.276],[.277,.028,.415,.250],[.355,.085,.309,.177]]);
-hingedJaw(q,[[.303,.105,.291,.160],[.403,.092,.277,.150],[.535,.089,.226,.110,.024],[.606,.100,.175,.067,.033],[.625,.113,.146,.045,.016]],{line:0.44,hinge:0.34,angle:0.33},4);
+hingedJaw(q,[[.303,.105,.291,.160],[.403,.092,.277,.145],[.550,.101,.226,.108,.010],[.703,.111,.188,.066,.012],[.816,.120,.156,.027,.009],[.839,.126,.143,.012,.005]],{line:0.44,hinge:0.34,angle:0.29},4);
 happy(q,{width:.162,cheekY:.208,cheekX:.118,cheekR:.043,tilt:.62});
 q=piece('head-axolotl','Axolotl gills','head',layout(.337,.186,.301,.272,.204,[0,.208,.461]));
 hingedJaw(q,[[-.237,-.129,.184,.248],[-.061,-.121,.253,.351],[.156,-.105,.287,.404],[.322,-.061,.243,.391],[.474,-.042,.153,.289],[.511,-.023,.115,.224]],{line:0.37,hinge:0.12,angle:0.44},1);

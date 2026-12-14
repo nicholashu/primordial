@@ -299,17 +299,57 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #creator #gene-card-preview:focus-visible{outline:2px solid #e5ef9e;outline-offset:-3px}
 
 
-/* Field tools belong just above the two main dock actions. */
-body[data-screen=lab] #console .game-dock{flex-flow:column nowrap;align-items:stretch;justify-content:flex-end;gap:5px}
+/* Align the dock to the editor and leave space for the heavy pixel shadows. */
+body[data-screen=lab] #console{
+ --dock-bottom:7.6%;
+ --dock-right:1.3%;
+ --dock-primary-height:clamp(43px,7.2dvh,79px);
+ --dock-row-gap:13px;
+ --dock-panel-gap:18px;
+ --dock-tool-height:44px;
+}
+body[data-screen=lab] #console .game-dock{
+ right:var(--dock-right);bottom:var(--dock-bottom);
+ flex-flow:column nowrap;align-items:stretch;justify-content:flex-end;gap:var(--dock-row-gap)
+}
 #console .game-dock .dock-primary{display:flex;justify-content:space-between;align-items:end;gap:5px;min-width:0}
-#console .game-dock .dock-utilities{display:flex;align-items:stretch;justify-content:flex-end;gap:5px;min-width:0}
-#console .game-dock .dock-utilities button{min-width:0;min-height:44px;font:clamp(10px,1.16vw,16px)/1.16 var(--pixel);text-transform:uppercase;padding:4px 8px;border-width:3px;border-radius:5px;white-space:normal}
+#console .game-dock .dock-utilities{display:flex;align-items:stretch;justify-content:flex-end;gap:9px;min-width:0}
+#console .game-dock .dock-utilities button{min-width:0;min-height:var(--dock-tool-height);font:clamp(10px,1.16vw,16px)/1.16 var(--pixel);text-transform:uppercase;padding:4px 8px;border-width:3px;border-radius:5px;white-space:normal}
 #console .game-dock .dock-utilities [hidden]{display:none!important}
-body[data-screen=lab] #console #creator{bottom:max(17.8%,calc(7.6% + clamp(43px,7.2dvh,79px) + 56px))}
+body[data-screen=lab] #console #creator{
+ right:var(--dock-right);
+ bottom:calc(var(--dock-bottom) + var(--dock-primary-height) + var(--dock-row-gap) + var(--dock-tool-height) + var(--dock-panel-gap))
+}
 @media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait),(max-height:520px) and (orientation:landscape){
- body[data-screen=lab] #console #creator{bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+ body[data-screen=lab] #console{
+  --dock-bottom:calc(6px + env(safe-area-inset-bottom,0px));
+  --dock-right:max(8px,env(safe-area-inset-right,0px));
+  --dock-primary-height:44px;
+  --dock-row-gap:10px;
+  --dock-panel-gap:12px;
+ }
+}
+@media(min-width:781px) and (max-aspect-ratio:3/4) and (orientation:portrait){
+ body[data-screen=lab] #console{--dock-bottom:calc(14px + env(safe-area-inset-bottom,0px));--dock-primary-height:62px}
+ body[data-screen=lab] #console .dock-primary button{min-height:var(--dock-primary-height)}
 }
 @media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
  #console .game-dock .dock-utilities button{flex:0 1 auto;padding-inline:6px}
  #console .game-dock .dock-primary #wander{font-size:clamp(9px,2.6vw,15px)}
+}
+
+/* The scrollable editor uses the cabinet palette, not the browser's white rail. */
+body[data-screen=lab] #console #creator,
+body[data-screen=lab] #console #creator .maker-panels{
+ scrollbar-width:thin;
+ scrollbar-color:#695678 #1a152a;
+}
+body[data-screen=lab] #console #creator::-webkit-scrollbar,
+body[data-screen=lab] #console #creator .maker-panels::-webkit-scrollbar{width:7px;height:7px}
+body[data-screen=lab] #console #creator::-webkit-scrollbar-track,
+body[data-screen=lab] #console #creator .maker-panels::-webkit-scrollbar-track{background:#1a152a}
+body[data-screen=lab] #console #creator::-webkit-scrollbar-thumb,
+body[data-screen=lab] #console #creator .maker-panels::-webkit-scrollbar-thumb{background:#695678}
+@media(forced-colors:active){
+ body[data-screen=lab] #console #creator,body[data-screen=lab] #console #creator .maker-panels{scrollbar-color:auto}
 }

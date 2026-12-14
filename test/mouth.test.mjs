@@ -61,3 +61,12 @@ test('tongue clears all ten jaws and disappears when closed',()=>{
   assert.equal(tongueMesh(head,0,1).length,0,id);
  }
 });
+
+test('the crane retains its stable ID, with a long tapered beak and working hinge',()=>{
+ const head=catalog.get('head-crane'),lower=head.vertices.slice(head.jaw.start,head.jaw.end);
+ const tip=lower.reduce((a,b)=>a[2]>b[2]?a:b);
+ const roots=lower.filter(v=>v[2]<.42), tips=lower.filter(v=>v[2]>.80);
+ assert(tip[2]-head.jaw.pivot[1]>.47);
+ assert(Math.max(...tips.map(v=>Math.abs(v[0])))<Math.max(...roots.map(v=>Math.abs(v[0])))*.25);
+ assert(jawPoint(tip,head.jaw,1)[1]<tip[1]-.11);
+});
