@@ -22,14 +22,31 @@ function jaw(q,rows,m=0){
  return q;
 }
 // Two separate lips and a real dark palate, cut from the same authored head rings.
-function hingedJaw(q,rows,{line=.32,hinge=.10,angle=.40}={},m=0){
+const cornerMix=(prev,a,b,next,strength)=>a.map((x,i)=>{
+ const y=b[i],linear=(x+y)*.5, curved=(9*x+9*y-(prev[i]??0)-(next[i]??0))/16;
+ // Never overshoot the authored longitudinal section.
+ return Math.min(Math.max(x,y),Math.max(Math.min(x,y),linear+(curved-linear)*strength));
+});
+function sculptRows(rows,amount,keepEnd=0){
+ // Preserve a real plane at the muzzle and maintain the same closed jaw edges.
+ return rows.flatMap((row,i)=>i<rows.length-1-keepEnd?[row,cornerMix(rows[Math.max(0,i-1)],row,rows[i+1],rows[Math.min(rows.length-1,i+2)],amount)]:[row]);
+}
+function sculptRail(ring){
+ return ring.flatMap((p,i)=>i===ring.length-1?[p]:[p,p.map((v,k)=>{
+  const a=ring[Math.max(0,i-1)][k],b=ring[i+1][k],c=ring[Math.min(i+2,ring.length-1)][k];
+  return .33*(v+b)+.34*((9*v+9*b-a-c)/16);
+ })]);
+}
+function hingedJaw(q,rows,{line=.32,hinge=.10,angle=.40,sculpt=false}={},m=0){
+ if(sculpt)rows=sculptRows(rows,.85,2);
  const left=[],right=[],upper=[],lower=[];
  for(const [z,low,high,w,roll=0] of rows){
   const at=([x,y])=>[x*w,low+(high-low)*y,z-roll*(y-.5)];
   const j=line<.47?1:2, [ax,ay]=rim[j],[bx,by]=rim[j+1],x=ax+(bx-ax)*(line-ay)/(by-ay);
   const l=at([x,line]),r=at([-x,line]);left.push(l);right.push(r);
-  upper.push([l,...rim.slice(j+1,9-j).map(at),r]);
-  lower.push([r,...rim.slice(9-j).map(at),...rim.slice(0,j+1).map(at),l]);
+  const top=[l,...rim.slice(j+1,9-j).map(at),r],bottom=[r,...rim.slice(9-j).map(at),...rim.slice(0,j+1).map(at),l];
+  upper.push(sculpt?sculptRail(top):top);
+  lower.push(sculpt?sculptRail(bottom):bottom);
  }
  surface(q,upper,(i,j)=>i===upper[0].length-1?5:(i===1||i===upper[0].length-3)&&j%5===2?7:m);
  const start=q.vertices.length;
@@ -101,10 +118,14 @@ function happy(q,{width,cheekY,cheekX,cheekR=.038,noseY,freckles=false,tilt=.53}
  }
 }
 
-let q=piece('head-wedge','Lantern wedge','head',{...layout(.353,.288,.401,.443,.16,[0,.321,.502]),antenna:[.19,.424,.121]});
-// A broad brow and a blunt, angled face; the hinges stay inside the overlapping throat.
-hingedJaw(q,[[-.321,-.270,.126,.26],[-.149,-.214,.328,.325],[.055,-.166,.443,.361],[.235,-.148,.474,.385],[.397,-.131,.402,.374,.017],[.54,-.105,.323,.322,.048],[.595,-.061,.228,.279,.043],[.624,-.023,.153,.237,.032]],{line:.36,hinge:.24,angle:.43});
-happy(q,{width:.267,cheekY:.138,cheekX:.164,cheekR:.019,tilt:.34});
+let q=piece('head-wedge','Lantern wedge','head',{
+ ...layout(.393,.324,.431,.516,.163,[0,.341,.563]),antenna:[.199,.527,.166]
+});
+// Large cub-puppy cheeks and a short square muzzle. The forehead is a plane, not a sphere.
+hingedJaw(q,[[-.338,-.271,.121,.278],[-.179,-.243,.367,.376],[-.013,-.209,.523,.455],
+ [.137,-.196,.593,.487],[.304,-.173,.594,.493],[.452,-.145,.507,.454,.032],
+ [.581,-.113,.379,.399,.069],[.669,-.077,.269,.350,.059],[.694,-.038,.189,.294,.048]],
+ {line:.366,hinge:.31,angle:.38,sculpt:true});
 q=piece('head-frog','Tree frog','head',layout(.391,.317,.300,.392,.185,[0,.328,.47]));
 hingedJaw(q,[[-.195,-.167,.21,.24],[-.023,-.133,.326,.36],[.176,-.105,.371,.437],[.347,-.088,.314,.394],[.469,-.068,.216,.321],[.521,-.047,.166,.224]],{line:0.38,hinge:0.08,angle:0.45});
 for(const s of [-1,1])egg(q,[s*.335,.272,.208],[.124,.142,.142],0,9,5);
@@ -166,7 +187,7 @@ happy(q,{width:.151,cheekY:.142,cheekX:.108,cheekR:.039,tilt:.60});
 const meerkatFace=facialSurface(q);
 stamp(q,meerkatFace,0,.097,.042,.020,0,2);
 
-foot(piece('legs-plank','Square feet','legs'),[[0,1,0,.165,.180],[.052,.74,-.039,.168,.165],[.111,.44,.005,.134,.136],[.159,.237,.084,.121,.137],[.172,.056,.133,.112,.145],[.172,.031,.133,.111,.143]],6,3);
+foot(piece('legs-plank','Square feet','legs'),[[0,1,0,.167,.186],[.034,.87,-.01,.156,.178],[.055,.72,-.012,.145,.167],[.092,.55,.019,.133,.151],[.132,.37,.058,.121,.143],[.154,.183,.094,.119,.143],[.172,.056,.133,.112,.145],[.172,.031,.133,.111,.143]],6,5);
 foot(piece('legs-web','Webbed paddles','legs'),[[0,1,0,.187,.166],[.13,.61,-.13,.167,.163],[.20,.27,-.14,.102,.116],[.26,.05,.08,.208,.244],[.26,.031,.08,.205,.242]],1);
 foot(piece('legs-stilt','Crane stilts','legs'),[[0,1,0,.106,.145],[.06,.73,-.128,.084,.095],[.16,.43,-.145,.050,.050],[.15,.10,-.020,.051,.062],[.15,.03,.08,.055,.093]],4);
 foot(piece('legs-crab','Jointed crab legs','legs'),[[0,1,0,.101,.106],[.31,.90,-.015,.103,.105],[.44,.67,.064,.068,.078],[.60,.24,.125,.064,.064],[.67,.03,.22,.062,.068]],3);
@@ -198,11 +219,17 @@ piece('crest-none','None','crest');
 q=piece('crest-lanterns','Lanterns','crest');tip(q,[0,0,0],[.07,.21,-.065],.034,.024,4);tip(q,[.07,.21,-.065],[.135,.38,-.101],.024,.021,4);tip(q,[.135,.38,-.101],[.228,.46,-.18],.021,.019,4);egg(q,[.228,.46,-.18],[.086,.082,.071],4,6,4);egg(q,[.225,.49,-.155],[.046,.043,.038],6,5,3);
 // Material break runs around the hooked tip, not down the stem as a gradient.
 q=piece('crest-wobblet','Crooked lanterns','crest');
-surface(q,[
- [0,-.038,0,.065,.063],[.026,.080,-.021,.061,.056],[.068,.203,-.055,.055,.052],
- [.113,.318,-.105,.054,.059],[.150,.390,-.137,.071,.068],
- [.223,.421,-.165,.060,.059],[.293,.374,-.179,.018,.024],
-].map(([x,y,z,w,d])=>prism.map(([u,v])=>[x+u*w,y+.32*u*w,z+v*d])),(i,j)=>j>=4?i>4?6:4:i===0||i===7?2:0);
+{
+ const rings=[
+  [[0,-.060,0],.078,.070],[[.012,.032,-.014],.073,.059],[[.035,.119,-.038],.066,.057],
+  [[.071,.216,-.068],.064,.054],[[.101,.277,-.086],.078,.070],[[.168,.316,-.103],.070,.062],[[.271,.263,-.133],.014,.019],
+ ];
+ surface(q,rings.map(([c,w,d],i)=>{
+  const A=rings[Math.max(0,i-1)][0],B=rings[Math.min(rings.length-1,i+1)][0];
+  const [dx,dy]=B.map((v,k)=>v-A[k]),L=Math.hypot(dx,dy);
+  return prism.map(([u,v])=>[c[0]+u*w*dy/L,c[1]-u*w*dx/L,c[2]+v*d]);
+ }),(i,j)=>j<4?(i>4?2:0):(i<3?4:7));
+}
 q=piece('crest-sprouts','Sprouts','crest');tip(q,[0,0,0],[.135,.21,-.09],.06,.027,0);egg(q,[.142,.22,-.092],[.071,.06,.061],3,6,4);
 q=piece('crest-antlers','Antlers','crest');tip(q,[0,0,0],[.095,.20,-.076],.058,.033,2);tip(q,[.095,.20,-.076],[.19,.34,-.15],.033,.010,1);tip(q,[.095,.20,-.076],[.038,.31,-.17],.030,.013,1);
 q=piece('crest-fins','Fins','crest');poly(q,[[0,0,0],[.14,.24,-.37],[.25,.36,-.74],[.13,.097,-.45],[.10,.13,-.38]],[[0,1,4,3],[1,2,4,4],[2,3,4,3],[3,0,4,2]]);
@@ -213,9 +240,9 @@ egg(q,[.002,.005,0],[.103,.112,.034],5,10,6);
 poly(q,[[-.056,.055,.038],[-.035,.086,.031],[.015,.080,.035],[.028,.046,.043],[-.012,.032,.047]],[[0,1,2,6],[0,2,4,6],[2,3,4,6]]);
 poly(q,[[.033,-.040,.038],[.060,-.040,.034],[.071,-.060,.030],[.045,-.072,.032]],[[0,1,2,6],[0,2,3,6]]);
 q=piece('eye-wobblet','Inset round','eye');
-egg(q,[0,0,-.028],[.147,.152,.054],6,10,5);
-egg(q,[.028,.012,.023],[.081,.101,.032],5,9,5);
-poly(q,[[.002,.065,.049],[.027,.084,.043],[.053,.074,.047],[.039,.053,.058]],[[0,1,2,6],[0,2,3,6]]);
+egg(q,[0,0,-.028],[.175,.174,.077],6,11,6);
+egg(q,[.018,.004,.040],[.077,.103,.033],5,9,6);
+poly(q,[[-.006,.053,.064],[.017,.074,.055],[.038,.071,.060],[.032,.049,.070]],[[0,1,2,6],[0,2,3,6]]);
 q=piece('eye-slit','Slit','eye');
 egg(q,[0,0,-.015],[.119,.121,.035],4,10,5);
 egg(q,[.005,.003,.013],[.048,.104,.029],5,8,5);

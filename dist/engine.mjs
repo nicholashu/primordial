@@ -170,7 +170,7 @@ function drawCourse(){
  else{const bake=meshes[stage];for(let i=0;i<bake.length;i++)verts[i]=bake[i];}
  campaignWorld[stage].effects(t);art.effects(t,creature.found,creature.restStone);
 }
-const LAB_POSE=1.34;
+const LAB_POSE=.97;
 let orbitPointer=null,burrowYaw=0;
 let labHeading=LAB_POSE,labTarget=LAB_POSE,spinPointer=null;
 let form=3,pal=4,stretch=.59,wander=false,goal=null,t=0,cycle=0,angle=.28,targetAngle=.28,zoom=1,close=true;
@@ -484,7 +484,7 @@ function drawCreature(){
   line:(a,b,ra,rb,col,n)=>stalk(transform(a),transform(b),ra*sz,rb*sz,col,n),
   bead:(p,[a,b,c],col,n,l)=>orb(...transform(p),a*sz,b*ht,c*sz,col,face,0,n,l)});
 }
-function softwareDraw(a,fog){
+function softwareDraw(a,fog,layers){
  const w=canvas.width,h=canvas.height,pro=[];
  ctx.clearRect(0,0,w,h);
  const [dx,dy]=a.offset??[0,0];
@@ -499,7 +499,7 @@ function softwareDraw(a,fog){
   if(Math.abs(area)<1)continue;
   const mix=clamp((depth/3-10)/18,0,1)*.62;
   const col=mixed(verts.slice(i+3,i+6),fog,mix).map(x=>Math.round(255*x));
-  const layer=screen==='lab'?(i<workshopStageEnd?0:i<workshopBodyStart?1:2):0;
+  const layer=layers?(i<layers[0]?0:i<layers[1]?1:2):0;
   pro.push({q,depth,col,layer});
  }
  // With a painter renderer the stage top must never paint over a planted foot.
@@ -512,10 +512,10 @@ function render(){
  camera=cameraState();
  anatomy.redraw();
  verts.length=0;if(screen==='lab'){drawStage();workshopStageEnd=verts.length;}else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else drawRoam();if(screen==='play'&&!labReplay)fieldMarks.draw(t,drawTools);drawCreature();
- drawGeometry(camera,sceneFog());displayScene();
+ drawGeometry(camera,sceneFog(),screen==='lab'?[workshopStageEnd,workshopBodyStart]:null);displayScene();
 }
-function drawGeometry(view,fog){
- if(!gl){softwareDraw(view,fog);return;}
+function drawGeometry(view,fog,layers){
+ if(!gl){softwareDraw(view,fog,layers);return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const {eye,right,up,forward,scale,offset=[0,0]}=view;
  for(const [key,val] of Object.entries({eye,right,up,forward}))gl.uniform3fv(u[key],val);
@@ -544,12 +544,14 @@ function fieldCardPortrait(recipe,pose=FIELD_CARD_CAMERA,gesture='chomp'){
   drawStage();
   const platform=clamp(wide*.63,.58,1.05);
   for(let i=0;i<verts.length;i+=6){verts[i]*=platform;verts[i+2]*=platform;}
+  const stageEnd=verts.length;
   disc(0,.035,0,.72*sz,.40*sz,rgb(0x45394c),20);
+  const bodyStart=verts.length;
   for(const [a,b,c,col,lit] of triangles)tri(a,b,c,col,lit);
   const forward=unit(sub(target,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
   const frame={eye,forward,right,up};
   const bounds=Array.from({length:verts.length/6},(_,i)=>verts.slice(i*6,i*6+3));
-  drawGeometry({...frame,...zoomPortraitFrame(fieldPortraitFraming(bounds,frame),zoom)},[.60,.53,.45]);
+  drawGeometry({...frame,...zoomPortraitFrame(fieldPortraitFraming(bounds,frame),zoom)},[.60,.53,.45],[stageEnd,bodyStart]);
   ink.imageSmoothingEnabled=false;ink.drawImage(canvas,0,0);
   ink.globalCompositeOperation='source-atop';ink.fillStyle=ink.createPattern(noiseTile,'repeat');ink.fillRect(0,0,width,height);
   return portrait;
@@ -1209,7 +1211,7 @@ function updateCollection(){
 function showDesign(raw,inspect=false,remember=true,record=remember,group){
  redrawFieldCard();
  design=specimen(raw);roamTraits=null;stepState=newStepState();({form,pal,stride:stretch}=design);
- $('#wobblet-look').hidden=form!==WOBBLET_LOOK.form||Object.entries(WOBBLET_LOOK).every(([key,value])=>design[key]===value);
+ $('#wobblet-look').hidden=form!==WOBBLET_LOOK.form||(Object.entries(WOBBLET_LOOK).every(([key,value])=>design[key]===value)&&!design.rig.legs&&design.rig.spine.every((p,i)=>JSON.stringify(p)===JSON.stringify(DEFAULT.rig.spine[i])));
  torsoPicker.select(form);choose('data-pal',pal);for(const b of document.querySelectorAll('[data-reward]'))b.setAttribute('aria-pressed',String(Number(b.dataset.reward)===pal));
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
  $('#stride').value=Math.round(stretch*100);$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';
@@ -1246,7 +1248,7 @@ for(const b of document.querySelectorAll('[data-maker-tab]'))b.addEventListener(
 $('#stride').addEventListener('input',e=>updateDesign({stride:Number(e.target.value)/100},true,{group:'stride'}));
 for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']])$('#'+id).addEventListener('input',e=>updateDesign({[k]:Number(e.target.value)/100},true,{group:k}));
 $('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.value)/100},true,{group:'head-scale'}));
-$('#wobblet-look').addEventListener('click',()=>updateDesign({...applyRigLegPart(design,WOBBLET_LOOK.legPiece),...WOBBLET_LOOK}));
+$('#wobblet-look').addEventListener('click',()=>{updateDesign({...WOBBLET_LOOK,rig:DEFAULT.rig});labTarget=labHeading=.97;});
 const torsoRoot=$('#body-options').parentElement;
 const torsoButtons=[...torsoRoot.querySelectorAll('[data-form]')];
 const torsoPicker=bindRail(torsoRoot,{items:torsoButtons.map(b=>({id:Number(b.dataset.form),label:b.title})),pick:form=>updateDesign({form})});

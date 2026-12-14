@@ -55,3 +55,12 @@ test('Wobblet concept stays modular with ground-level square contacts and stable
  assert.equal(specimen({...d,backPiece:'back-spines'}).backPiece,'back-spines');
  assert.equal(specimen({...d,headPiece:'head-crane'}).headPiece,'head-crane');
 });
+
+test('stock Wobblet has a sculpted barrel and face with short legs, not subdivided flat limbs',()=>{
+ const body=pieces.get('torso-3'),face=pieces.get('head-wedge'),feet=pieces.get('legs-plank');
+ assert.ok(body.faces.length>=800 && face.faces.length>=750 && feet.faces.length>=120);
+ assert.ok(Math.max(...body.sockets.legs.map(p=>p[1]))<.70);
+ assert.ok(body.sockets.head[1]+Math.max(...face.vertices.map(p=>p[1]))>1.48);
+ const depths=new Set(face.vertices.map(p=>p[2].toFixed(3)));
+ assert.ok(depths.size>20);
+});
