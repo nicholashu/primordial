@@ -101,3 +101,14 @@ test('Wobblet has a distinct knee and hock without moving the hip or sole',async
  assert.ok(wobbletLegFlex(.64,.03,.2,.2)>0);
  assert.ok(wobbletLegFlex(.29,.03,.2,.2)<0);
 });
+
+test('braced Wobblet feet attach at the flanks without widening ground contacts',async()=>{
+ const {creatureRig}=await import('../dist/assembly.mjs');
+ const rig=creatureRig(pieces,specimen(DEFAULT));
+ for(const {hip,foot} of rig.legs){
+  assert.ok(Math.abs(hip[0])>.30);
+  assert.ok(hip[1]>.64);
+  assert.ok(Math.abs(foot[0])>.41&&Math.abs(foot[0])<.52);
+  assert.equal(foot[1],0);
+ }
+});

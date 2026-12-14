@@ -436,7 +436,12 @@ function drawCreature(){
  const lift=screen==='play'&&!labReplay?jumpState.height:0;
  const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,-sunk+lift+(workshop?.016:0),z,face,race?raceTilt:0);
  const shadowSize=1-.46*Math.min(1,lift/.52);
- if(sunk<.13)disc(x-(workshop?0:.18*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.71)*sz*shadowSize,(workshop?.81:.43)*sz*shadowSize,rgb(workshop?0x45394c:0x414638),18);
+ if(workshop){
+  // Feathered shadow is on the floor, not painted across the character.
+  const lightShift=[.15*sz,.064*sz];
+  [[.93,.62,0x655375],[.79,.51,0x584665],[.66,.415,0x4e3c5a],[.50,.325,0x43334e]].forEach(([w,d,c],i)=>
+   disc(x+lightShift[0],.032+i*.001,z+lightShift[1],w*sz,d*sz,rgb(c),32));
+ }else if(sunk<.13)disc(x-.18*sz,.035,z-.05*sz,.71*sz*shadowSize,.43*sz*shadowSize,rgb(0x414638),18);
  labReplay?.ghost?.draw(drawTools,labReplay.clock,camera?.eye);
  const elapsed=(performance.now()-lastChomp)/1000;
  const reduced=motionPrefs.reduced();
@@ -449,7 +454,9 @@ function drawCreature(){
   if(workshop&&design.form===3){
    for(const foot of creatureRig(partsLibrary,design).legs){
     const [fx,,fz]=transform(foot.foot);
-    disc(fx,.042,fz,.13*sz,.15*sz,rgb(0x463450),10);
+    disc(fx+.026*sz,.040,fz+.019*sz,.205*sz,.164*sz,rgb(0x5b4868),14);
+    disc(fx+.014*sz,.041,fz+.010*sz,.167*sz,.137*sz,rgb(0x4b3957),14);
+    disc(fx,.042,fz,.124*sz,.108*sz,rgb(0x3b2c48),14);
    }
   }
   if(workshop)workshopBodyStart=verts.length;

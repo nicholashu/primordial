@@ -106,18 +106,25 @@ export function wobbletPigment(part,[x,y,z],grain){
  if(part==='crest-wobblet')return soft(.23,.47,y-.52*z+grit);
  return 0;
 }
+// Yolk-gold rosettes climb the back into the near shoulder. Each has its own
+// long axis and two-scale broken edge; low shoulders still read as purple.
 const wobbletPatches=[
- [-.72,.99,.110,.25],[-.48,.56,.132,.30],[-.30,1.19,.082,.27],[-.107,.79,.109,.25],[.125,1.19,.068,.18],
- [-.73,-.86,.091,.23],[-.48,-1.18,.118,.26],[-.254,-.57,.106,.28],[-.06,-1.10,.096,.26],[.149,-.77,.056,.16],
+ [-.737,.67,.112,.35],[-.553,.24,.151,.39],[-.455,1.05,.137,.34],[-.297,.61,.135,.42],
+ [-.095,.25,.143,.37],[.090,.84,.130,.32],[.224,1.05,.090,.24],
+ [-.693,-.54,.102,.27],[-.503,-1.09,.118,.32],[-.334,-.30,.153,.40],[-.145,-.97,.147,.41],[.063,-.52,.138,.27],[.238,-1.16,.103,.26],
 ];
 function wobbletMarkWeight([x,y,z]){
- if(y<.70)return 0;
- const azimuth=Math.atan2(x/.43,(y-.738)/.33);
- return Math.max(0,...wobbletPatches.map(([cz,ca,rz,ra],i)=>{
-  const da=(azimuth-ca)/ra,dz=(z-cz)/rz;
-  const rim=1+.21*Math.sin(4*da+4*dz+i)+.14*Math.cos(da*10-dz*6);
-  return clamp((rim-da*da-dz*dz)*1.55,0,1);
- }));
+ if(y<.65)return 0;
+ const azimuth=Math.atan2(x/.45,(y-.692)/.38);
+ let cover=0;
+ for(const [cz,ca,rz,ra] of wobbletPatches){
+  const dz=(z-cz)/rz,da=(azimuth-ca)/ra;
+  if(Math.abs(dz)>1.4||Math.abs(da)>1.5)continue;
+  const skew=da+.32*dz;
+  const rim=.96+.23*Math.sin(5.7*skew+3.8*dz+cz*16)+.15*Math.cos(11.3*skew-dz*5.2)+.080*Math.sin(22*skew+13*dz);
+  cover=Math.max(cover,soft(-.09,.40,rim-skew*skew-dz*dz));
+ }
+ return cover;
 }
 export const wobbletMark=p=>wobbletMarkWeight(p)>.25;
 const envelopeCache=new WeakMap(),footCache=new WeakMap(),rigCache=new WeakMap();
@@ -135,7 +142,7 @@ function sole(piece){
 function legLocal(v,leg,side){
  const [px,rawY,forward]=v,c=Math.cos(leg.angle),s=Math.sin(leg.angle);
  const z=forward*(leg.foreAft??1);
- const x=px+(leg.spread??0)*(1-rawY);
+ const x=px+((leg.spread??0)-(leg.flank??0))*(1-rawY);
  const minY=leg.floor??0,y=clamp((rawY-minY)/Math.max(.1,1-minY),0,1.15);
  return [side*(x*c+z*s)*leg.length,y,(z*c-x*s)*leg.length];
 }
@@ -147,9 +154,14 @@ export function creatureRig(pieces,design){
   const wobbletFeet=design.form===3&&l.part==='legs-plank';
   const part=pieces.get(wobbletFeet?'legs-wobblet':l.part)??pieces.get(design.legPiece),side=Math.sign(l.hip[0])||1;
   const stockWobblet=wobbletFeet&&design.rig.legs===null;
-  const leg={...l,spread:stockWobblet?.022:0,
-   foreAft:stockWobblet&&l.hip[2]<env.center(.5)[2]?-.92:1};
-  const hip=move(l.hip),[x,,z]=legLocal(sole(part),leg,side);
+  const rear=l.hip[2]<env.center(.5)[2];
+  const rootShift=stockWobblet?(rear?.061:.149):0;
+  const leg={...l,spread:stockWobblet?.022:0,flank:rootShift,
+   foreAft:stockWobblet&&rear?-.92:1};
+  // Stock parts sit on the sides like the reference; shortening the horizontal
+  // reach by the same amount keeps the actual footprint and obstacle balance.
+  const hip=move([l.hip[0]+side*rootShift,l.hip[1]+(stockWobblet?(rear?.082:.111):0),l.hip[2]]);
+  const [x,,z]=legLocal(sole(part),leg,side);
   return {...leg,part,side,hip,floor:Math.min(...part.vertices.map(v=>v[1])),foot:[hip[0]+x,0,hip[2]+z],reach:hip[1]*l.length};
  });
  const legLift=legs.length?legs.reduce((x,l)=>x+(l.length-1),0)*.31/legs.length:0;
@@ -200,14 +212,24 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
     const n=[uv[1]*vw[2]-uv[2]*vw[1],uv[2]*vw[0]-uv[0]*vw[2],uv[0]*vw[1]-uv[1]*vw[0]], len=Math.hypot(...n)||1;
     let l=painted&&slot!==5&&slot!==6?.96+Math.abs((-.28*n[0]+.69*n[1]+.41*n[2])/len)*.16+(k-.5)*.18:1;
     if(authored){
-     // Wide, soft directional bands. The muted speckle sticks to the mesh, even while it moves.
-     const top=part.kind==='legs'?.30+.30*Math.sin(Math.PI*rest[1]):part.kind==='head'?clamp((rest[1]+.15)*1.6,0,1):clamp((rest[1]-.55)*1.55,0,1);
-     const key=(.33*n[0]+.80*n[1]+.31*n[2])/len;
-     const direction=part.kind==='legs'?-key:part.id==='torso-3'?key:Math.abs(key)*.46;
-     const mottle=.033*Math.sin(rest[0]*38+rest[2]*41)*Math.sin(rest[1]*37-rest[2]*18)
-      +.025*Math.cos(rest[0]*75+rest[1]*57+rest[2]*46);
-     l=.68+top*.30+Math.max(-.48,direction)*.18+(k-.5)*.08+mottle;
-     if(part.id==='crest-wobblet')l=.76+.25*clamp(rest[1]*2.8,0,1)+mottle;
+     // The reference is lit from above-left, not uniformly across both sides.
+     const top=part.kind==='legs'?rest[1]:part.kind==='head'?soft(-.22,.37,rest[1]):soft(.32,1.12,rest[1]);
+     // Face and crest lofts have inward winding; the torso loft has outward winding.
+     const key=(-.40*n[0]+.84*n[1]+.34*n[2])/len;
+     const sun=part.id==='torso-3'?key:-key;
+     const grit=(k-.5)*.073+.032*Math.sin(rest[0]*41+rest[2]*37)*Math.sin(rest[1]*49-rest[2]*18)
+      +.034*Math.cos(rest[0]*75+rest[1]*57+rest[2]*46)+.025*Math.sin(rest[0]*119-rest[2]*127+rest[1]*83);
+     const occlusion=part.kind==='legs'?.28*soft(.48,1,rest[1]):
+      part.kind==='head'?.11*(1-soft(.20,.56,rest[2]))*(1-top):
+      part.id==='torso-3'?.14*(1-top)*soft(.19,.52,rest[2]) : 0;
+     l=.63+top*.22+Math.max(-.44,sun)*.31+grit-occlusion;
+     // The wedge is a cheek and brow, not two different bright and dark planes.
+     // Lift the crown and keep the warmer shadow concentrated under the jaw.
+     if(part.kind==='head')l=.63+top*.31+Math.max(-.32,key)*.12+grit-occlusion;
+     if(part.id==='crest-wobblet'){
+      const tip=soft(.08,.34,rest[1]),bands=.055*Math.sin(rest[1]*87+rest[2]*41)+.027*Math.sin(rest[1]*151-rest[0]*61);
+      l=.69+.23*tip+.16*Math.max(-.45,sun)+grit+bands;
+     }
     }
     if(slot===2&&painted&&!authored)l*=.87;
     const base=slot===0&&design.pal===4?mixed(presetSurface[1],presetSurface[0],.65+design.pigment*.34):colors[slot];
@@ -221,11 +243,14 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
      const skin=lilac?mixed(colors[0],rgb(0xcc98e2),clamp(.16+design.pigment*.23,0,1)):coat;
      const cream=shell?colors[4]:rgb(0xf3deae);
      paint=mixed(skin,cream,low);
-     if(spot)paint=mixed(paint,colors[7],spot*(.72+.22*k)*(1-low));
+     if(spot){
+      const ochre=mixed(rgb(0xca945e),rgb(0xf1cf88),soft(-.75,.72,.72*Math.cos(rest[0]*32+rest[2]*21)+.45*Math.sin(rest[1]*53-rest[2]*18)));
+      paint=mixed(paint,lilac?ochre:colors[7],spot*(.79+.20*k)*(1-low));
+     }
      if(design.marks==='Stripe'&&part.id==='torso-3'&&slot===7)paint=mixed(paint,colors[7],.53*(1-low));
     }
     if(lens&&slot===6){
-     const shade=clamp(.88+rest[1]*.84+.13*Math.max(0,(n[1]+n[2])/len),.72,1);
+     const shade=clamp(.78+rest[1]*.96+.19*Math.max(0,(-n[1]-n[2]*.55)/len),.55,1.10);
      paint=paint.map(v=>v*shade);
     }
     emit(A,B,C,paint.map(v=>clamp(v*l,0,1)),false);
@@ -277,7 +302,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  const eyeId=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink||squint>.68?'eye-sleepy':inset?'eye-wobblet':'eye-round';
  for(const eye of eyePlacements(head.sockets,design.eyes,head)){
   if(eye.stalk)m(eyeStalk(eye.stalk),headSpace);
-  const socket=inset?{...eye,yaw:Math.sign(eye.at[0])*.63,pitch:-.09,at:[eye.at[0]*.987,eye.at[1]-.032,eye.at[2]+.027]}:eye;
+  const socket=inset?{...eye,yaw:Math.sign(eye.at[0])*.41,pitch:-.071,at:[eye.at[0]*1.025,eye.at[1]-.027,eye.at[2]+.047]}:eye;
   m(eyeId,p=>headSpace(positionEye(p,socket,1-.62*(blinkPose??0))));
  }
  for(const side of [-1,1]){
