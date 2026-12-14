@@ -12,7 +12,7 @@ function render(patch={}, phase=0,power=0,torsoOnly=false){
 }
 test('ten independently authored torso entries with valid sockets and valid separate parts',()=>{
  assert.equal(torsos.length,10);
- assert.equal(appendages.length,41);
+ assert.equal(appendages.length,42);
  assert.ok(new Set(torsos.map(t=>JSON.stringify(t.vertices))).size===10);
  assert.notEqual(torsos[3].sockets.legs.length,torsos[2].sockets.legs.length);
  assert.throws(()=>indexPieces(torsos.slice(1),appendages),/incomplete/);
@@ -42,12 +42,12 @@ test('legacy saves fill missing part IDs without discarding the saved record',()
  assert.equal(entry.design.tailPiece,'tail-fin');assert.equal(entry.design.headPiece,'head-crab');
 });
 
-test('Wobblet concept stays modular with ground-level square contacts and stable spots',async()=>{
+test('Wobblet concept stays modular with ground-level hexagonal contacts and stable spots',async()=>{
  const {wobbletMark,creatureRig}=await import('../dist/assembly.mjs');
  const {WOBBLET_LOOK}=await import('../dist/creator.mjs');
  const d=specimen(WOBBLET_LOOK), model=creatureRig(pieces,d);
  assert.equal(model.legs.length,4);
- assert.ok(model.legs.every(l=>l.part.id==='legs-plank'&&l.foot[1]===0));
+ assert.ok(model.legs.every(l=>l.part.id==='legs-wobblet'&&l.foot[1]===0));
  const marked=render({marks:'Freckles'},0,0,true),plain=render({marks:'Plain'},0,0,true);
  assert.deepEqual(marked.map(t=>t.slice(0,3)),plain.map(t=>t.slice(0,3)));
  assert.ok(marked.filter((t,i)=>t[3][0]>t[3][2]&&plain[i][3][0]<plain[i][3][2]).length>=8);
@@ -57,11 +57,23 @@ test('Wobblet concept stays modular with ground-level square contacts and stable
 });
 
 test('stock Wobblet has a sculpted barrel and face with short legs, not subdivided flat limbs',()=>{
- const body=pieces.get('torso-3'),face=pieces.get('head-wedge'),feet=pieces.get('legs-plank');
- assert.ok(body.faces.length>=800 && face.faces.length>=750 && feet.faces.length>=120);
- assert.ok(Math.max(...body.sockets.legs.map(p=>p[1]))<.70);
+ const body=pieces.get('torso-3'),face=pieces.get('head-wedge'),feet=pieces.get('legs-wobblet');
+ assert.ok(body.faces.length>=800 && face.faces.length>=750 && feet.faces.length>=80);
+ assert.ok(Math.max(...body.sockets.legs.map(p=>p[1]))<.59);
+ const floor=Math.min(...feet.vertices.map(p=>p[1]));
+ const pad=feet.vertices.filter(p=>p[1]===floor);
+ assert.equal(pad.length,6);
+ assert.ok(Math.min(...pad.map(p=>p[0]))>=0,'The heel flares outward rather than standing vertically under the hip.');
  const crown=body.sockets.head[1]+Math.max(...face.vertices.map(p=>p[1]));
  assert.ok(crown>1.32&&crown<1.41,'The flattened wedge crown sits just above the barrel.');
  const depths=new Set(face.vertices.map(p=>p[2].toFixed(3)));
  assert.ok(depths.size>20);
+});
+
+test('Wobblet coat transitions are continuous in object space',async()=>{
+ const {wobbletPigment}=await import('../dist/assembly.mjs');
+ for(const [id,a,m,b] of [['torso-3',[0,.36,0],[0,.59,0],[0,.86,0]],['legs-wobblet',[0,.03,0],[0,.17,0],[0,.7,0]],['crest-wobblet',[0,.06,0],[0,.26,-.16],[0,.32,-.33]]]){
+  const [lo,mid,hi]=[a,m,b].map(p=>wobbletPigment(id,p,.5));
+  assert.ok(mid>Math.min(lo,hi)&&mid<Math.max(lo,hi), id);
+ }
 });
