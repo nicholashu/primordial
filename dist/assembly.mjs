@@ -1,4 +1,5 @@
 import {jawPoint,tongueMesh} from './mouth.mjs';
+import {eyePlacements,positionEye,eyeStalk} from './eye-styles.mjs';
 import {deformPoint,spineEnvelope,rigLegs} from './rig.mjs';
 import {clamp,mixed} from './core.mjs';
 const trim = ids=>Object.freeze(ids.split(' '));
@@ -173,13 +174,11 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  m(head,(p,i)=>headSpace(head.jaw&&i>=head.jaw.start&&i<head.jaw.end?jawPoint(p,head.jaw,mouth):p));
  const pink=[[.98,.52,.65],[.94,.42,.60],[.91,.32,.53],[.82,.25,.47]];
  tongueMesh(head,mouth,tongue).forEach((face,i)=>emit(...face.map(headSpace),pink[i],false));
- for(const side of design.eyes==='Cyclops'?[0]:[-1,1]){
-  const eyeball=head.sockets.eye, mid=head.sockets.mid;
-  const eye=side===0?mid:[side*eyeball[0],eyeball[1],eyeball[2]];
-  const yaw=side*.91,co=Math.cos(yaw),si=Math.sin(yaw),blink=blinkPose===null&&(time%5.45>5.21&&time%5.45<5.33);
-  const width=side===0?1.22:1;
-  const id=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink||squint>.68?'eye-sleepy':'eye-round';
-  m(id,([x,y,z])=>headSpace(xyzAt(eye,(x*co+z*si)*width,y*width*(1-.62*(blinkPose??0)),(z*co-x*si)*width)));
+ const blink=blinkPose===null&&(time%5.45>5.21&&time%5.45<5.33);
+ const eyeId=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink||squint>.68?'eye-sleepy':'eye-round';
+ for(const eye of eyePlacements(head.sockets,design.eyes)){
+  if(eye.stalk)m(eyeStalk(eye.stalk),headSpace);
+  m(eyeId,p=>headSpace(positionEye(p,eye,1-.62*(blinkPose??0))));
  }
  for(const side of [-1,1]){
   const a=head.sockets.antenna, sign=side;

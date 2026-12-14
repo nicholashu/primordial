@@ -1,4 +1,5 @@
 import {centerThumbnail} from './picker-thumbnail.mjs';
+import {eyePlacements,positionEye,eyeStalk} from './eye-styles.mjs';
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function bindRail(root,{items,pick}){
  const rail=root.querySelector('.forms'),[prev,next]=root.querySelectorAll('.body-page');
@@ -40,10 +41,19 @@ export function bindRail(root,{items,pick}){
 }
 export function eyeRailItems(parts,styles){
  return styles.map(label=>{
-  const single=label==='Cyclops',mesh=parts.get('eye-'+(single?'round':label.toLowerCase()));
-  const sides=single?[0]:[-1,1],radius=Math.max(...mesh.vertices.map(v=>Math.abs(v[0])));
-  return {id:label,label,front:true,vertices:sides.flatMap(side=>mesh.vertices.map(([x,y,z])=>[x+side*radius*1.23,y,z])),
-   faces:sides.flatMap((_,i)=>mesh.faces.map(([a,b,c,m])=>[a+i*mesh.vertices.length,b+i*mesh.vertices.length,c+i*mesh.vertices.length,m]))};
+  const mesh=parts.get('eye-'+(['Slit','Sleepy'].includes(label)?label.toLowerCase():'round'));
+  const vertices=[],faces=[];
+  const radius=Math.max(...mesh.vertices.map(v=>Math.abs(v[0])));
+  const sockets={eye:[radius*1.28,0,0],mid:[0,0,0]};
+  const add=(part,place)=>{
+   const start=vertices.length;vertices.push(...part.vertices.map(place));
+   faces.push(...part.faces.map(([a,b,c,m])=>[a+start,b+start,c+start,m]));
+  };
+  for(const eye of eyePlacements(sockets,label)){
+   if(eye.stalk)add(eyeStalk(eye.stalk),v=>v);
+   add(mesh,v=>positionEye(v,eye));
+  }
+  return {id:label,label,front:true,vertices,faces};
  });
 }
 function drawPart(node,part){

@@ -3,11 +3,12 @@ import {normalizeRig} from './rig.mjs';
 import {PART_IDS,partRecipe,partDefaults} from './assembly.mjs';
 import {BODIES} from './bodies.mjs';
 import {clamp} from './core.mjs';
+import {EYE_STYLES} from './eye-styles.mjs';
 export const COLLECTION_LIMIT=32;
 export const SPECIMEN_KEY='primordial.creatures.v1';
 export const FORMS=Object.freeze(BODIES.map(b=>b.name));
 export const PARTS={
- eyes:['Round','Slit','Sleepy','Cyclops'],
+ eyes:EYE_STYLES,
  crest:['Lanterns','Sprouts','Fins','Antlers','Leaves','None'],
  tail:['Bud','Fin','Stinger','None'],
  marks:['Freckles','Stripe','Plain'],
