@@ -5,6 +5,8 @@ import {indexPieces} from '../dist/assembly.mjs';
 import {specimen,DEFAULT} from '../dist/creator.mjs';
 import {HABITATS,COURSE,newBurrow,advanceBurrow,burrowTraits,routePoints} from '../dist/burrow.mjs';
 import {HEADLESS_DT,runHeadlessTrial} from '../dist/headless.mjs';
+import {generateVariants} from '../dist/variants.mjs';
+import {fireflyTrail,catchFirefly,caughtCount,pathToFirefly} from '../dist/fireflies.mjs';
 
 const read=x=>JSON.parse(readFileSync(new URL('../dist/parts-'+x+'.json',import.meta.url)));
 const pieces=indexPieces(read('torsos'),read('appendages'));
@@ -29,6 +31,27 @@ function desktopReference(raw,stage,route){
  }
  return {at:step*HEADLESS_DT,x:p.x,z:p.z,face:p.face,sink:p.sink};
 }
+
+test('the starter’s Lab variants can follow each firefly trail through the bends and reach the seed',()=>{
+ for(const [stage,habitat] of HABITATS.entries())for(const route of [habitat.left,habitat.right]){
+  for(const {design,label} of generateVariants(DEFAULT,{brief:route})){
+   const trail=fireflyTrail(stage),traits=burrowTraits(pieces,design);
+   let player=newBurrow(),frame=0;
+   const walk=points=>{
+    for(const [x,z] of points){
+     while(!player.found&&Math.hypot(x-player.x,z-player.z)>=.05&&frame<900){
+      player=advanceBurrow(player,x-player.x,z-player.z,HEADLESS_DT,1.95+design.stride*.68,traits,stage);
+      catchFirefly(trail,player,frame++*HEADLESS_DT);
+     }
+    }
+   };
+   for(const fly of trail.filter(point=>point.route===route))walk(pathToFirefly(player,fly,stage));
+   walk(routePoints(player,route,stage));
+   assert.equal(caughtCount(trail,route),3,label+' on '+route);
+   assert.ok(player.found&&player.via===route,label+' on '+route);
+  }
+ }
+});
 
 test('all six routes match a 60 Hz desktop movement replay and stay inside the course',()=>{
  for(const [stage,route,overrides] of samples){

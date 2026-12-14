@@ -93,12 +93,6 @@ body[data-crt=on][data-scanlines=off] .view::after{background:none}
   right:var(--field-safe-right);bottom:calc(56px + var(--field-safe-bottom));
   grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);
  }
- body[data-screen=play][data-habitat=burrow] #console .view .touch{bottom:calc(66px + var(--field-safe-bottom))}
- body[data-screen=play][data-habitat=burrow] #console #habitat-camera{bottom:calc(56px + var(--field-safe-bottom))}
- body[data-screen=play][data-habitat=burrow] .burrow-message{
-  left:calc(var(--field-safe-left) + 122px);right:var(--field-safe-right);
-  width:auto;transform:none;
- }
 }
 @media(max-width:380px) and (orientation:portrait){
  body[data-screen=play] #console .view .touch{grid-template-columns:repeat(3,44px)}
@@ -150,3 +144,70 @@ body[data-habitat=roam] #jump-trail{top:clamp(228px,30vh,290px)}
 #jump-feedback[hidden]{display:none}
 #jump-feedback{position:absolute;z-index:14;pointer-events:none;bottom:calc(144px + var(--field-safe-bottom,0px));right:var(--field-safe-right,10px);max-width:min(240px,66%);padding:7px 10px;border:1px solid #c5a787;border-radius:4px;background:#261e2bee;color:#fff3d5;font:600 var(--ui-type-note)/1.3 var(--pixel)}
 body[data-lab-replay=on] #console .view :is(.touch,#jump-feedback){display:none}
+
+body[data-habitat=burrow] #console{
+ --field-edge:clamp(12px,2.5vw,36px);
+ --field-top:max(var(--field-safe-top),var(--field-edge));
+ --field-bottom:max(var(--field-safe-bottom),var(--field-edge));
+}
+body[data-habitat=burrow] #console .console-head :is(.brand,.console-nav){display:none}
+body[data-habitat=burrow] #console .console-tools{top:var(--field-top);right:var(--field-edge)}
+body[data-screen=play][data-habitat=burrow] #console #habitat-mode{
+ top:var(--field-top);bottom:auto;left:auto;right:calc(var(--field-edge) + 184px);min-height:var(--ui-hit)
+}
+body[data-habitat=burrow] #console #scene{inset:0}
+body[data-habitat=burrow] #console :is(.burrow-mission,.burrow-route-list){z-index:5}
+body[data-habitat=burrow] #console .burrow-mission{
+ top:var(--field-top);left:var(--field-edge);max-width:50%;padding:var(--ui-s2) var(--ui-s3);
+ background:linear-gradient(90deg,#1c142bf5 10%,#1c142bc9 84%,#1c142b00);padding-right:var(--ui-s6)
+}
+#burrow-hud .burrow-mission h2{font-size:clamp(16px,2vw,30px);margin-block:var(--ui-s1) var(--ui-s2)}
+#burrow-hud .burrow-mission span{font-size:var(--ui-type-label);line-height:1.4}
+#burrow-hud #fly-count{color:var(--ui-key)}
+#burrow-hud #fly-count[hidden]{display:none}
+body[data-habitat=burrow] #console .burrow-route-list{
+ top:calc(var(--field-top) + 52px);right:var(--field-edge);gap:var(--ui-s2)
+}
+#burrow-hud .burrow-route-list button[aria-pressed=true] small{color:var(--ui-key-ink)}
+#burrow-hud .burrow-route-list button[aria-pressed=true] svg{stroke:currentColor}
+#burrow-hud .burrow-route-list button span{font-size:var(--ui-type-label)}
+body[data-habitat=burrow]:not([data-lab-replay=on]) #console .view{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:1fr auto;
+ align-items:end;gap:var(--ui-s3);padding:var(--field-bottom) var(--field-edge)
+}
+body[data-habitat=burrow]:not([data-lab-replay=on]) #console #burrow-hud{display:contents}
+body[data-screen=play][data-habitat=burrow] #console .view :is(.burrow-message,.touch,#habitat-camera){
+ position:relative;inset:auto;transform:none;z-index:5
+}
+body[data-habitat=burrow] #console .view #habitat-camera{grid-area:2/1}
+body[data-habitat=burrow] #console .view .touch{grid-area:2/3}
+body[data-habitat=burrow] #console .view .burrow-message{
+ grid-area:2/2;width:100%;max-width:750px;justify-self:end;gap:var(--ui-s2);padding:var(--ui-s2)
+}
+#burrow-message p{font:var(--ui-type-label)/1.35 var(--pixel)}
+#burrow-message button{min-height:var(--ui-hit)}
+#burrow-hud:has(.burrow-message[data-kind=win]) :is(.burrow-route-list,#route-assist){display:none}
+@media(max-width:940px),(pointer:coarse){
+ body[data-habitat=burrow]:not([data-lab-replay=on]) #console .view{grid-template-rows:1fr auto auto;gap:var(--ui-s2)}
+ body[data-habitat=burrow] #console .view .burrow-message{grid-row:3;grid-column:1/-1;max-width:none}
+ #burrow-message p{font-size:var(--ui-type-note)}
+}
+@media(max-width:700px){
+ body[data-screen=play][data-habitat=burrow] #console #habitat-mode{left:var(--field-edge);right:auto}
+ body[data-habitat=burrow] #console .burrow-mission{top:calc(var(--field-top) + 52px);padding:var(--ui-s1);max-width:calc(50% - 16px)}
+ body[data-habitat=burrow] #console .burrow-route-list{width:calc(50% - 16px)}
+ #burrow-hud .burrow-mission span,#burrow-hud .burrow-route-list button span{font-size:var(--ui-type-note)}
+ #burrow-hud #burrow-seed{display:none}
+ #burrow-hud .burrow-route-list button{grid-template-columns:minmax(0,1fr);padding:var(--ui-s1);row-gap:var(--ui-s1)}
+ #burrow-hud .burrow-route-list button small{grid-column:1;font-size:11px}
+ #burrow-hud .burrow-route-list svg{display:none}
+ body[data-habitat=burrow] #console .view .burrow-message{flex-wrap:wrap;padding:var(--ui-s1);gap:var(--ui-s1)}
+ #burrow-message:has(:is(#burrow-restart,#retry-crossing):not([hidden])) p{flex-basis:100%}
+ #burrow-message button{flex:1 0 auto}
+ #burrow-message #burrow-edit{max-width:115px}
+}
+@media(max-height:520px),(max-width:380px){
+ body[data-habitat=burrow] #console{--field-edge:8px}
+ #burrow-hud #burrow-seed{display:none}
+ #burrow-hud .burrow-mission h2{font-size:var(--ui-type-body)}
+}

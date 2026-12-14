@@ -19,6 +19,9 @@ export function campaignFraming({x=0,z=0,yaw=0,aspect=1,portrait=false,view='fol
  const a=ratio(aspect),look=view==='reset'?0:finite(yaw,0),inspect=view==='inspect';
  const follow=.92,bx=finite(x,0)*follow,bz=finite(z,0)*follow;
  const s=Math.sin(look),c=Math.cos(look);
+ if(view==='trail'){
+  return {eye:[bx+6.1*s,5.1,bz+6.1*c],target:[bx-1.3*s,.68,bz-1.3*c],focal:2.12*clamp(a/.94,.5,1)};
+ }
  const r=(portrait?6.32:6.04)-(inspect?.92:0);
  const h=(portrait?2.86:2.74)-(inspect?.24:0);
  const target=[bx-.38*s,inspect?1.13:1.16,bz-.38*c];

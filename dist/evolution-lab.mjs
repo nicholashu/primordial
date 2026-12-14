@@ -8,7 +8,7 @@ import {runDirector} from './director.mjs';
 import {addSpecimen,addTrial,removeTrial,decodeLineage,encodeLineage,LINEAGE_LIMITS,readLineage,writeLineage} from './lineage.mjs';
 import {HABITATS} from './burrow.mjs';
 import {describeChanges} from './build-history.mjs';
-import {specimen} from './creator.mjs';
+import {specimen,FORMS} from './creator.mjs';
 import {addDirectorEvent,directorReportMessages,readDirectorReport,startDirectorReport,writeDirectorReport} from './director-report.mjs';
 
 const el=(tag,text,cls)=>{
@@ -19,7 +19,7 @@ const el=(tag,text,cls)=>{
 };
 const id=()=>crypto.randomUUID?.()??Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const same=(a,b)=>JSON.stringify(specimen(a))===JSON.stringify(specimen(b));
-export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,renderCreature,openGait}){
+export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,renderCreature,openGait,getTarget}){
  const $=s=>root.querySelector(s),status=$('#lab-log'),stageSelect=$('#lab-stage'),routeSelect=$('#lab-route');
  let pins=pinnedLineage(storage);
  let lineage=readLineage(storage),parentId=null,workingParent=null,list=[],last=[],busy=false,task=null,nonce=1,challengeSeed=null;
@@ -84,6 +84,11 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;
  }
  function outcome(r){return r.passed?'Passed · '+r.time.toFixed(1)+' s':r.reason||'Did not cross';}
+ function comparisonResult(result){
+  const blocked=result.events?.find(event=>event.type==='blocked');
+  const advice={high:'Too tall. Lower height.',wide:'Too wide. Reduce size.',mud:'Sank. Try webbed feet.',balance:'Balance the legs.',grip:'Slipped. Try claws.'};
+  return advice[blocked?.code]??outcome(result);
+ }
  function details(result){
   return (result.frames?.some(f=>f.crouched)?'Crouched · ':'Standing · ')+(result.movementPolicy&&result.movementPolicy!=='ordinary'?result.movementPolicy+' · ':'')+'Seed '+result.seed+' · Distance '+result.distance.toFixed(1)+' · '+Math.round(result.maxSink*100)+'% peak sink';
  }
@@ -124,39 +129,55 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   }).filter(Boolean);
   $('#lab-archive').replaceChildren(...(rows.length?rows:[el('p','No saved trials for this habitat.','lab-empty')]));
  }
+ function fastestBuild(results){
+  const finishers=results.filter(entry=>entry.result.passed).sort((a,b)=>a.result.time-b.result.time);
+  return finishers[0]?.c;
+ }
  function showCandidates(){
+  const fastest=last.length===list.length?fastestBuild(last):null;
   const hasVariants=list.some(c=>!c.isParent);
   $('#lab-breed').dataset.tone=hasVariants?'secondary':'primary';
   $('#lab-test').dataset.tone=hasVariants?'primary':'secondary';
   const all=list.length?list:[{label:'Parent',description:'Your current workshop build.',design:workingParent??specimen(getDesign()),isParent:true}];
+  let variant=0;
   $('#lab-candidates').replaceChildren(...all.map(c=>{
-   const article=el('article',null,'lab-card'),fig=el('div',null,'lab-thumb');
+   const article=el('article',null,'lab-card '+(c.isParent?'lab-card-parent':'lab-card-variant')),fig=el('div',null,'lab-thumb');
    renderCreature(fig,c.design);fig.setAttribute('aria-hidden','true');
-   const h=el('strong',c.label),info=el('p',c.description),pills=el('p',null,'lab-change');
-   if(!c.isParent){
-    const edits=describeChanges(workingParent,c.design,{pieces}).slice(0,3);
-    pills.textContent=edits.join(' · ')||'No unlocked changes';
+   const name=c.isParent?c.design.name||FORMS[c.design.form]:c.label;
+   const title=el('strong',name),changes=el('p',null,'lab-change');
+   if(c.isParent){
+    const tips={tunnel:'Try a lower, smaller body to slip under the roots.',mud:'Wide feet spread your weight on the mud.',ridge:'Keep your legs close together and balanced.',reeds:'Four broad feet help you float above the reeds.',crosswind:'A small head helps you duck under the arch.',scree:'Digging claws grip the loose stones.'};
+    changes.textContent=hasVariants?'':tips[routeSelect.value];
+   }else{
+    const edits=describeChanges(workingParent,c.design,{pieces});
+    const physical=edits.filter(edit=>/^(Legs|Body height|Body size|Stride|Torso|Spine|Leg rig)/.test(edit));
+    const summary=(physical.length?physical:edits.filter(edit=>!edit.startsWith('Name:'))).slice(0,2);
+    changes.textContent=summary.map(edit=>edit.replace(/: .* → /,' ').replace(/^Body /,'')).join(' · ')||'Same build';
+    changes.title=edits.join('\n');
    }
    const res=last.find(a=>a.c===c&&a.result.passed)??last.find(a=>a.c===c);
    const controls=el('div',null,'lab-card-actions');
-   if(!c.isParent)controls.append(button('Edit this',()=>{const k=putDesign(c.design,c.label);if(k)parentId=k;apply(c.design);root.close();}));
+   if(!c.isParent)controls.append(button('Use in Workshop',()=>{const k=putDesign(c.design,c.label);if(k)parentId=k;apply(c.design);root.close();}));
+   if(c===fastest&&!c.isParent)controls.firstChild.dataset.tone='primary';
    const baseline=c.isParent?null:last.find(e=>e.c.isParent&&e.result.stage===res?.result.stage&&e.result.route===res?.result.route&&e.result.seed===res?.result.seed&&(e.result.movementPolicy??'ordinary')===(res?.result.movementPolicy??'ordinary'))?.result;
    if(res)controls.append(button('Replay',()=>{root.close();replay(res.result,c.design,baseline,workingParent);}));
-   article.append(fig,h,info);
-   if(pills.textContent)article.append(pills);
-   if(res)article.append(el('output',outcome(res.result),res.result.passed?'lab-pass':'lab-fail'),el('small',details(res.result),'lab-evidence'));
-   article.append(controls);
+   const role=el('span',c.isParent?'Current build':'Variant '+(++variant),'lab-card-role');
+   if(c===fastest&&!c.isParent)role.textContent='Fastest';
+   article.append(role,fig,title);
+   if(res)article.append(el('output',comparisonResult(res.result),res.result.passed?'lab-pass':'lab-fail'));
+   if(changes.textContent)article.append(changes);
+   if(controls.childElementCount)article.append(controls);
    return article;
   }));
   sync();
  }
- function clearResult(){last=[];showCandidates();archive();}
- function breed(){
+ function clearResult(){last=[];statusText('');showCandidates();archive();}
+ function breed(briefOverride){
   challengeSeed=null;capture();
-  const brief=$('#lab-brief').value.trim(),locks=[...root.querySelectorAll('[name=lab-lock]:checked')].map(e=>e.value);
+  const brief=briefOverride??$('#lab-brief').value.trim(),locks=briefOverride===undefined?[...root.querySelectorAll('[name=lab-lock]:checked')].map(e=>e.value):[];
   const variants=generateVariants(workingParent,{brief,locks,seed:nonce++});
   list=[{label:'Parent',description:'The unchanged workshop build.',design:workingParent,isParent:true},...variants];
-  clearResult();statusText('Three editable variants. Test them on the same route.');
+  if(briefOverride===undefined){clearResult();statusText('Three variants ready. Select Test current set to compare.');}
  }
  function storeTrial(c,result){
   const sid=c.isParent?parentId:putDesign(c.design,c.label);
@@ -175,9 +196,19 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
    if(storeTrial(c,result))saved++;
   }
   last=results;showCandidates();archive();
-  const p=last[0].result,c=last.slice(1).find(x=>x.result.passed);
-  const note=c&&!p.passed?c.c.label+' crossed. The parent did not.':!c?'None of these variants crossed. Try a different brief.':'The parent also crossed. Compare time and how deep each sank.';
+  const fastest=fastestBuild(results);
+  const note=!fastest?'No one crossed. Try another route or adjust your build.':
+   fastest.isParent?'Your current build was fastest. Replay the run to see why.':
+   fastest.label+' was fastest. Take it to the workshop or replay the run.';
   statusText(note+(saved<results.length?' Some replays could not be added to the journal.':''));
+  const cards=$('#lab-candidates');
+  if(cards.getBoundingClientRect().bottom>root.getBoundingClientRect().bottom)
+   (root.clientWidth<420?cards:status).scrollIntoView({block:'start'});
+ }
+ function quickRun(){
+  if(busy||!pieces)return;
+  breed(routeSelect.value);
+  experiment();
  }
  function coach(){
   if(busy||!pieces)return;
@@ -226,12 +257,13 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  for(const [i,h] of HABITATS.entries()){stageSelect.add(new Option(h.name,i));journalStage.add(new Option(h.name,i));}
  journalStage.addEventListener('change',archive);
  stageSelect.addEventListener('change',()=>{challengeSeed=null;journalStage.value=stageSelect.value;refreshGameSelect(journalStage);remakeRoutes();clearResult();});
- routeSelect.addEventListener('change',clearResult);
+ routeSelect.addEventListener('change',()=>{clearResult();});
  $('#lab-footwork').addEventListener('change',clearResult);
  $('#lab-close').addEventListener('click',()=>root.close());
  $('#lab-gait').addEventListener('click',()=>{root.close();openGait();});
- $('#lab-breed').addEventListener('click',breed);
+ $('#lab-breed').addEventListener('click',()=>breed());
  $('#lab-test').addEventListener('click',experiment);
+ $('#lab-quick-run').addEventListener('click',quickRun);
  $('#lab-coach').addEventListener('click',coach);
  $('#lab-director').addEventListener('click',director);
  $('#lab-cancel').addEventListener('click',()=>task?.abort());
@@ -280,8 +312,18 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
  return {open(stage=null){
   if(!pieces)return;
   if(!busy){
-   if(!workingParent||!same(workingParent,getDesign())){list=[];last=[];capture();}
-   if(stage!==null&&String(stage)!==stageSelect.value){challengeSeed=null;stageSelect.value=String(stage);refreshGameSelect(stageSelect);journalStage.value=stageSelect.value;refreshGameSelect(journalStage);remakeRoutes();}
+   let parentChanged=false;
+   if(!workingParent||!same(workingParent,getDesign())){list=[];last=[];capture();parentChanged=true;}
+   let target=null;if(stage!==null&&stage!==undefined)try{target=getTarget?.()??null;}catch{}
+   const campaignStage=Number.isInteger(target?.stage)&&HABITATS[target.stage]?target.stage:stage;
+   const nextStage=campaignStage===null||campaignStage===undefined?null:Number(campaignStage);
+   let changed=false;
+   if(Number.isInteger(nextStage)&&HABITATS[nextStage]&&String(nextStage)!==stageSelect.value){
+    stageSelect.value=String(nextStage);refreshGameSelect(stageSelect);journalStage.value=stageSelect.value;refreshGameSelect(journalStage);remakeRoutes();changed=true;
+   }
+   const h=HABITATS[Number(stageSelect.value)];
+   if((target?.route===h.left||target?.route===h.right)&&routeSelect.value!==target.route){routeSelect.value=target.route;refreshGameSelect(routeSelect);changed=true;}
+   if(changed||parentChanged){challengeSeed=null;list=[];last=[];statusText('');}
    showCandidates();archive();
   }
   if(!root.open)root.showModal();

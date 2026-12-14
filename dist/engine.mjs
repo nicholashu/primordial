@@ -1,10 +1,13 @@
 import {clearGameData,DISCOVERIES_KEY,RESET_SIGNAL} from './game-data.mjs';
+import {wildPlay} from './wild-play.mjs';
+import {habitatCard} from './habitat-picker.mjs';
 import {centerThumbnail} from './picker-thumbnail.mjs';
 import {TERRAIN_RANGE,freewalkRoof,terrainStart,terrainEnd,stepFreewalkTerrain,drawFreewalkTerrain} from './freewalk-terrain.mjs';
 import {LEAPFEN,PRACTICE_LEDGE,newJumpCourse,traverseJumps,drawJumpCourse} from './jump-course.mjs';
 import {GROUNDED,jumpRoom,startJump,advanceJump,isJumpKey,jumpBlockReason} from './jump.mjs';
 import {makeReplayGhost} from './replay-ghost.mjs';
 import {TRAIL_PIGMENTS,earnedPigments} from './trail-rewards.mjs';
+import {fireflyTrail,catchFirefly,caughtCount,drawFireflies,pathToFirefly} from './fireflies.mjs';
 import {attachMotionPreferences} from './motion-prefs.mjs';
 import {crossingSnapshot,readCrossing,writeCrossing,compareBuilds} from './trail-compare.mjs';
 import {courseFromHash,courseHints,courseNames} from './course-data.mjs';
@@ -25,13 +28,13 @@ import {installGameSelects} from './game-select.mjs';
 import {bindRail,partPicker,eyeRailItems} from './picker.mjs';
 import {newStepState,stepFeet,worldToCreature} from './feet.mjs';
 import {createRigEditor,applyRigLegPart} from './rig-ui.mjs';
-import {assemble,loadPieces,PART_IDS,partDefaults,creatureRig} from './assembly.mjs';
+import {assemble,markingColour,loadPieces,PART_IDS,partDefaults,creatureRig} from './assembly.mjs';
 import {BODIES} from './bodies.mjs';
-import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap,dragTurn,cameraMove} from './core.mjs';
+import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap,turnYaw,dragTurn,cameraMove} from './core.mjs';
 import {TRACK,TRACK_END,evolve} from './gait.mjs';
 import {drawReferenceWobblet} from './wobblet.mjs';
 import {curvePoint,curveInverse,drawCurve} from './crt.mjs';
-import {DEFAULT,WOBBLET_LOOK,FORMS,PARTS,COLLECTION_LIMIT,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
+import {DEFAULT,FORMS,PARTS,COLLECTION_LIMIT,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
 let partsLibrary=null;
 try{partsLibrary=await loadPieces();}catch(e){console.warn('Creature mesh library unavailable:',e);}
 const screenCanvas=document.querySelector('#scene');
@@ -56,27 +59,54 @@ const canvas=document.createElement('canvas');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true});
 const $=s=>document.querySelector(s);
 const ctx=gl?null:canvas.getContext('2d',{alpha:true});
-let buffer,program; const u={};
+let buffer,program,coatBuffer,coatLocation;
+const u={},coatCoords=[];
+function coatTriangle(a,b,c,material){
+ coatCoords.push(...a,material,...b,material,...c,material);
+}
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 if(gl){
 program=gl.createProgram();
 gl.attachShader(program,shader(gl.VERTEX_SHADER,`
 attribute vec3 p; attribute vec3 c; varying vec3 col; varying float depth;
+attribute vec4 rest; varying vec4 coat;
 uniform vec3 eye,right,up,forward; uniform vec2 scale,pixels,offset;
 void main(){vec3 q=p-eye; float z=dot(q,forward); vec2 xy=vec2(dot(q,right),dot(q,up))*scale;
 if(z>.2){xy=(floor(xy/z*pixels+.5)/pixels)*z;}
-gl_Position=vec4(xy+offset*z,1.002*z-.19,z);col=c;depth=z;}`));
+gl_Position=vec4(xy+offset*z,1.002*z-.19,z);col=c;depth=z;coat=rest;}`));
 gl.attachShader(program,shader(gl.FRAGMENT_SHADER,`
 precision mediump float; varying vec3 col; varying float depth; uniform vec3 fogColor;
+varying vec4 coat; uniform vec3 markings;
+float grain(vec3 point){
+ vec3 cell=fract(floor(point)*vec3(.1031,.1137,.0973));
+ cell+=dot(cell,cell.yzx+9.83);
+ return fract((cell.x+cell.y)*cell.z)-.5;
+}
 void main(){
-vec3 pix=mix(col,fogColor,smoothstep(10.,28.,depth)*.63);
+ vec3 paint=col;
+ if(coat.w>.5){
+  vec3 pos=coat.xyz;
+  float fleck=grain(pos*56.)*.095+grain(pos*21.)*.084+grain(pos*9.)*.068;
+  if(coat.w>1.5){
+   vec3 p=vec3(abs(pos.x),pos.yz);
+   float spot=min(distance(p,vec3(.33,.937,-.39))-.128,distance(p,vec3(.342,.88,-.066))-.086);
+   spot=min(spot,distance(p,vec3(.249,.954,-.694))-.092);
+   spot=min(spot,distance(p,vec3(.18,1.053,-.184))-.093);
+   spot=min(spot,distance(p,vec3(.264,.94,.162))-.078);
+   float edge=coat.w>2.5?max(p.x-.112,.87-p.y):spot;
+   paint=mix(paint,markings*(.86+.14*smoothstep(.82,1.05,p.y)),.91*(1.-smoothstep(-.013,.01,edge+fleck*.19)));
+  }
+  paint+=fleck*vec3(1.,.87,.72);
+ }
+ vec3 pix=mix(paint,fogColor,smoothstep(10.,28.,depth)*.63);
 gl_FragColor=vec4(clamp(pix,0.,1.),1.);}`));
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
 buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
 const pa=gl.getAttribLocation(program,'p'),ca=gl.getAttribLocation(program,'c');
 gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,24,0);
 gl.enableVertexAttribArray(ca);gl.vertexAttribPointer(ca,3,gl.FLOAT,false,24,12);
-for(const k of ['eye','right','up','forward','scale','pixels','offset','fogColor'])u[k]=gl.getUniformLocation(program,k);
+coatBuffer=gl.createBuffer();coatLocation=gl.getAttribLocation(program,'rest');
+for(const k of ['eye','right','up','forward','scale','pixels','offset','fogColor','markings'])u[k]=gl.getUniformLocation(program,k);
 }
 const rgb=(i)=>[(i>>16&255)/255,(i>>8&255)/255,(i&255)/255];
 const unit=a=>{let d=length(...a)||1;return a.map(v=>v/d)};
@@ -126,9 +156,9 @@ const seeds=[{x:-1.6,z:.9},{x:1.75,z:.25},{x:.74,z:-1.78}].map(o=>({...o,found:f
 const paletteDefs=[
  [0x8db565,0xe7d783,0x536d4a,0xf2a151,'Fern','#8fab64'],
  [0xd78776,0xffd8a1,0x8b535b,0xefe080,'Coral','#e5816b'],
- [0xa691d2,0xe7c3df,0x62618f,0xd9e58d,'Iris','#a26dcc'],
+ [0x9569c1,0xffdcad,0xf6c691,0xf6ab50,'Iris','#a26dcc'],
  [0x6db8a3,0xd0df9d,0x4e8c86,0xf2a377,'Lagoon','#6ea99c'],
- [0xefc58f,0xffdc9a,0x7174ab,0xd981a4,'Spore','#ecbf80'],
+ [0xf2ac75,0xffdbac,0x736298,0xd65c55,'Spore','#ecab76'],
  [0xd481b6,0xecc8c5,0x895d9d,0xbfe876,'Bloom','#cf749f'],
  [0x8bacdc,0xd7d8ef,0x595688,0xe9a389,'Dusk','#6886c4'],
  [0xe5aa69,0xffd48e,0x765f9f,0xee847d,'Ember','#dfa36b'],
@@ -138,7 +168,7 @@ const palettes=paletteDefs.map(p=>p.slice(0,4).map(rgb));
 for(const sectionId of ['#full-colours']){
  const field=document.createElement('fieldset'), legend=document.createElement('legend'),row=document.createElement('div');
  legend.textContent='COLOUR';row.className='swatches';field.append(legend,row);
- [4,2,5,1,7,0,3,6].forEach((i)=>{const item=paletteDefs[i];const b=document.createElement('button');b.type='button';b.className='sw';b.dataset.pal=String(i);b.style.setProperty('--sw',i===4?'#9a6bd0':item[5]);b.title=item[4];b.setAttribute('aria-label',item[4]);b.setAttribute('aria-pressed',String(i===4));row.append(b);});$(sectionId).append(field);
+ [4,2,5,1,7,0,3,6].forEach((i)=>{const item=paletteDefs[i];const b=document.createElement('button');b.type='button';b.className='sw';b.dataset.pal=String(i);b.style.setProperty('--sw',item[5]);b.title=item[4];b.setAttribute('aria-label',item[4]);b.setAttribute('aria-pressed',String(i===4));row.append(b);});$(sectionId).append(field);
 }
 const drawTools={tri,quad,stalk,disc,orb};
 const burrowArt=HABITATS.map((_,i)=>makeBurrowScenery(drawTools,i));
@@ -170,8 +200,9 @@ function drawCourse(){
  if(!meshes[stage]){campaignWorld[stage].backdrop();art.backdrop();meshes[stage]=verts.slice();}
  else{const bake=meshes[stage];for(let i=0;i<bake.length;i++)verts[i]=bake[i];}
  campaignWorld[stage].effects(t);art.effects(t,creature.found,creature.restStone);
+ if(!labReplay&&!creature.found&&!assistedCrossing&&activeGuidance!=='assist')drawFireflies(fireflies,drawTools,t,motionPrefs.reduced());
 }
-const LAB_POSE=1.10;
+const LAB_POSE=1.08;
 let orbitPointer=null,burrowYaw=0;
 let labHeading=LAB_POSE,labTarget=LAB_POSE,spinPointer=null;
 let form=3,pal=4,stretch=.59,wander=false,goal=null,t=0,cycle=0,angle=.28,targetAngle=.28,zoom=1,close=true;
@@ -191,7 +222,13 @@ const yardSpawn=()=>({x:0,z:2.26,face:Math.PI,power:0});
 let yardPlayer=yardSpawn(),yardState=newJumpCourse(),practiceState=newJumpCourse(),trailLineUp=null,trailStatus='';
 let roamPlayer=creature,burrowPlayer=newBurrow(),habitat='burrow',coursePoints=[],chosenLane=null,noticeUntil=0;
 const isBurrow=()=>screen==='play'&&habitat==='burrow';
-const courseInitial='Pick a route to approach it, then steer. Turn on Assist for a full guided run.';
+const inWild=()=>screen==='play'&&habitat==='wild';
+let fireflies=[],trailRoute=null;
+function courseInitial(){
+ if(assistedCrossing)return 'Choose a route for a guided crossing.';
+ if(inSandbox())return 'Pick an entrance, then steer to the seed.';
+ return 'Pick a route. Steer or tap 3 fireflies for '+TRAIL_PIGMENTS[stage].label+' dye.';
+}
 function courseNote(text,kind='hint'){
  const area=$('#burrow-message'),status=$('#burrow-status');
  if(status.textContent!==text)status.textContent=text;
@@ -212,36 +249,51 @@ function syncCampaignButton(){
  const h=$('#hatch'),unlocked=furthest();h.disabled=!partsLibrary;
  document.body.dataset.seedTrophy=campaign?.finished?'earned':'locked';
  syncTrailPigments();
- if(sandbox){h.textContent='▶ TEST COURSE';h.title='Restart this course with the current specimen';return;}
- h.textContent=replaying?'▶ RETURN':campaign?.finished?'▶ JOURNAL':campaign&&unlocked>0?'▶ CONTINUE':'▶ HATCH';
- h.title=replaying?level().name:campaign?.finished?'Open the expedition journal':HABITATS[unlocked].name;
+ const journal=campaign?.finished&&!replaying;
+ const destination=HABITATS[replaying?stage:unlocked];
+ $('#hatch-action').textContent=sandbox?'Test course':journal?'Journal':replaying||retryCrossing?'Return':unlocked?'Continue':'Hatch';
+ $('#hatch-place').textContent=sandbox?sandbox.title:journal?'3 seeds found':destination.name;
+ h.title=$('#hatch-place').textContent;
+}
+function showRecords(records){
+ $('#journal-records').hidden=!records;
+ $('#habitat-cards').hidden=records;
+ $('#expedition-title').textContent=records?'Trail journal':'Choose a habitat';
+ $('#journal-toggle').setAttribute('aria-expanded',String(records));
+ $('#journal-toggle strong').textContent=records?'Choose a habitat':'Trail journal';
+ $('#expedition-workshop').hidden=!records&&screen==='lab';
+ $('#expedition-saving').hidden=!records&&campaignSaved;
+ expedition.querySelector('.journal-scroll').scrollTop=0;
 }
 function openJournal(){
  if(!partsLibrary)return;
  const count=campaign?.medals.filter(Boolean).length??0;
  const earned=earnedPigments(campaign);
- $('#expedition-rewards').textContent=earned.length?'Pigments earned: '+earned.map(p=>p.label).join(', ')+'. Equip them in Colour.':'Clear both routes in a habitat to earn its pigment.';
+ $('#expedition-rewards').textContent=earned.length?'Pigments earned: '+earned.map(p=>p.label).join(', ')+'. Equip them in Colour.':'Catch all three fireflies on a winning route or clear both routes for a pigment.';
  $('#expedition-count').textContent=String(count)+' / 3 GLOW SEEDS';
- $('#expedition-title').textContent=count===3?'Expedition complete':'Trail journal';
- $('#expedition-copy').textContent=count===3?'All three glow seeds found. Your first winning builds are below.':'Find one glow seed per habitat. This journal keeps the first build to clear each route.';
+ $('#expedition-copy').textContent=count===3?'Expedition complete! You found all three glow seeds.':'Find a glow seed to unlock the next habitat. Your first winning build for each route is saved here.';
+ const cards=$('#habitat-cards');
+ cards.replaceChildren();
  const list=$('#expedition-entries');
  list.replaceChildren(...HABITATS.map(({name},i)=>{
-  const li=document.createElement('li'),heading=document.createElement('header'),label=document.createElement('h3'),note=document.createElement('small'),button=document.createElement('button');
+  const li=document.createElement('li'),heading=document.createElement('div'),label=document.createElement('h3'),note=document.createElement('small');
   heading.className='journal-habitat';label.textContent=name;
   const medal=campaign?.medals[i],history=(campaign?.crossings??[]).filter(row=>row.stage===i);
   const routes=new Set([medal,...(campaign?.discovered?.[i]??[]),...history.map(h=>h.route)].filter(Boolean));
   const missing=[...routes].filter(route=>!history.some(build=>build.route===route));
-  note.textContent=medal?routes.size+' / 2 routes cleared':i<=furthest()?'Ready to explore':'Locked';
-  button.type='button';button.textContent=medal?'Replay':'Enter';button.setAttribute('aria-label',button.textContent+' '+name);button.disabled=i>furthest();
+  const button=habitatCard(i,routes,i>furthest());
   button.addEventListener('click',()=>{expedition.close();launchHabitat(i,true);});
-  const copy=document.createElement('div');copy.append(label,note);heading.append(copy,button);li.append(heading);
+  cards.append(button);
+  if(!routes.size)return null;
+  note.textContent=routes.size+' / 2 routes cleared';
+  heading.append(label,note);li.append(heading);
   if(history.length){
    const tray=document.createElement('div');tray.className='expedition-specimens';
    for(const row of history){
     const variant=document.createElement('div'),thumb=document.createElement('div'),data=document.createElement('div'),title=document.createElement('strong'),route=document.createElement('small'),use=document.createElement('button');
     variant.className='journal-build';thumb.className='journal-build-thumb';thumb.setAttribute('aria-hidden','true');data.className='journal-build-copy';
     const specimenName=row.design.name||names[row.design.form];
-    title.textContent=specimenName;route.textContent=routeNames(i)[row.route];
+    title.textContent=specimenName;route.textContent=routeNames(i)[row.route]+(campaign?.fireflies?.includes(row.route)?' · 3 fireflies':'');
     drawBodyThumb(thumb,row.design.form,row.design);
     use.type='button';use.textContent='Use build';use.setAttribute('aria-label','Use '+specimenName+' from '+route.textContent);
     use.addEventListener('click',()=>{expedition.close();selectScreen('lab');editingId='';showDesign(row.design,true);$('#creator-status').textContent='Loaded the first winning build from '+route.textContent+'.';});
@@ -249,19 +301,22 @@ function openJournal(){
    }
    li.append(tray);
   }
-  if(missing.length){const legacy=document.createElement('p');legacy.className='legacy-trail';legacy.textContent='No saved build: '+missing.map(route=>routeNames(i)[route]).join(', ')+'.';li.append(legacy);}
+  if(missing.length){const legacy=document.createElement('p');legacy.className='legacy-trail';legacy.textContent='No saved build for '+missing.map(route=>routeNames(i)[route]).join(', ')+'.';li.append(legacy);}
   return li;
- }));
+ }).filter(Boolean));
  $('#expedition-saving').textContent=campaignSaved?'Saved in this browser.':'Saving is blocked. Progress will be lost when you close or reload.';
+ showRecords(false);
  if(!expedition.open)expedition.showModal();
+ cards.children[furthest()].focus({preventScroll:true});
 }
 let assistedCrossing=false,activeGuidance=null,retryCrossing=null;
 function launchHabitat(index=furthest(),fresh=false){
  if(!partsLibrary)return;
  if(sandbox){launchSandbox();return;}
  if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
- if(index!==stage||fresh){
+ if(index!==stage||fresh||burrowPlayer.found){
   retryCrossing=null;
+  fireflies=fireflyTrail(index);trailRoute=null;
   replaying=!!campaign.medals[index];
   const clean=newBurrow();if(isBurrow())creature=clean;
   stage=index;burrowYaw=0;burrowPlayer=clean;
@@ -278,12 +333,27 @@ function launchSandbox(){
  selectScreen('play','burrow');
 }
 const terrainIcons={tunnel:'M2 18V12a12 10 0 0 1 24 0v6h-6v-6a6 5 0 0 0-12 0v6z',crosswind:'M2 18v-6q0-8 12-8t12 8v6m-18 0v-6q0-3 6-3t6 3v6',ridge:'M2 17 11 7h6l9 10M11 7l-6 10m12-10 6 10',mud:'M2 4h24M5 10h17M2 16h24',reeds:'M3 17h22M9 17V5m0 7L5 8m13 9V3m0 8 5-4',scree:'M2 17l6-6 4 4 6-10 8 12'};
+function routeHint(route){
+ const traits=burrowTraits(partsLibrary,design);
+ if(route==='mud'||route==='reeds')return traits[route]?'Wide feet ready':'Aim for stones';
+ if(route==='scree')return traits.scree?'Grip ready':'Try digging claws';
+ if(route==='ridge')return !traits.balanced?'Balance legs':traits.ridge?'Follow slabs':'Reduce size';
+ const limit=route==='tunnel'?COURSE.height:1.01;
+ if(traits.width>(route==='tunnel'?COURSE.width:1.48))return 'Reduce size';
+ if(traits.height*CROUCH_SCALE>limit)return 'Lower height';
+ return traits.height>limit?'Crouch to fit':route==='tunnel'?'Follow bends':'Stay centred';
+}
+function syncFireflies(){
+ const counter=$('#fly-count');
+ counter.hidden=inSandbox()||assistedCrossing||activeGuidance==='assist'||creature.found;
+ counter.textContent=caughtCount(fireflies,trailRoute)+' / 3 fireflies';
+}
 function courseHud(){
  const h=level();
  $('#burrow-stage').textContent=inSandbox()?'COURSE BUILDER / PLAYTEST':'HABITAT 0'+(stage+1)+' / 03';
  $('#burrow-title').textContent=h.name;
  $('#burrow-left-name').textContent=h.leftName;$('#burrow-right-name').textContent=h.rightName;
- const hintLeft=inSandbox()?courseHints[h.left]:['Low, winding roots','Winding stone spine','Very low arch'][stage],hintRight=inSandbox()?courseHints[h.right]:['Firm stones in soft mud','Deep, soft mud','Loose stone'][stage];
+ const hintLeft=inSandbox()?courseHints[h.left]:routeHint(h.left),hintRight=inSandbox()?courseHints[h.right]:routeHint(h.right);
  $('#burrow-tunnel-hint').textContent=hintLeft;$('#burrow-mud-hint').textContent=hintRight;
  const prefix=assistedCrossing?'Assisted run: ':'Walk to entrance: ';
  $('#burrow-tunnel').title=prefix+h.leftName;$('#burrow-mud').title=prefix+h.rightName;
@@ -297,7 +367,8 @@ function courseHud(){
   else button.removeAttribute('aria-label');
  }
  for(const k of ['tunnel','mud'])delete $('#burrow-'+k).dataset.fit;
- $('#burrow-seed').textContent=creature.found?'Glow seed found!':h.brief;
+ $('#burrow-seed').textContent=creature.found?'Glow seed found!':inSandbox()?h.brief:'Reach the glow seed';
+ syncFireflies();
  const next=$('#burrow-restart');next.hidden=!creature.found&&!inSandbox();next.textContent=inSandbox()?'Restart course':stage<2?'Next habitat':'Finish expedition';
  for(const [lane,id] of [['left','tunnel'],['right','mud']]){
   const button=$('#burrow-'+id);button.setAttribute('aria-pressed',String(chosenLane===lane));button.disabled=creature.found;
@@ -307,6 +378,7 @@ function clearRoute(){coursePoints=[];chosenLane=null;activeGuidance=null;}
 function routeTo(lane,assist=assistedCrossing){
  if(!isBurrow()||creature.found)return;
  const h=level(),route=h[lane];
+ if(!inSandbox())trailRoute=route;
  goal=null;keys.clear();chosenLane=lane;activeGuidance=assist?'assist':'approach';
  coursePoints=assist?routePoints(creature,route,stage,inSandbox()?sandbox:undefined,lane):routeApproachPoints(creature,lane);noticeUntil=0;
  courseNote(assist?'Assist: crossing via '+h[lane+'Name']+'.':coursePoints.length?'Walking to '+h[lane+'Name']+' entrance.':'Already on this route. Steer to cross.');
@@ -329,8 +401,15 @@ const copy=BODIES.map(b=>b.tip);
 function cameraState(){
  const lab=screen==='lab',play=screen==='play',portrait=portraitLayout.matches;
  const aspect=canvas.width/canvas.height;
+ if(inWild()){
+  const sin=Math.sin(angle),cos=Math.cos(angle),{x,z}=creature;
+  const eye=[x+sin*5,4.28,z+cos*5],target=[x-sin*2.45,.64,z-cos*2.45];
+  const forward=unit(sub(target,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
+  const focal=2.05*clamp(aspect/1.08,.5,1);
+  return {eye,forward,right,up,scale:[focal/aspect,focal]};
+ }
  if(isBurrow()||screen==='trials'){
-  const {eye,target,focal}=isBurrow()?campaignFraming({x:creature.x,z:creature.z,yaw:angle,aspect,portrait}):trialFraming(aspect);
+  const {eye,target,focal}=isBurrow()?campaignFraming({x:creature.x,z:creature.z,yaw:angle,aspect,portrait,view:!labReplay&&!inSandbox()?'trail':'follow'}):trialFraming(aspect);
   const forward=unit(sub(target,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
   return {eye,forward,right,up,scale:[focal/aspect,focal]};
  }
@@ -448,10 +527,10 @@ function drawCreature(){
  const resting=!document.hidden&&!spinPointer&&!labReplay&&!race&&power<.12&&lift===0&&document.body.dataset.rigEdit!=='on';
  const expression=idleMotion.tick(t,{design,screen,seedAge:elapsed,reduced,active:resting});
  const breath=idleBob(t,resting&&!reduced);
- const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,...expression,breath,kneeFlex:idleKneeFlex(breath,resting&&!reduced),
+ const pose={design,surface:gl?coatTriangle:null,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,...expression,breath,kneeFlex:idleKneeFlex(breath,resting&&!reduced),
   emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit)};
  if(partsLibrary){
-  if(workshop&&design.form===3){
+  if(workshop){
    for(const foot of creatureRig(partsLibrary,design).legs){
     const [fx,,fz]=transform(foot.foot);
     disc(fx+.026*sz,.040,fz+.019*sz,.205*sz,.164*sz,rgb(0x5b4868),14);
@@ -474,7 +553,7 @@ function drawCreature(){
      if(f.planted&&landedFeet.get(id)===false&&power>.20){
       const surface=isBurrow()?crossingSurface(f.point[0],f.point[2],stage,inSandbox()?sandbox:undefined):audioSurface;
       const wet=surface==='mud'||surface==='reeds'||surface==='water';
-      if(isBurrow())fieldMarks.contact({x:f.point[0],z:f.point[2],at:t,kind:wet?'ripple':surface==='scree'?'skid':'foot',y:wet?.038:surface==='scree'?.07:.017});
+      if(isBurrow()||inWild())fieldMarks.contact({x:f.point[0],z:f.point[2],at:t,kind:wet?'ripple':surface==='scree'?'skid':'foot',y:wet?.038:surface==='scree'?.07:.017});
       if(t>lastFieldStep+.18){lastFieldStep=t;fieldFX.play(wet?'wetStep':surface==='scree'?'scree':'step');}
      }
      const under=isBurrow()?crossingSurface(f.point[0],f.point[2],stage,inSandbox()?sandbox:undefined):null;
@@ -515,20 +594,33 @@ function softwareDraw(a,fog,layers){
  ctx.lineJoin='round';ctx.lineWidth=.66;
  for(const {q,col} of pro){const style='rgb('+col.join(',')+')';ctx.strokeStyle=ctx.fillStyle=style;ctx.beginPath();ctx.moveTo(...q[0]);ctx.lineTo(...q[1]);ctx.lineTo(...q[2]);ctx.closePath();ctx.fill();ctx.stroke();}
 }
-const sceneFog=()=>screen==='trials'?[.53,.40,.47]:isBurrow()?[[.43,.47,.62],[.40,.55,.60],[.54,.45,.66]][inSandbox()?0:stage]:screen==='play'?[.43,.48,.63]:[.60,.53,.45];
+const sceneFog=()=>inWild()?wild.course.fog:screen==='trials'?[.53,.40,.47]:isBurrow()?[[.43,.47,.62],[.40,.55,.60],[.54,.45,.66]][inSandbox()?0:stage]:screen==='play'?[.43,.48,.63]:[.60,.53,.45];
 function render(){
  camera=cameraState();
  anatomy.redraw();
- verts.length=0;if(screen==='lab'){drawStage();workshopStageEnd=verts.length;}else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else drawRoam();if(screen==='play'&&!labReplay)fieldMarks.draw(t,drawTools);drawCreature();
+ coatCoords.length=0;
+ verts.length=0;if(screen==='lab'){drawStage();workshopStageEnd=verts.length;}else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else if(inWild())wild.draw(bakeScene,drawTools,t,motionPrefs.reduced());else drawRoam();
+ if(screen==='play'&&!labReplay)fieldMarks.draw(t,drawTools);
+ drawCreature();
  drawGeometry(camera,sceneFog(),screen==='lab'?[workshopStageEnd,workshopBodyStart]:null);displayScene();
 }
-function drawGeometry(view,fog,layers){
+function drawGeometry(view,fog,layers,recipe=design){
  if(!gl){softwareDraw(view,fog,layers);return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const {eye,right,up,forward,scale,offset=[0,0]}=view;
  for(const [key,val] of Object.entries({eye,right,up,forward}))gl.uniform3fv(u[key],val);
  gl.uniform3fv(u.fogColor,fog);gl.uniform2fv(u.scale,scale);gl.uniform2fv(u.offset,offset);const snap=view.offset ? .70 : .54;gl.uniform2f(u.pixels,canvas.width*snap,canvas.height*snap);
+ gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
+ if(coatCoords.length){
+  const surface=new Float32Array(verts.length/6*4);
+  surface.set(coatCoords,surface.length-coatCoords.length);
+  gl.bindBuffer(gl.ARRAY_BUFFER,coatBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER,surface,gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(coatLocation);
+  gl.vertexAttribPointer(coatLocation,4,gl.FLOAT,false,0,0);
+  gl.uniform3fv(u.markings,markingColour(recipe,palettes[recipe.pal]));
+ }else gl.disableVertexAttribArray(coatLocation);
  gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
 }
 function fieldCardPortrait(recipe,pose=FIELD_CARD_CAMERA,gesture='chomp'){
@@ -540,11 +632,11 @@ function fieldCardPortrait(recipe,pose=FIELD_CARD_CAMERA,gesture='chomp'){
  const oldW=canvas.width,oldH=canvas.height;
  try{
   canvas.width=width;canvas.height=height;
-  verts.length=0;
+  verts.length=0;coatCoords.length=0;
   const triangles=[],view=BODIES[recipe.form].preview??1;
   const sz=recipe.size*view,ht=recipe.height*view;
   const orient=([x,y,z])=>position(x*sz,y*ht,z*sz,0,0,0,yaw);
-  assemble(partsLibrary,{design:recipe,palette:palettes[recipe.pal],time,phase:0,power:0,...idlePortraitPose(gesture,recipe),
+  assemble(partsLibrary,{design:recipe,surface:gl?coatTriangle:null,palette:palettes[recipe.pal],time,phase:0,power:0,...idlePortraitPose(gesture,recipe),
    emit:(a,b,c,col,lit)=>triangles.push([orient(a),orient(b),orient(c),col,lit])});
   const points=triangles.flatMap(([a,b,c])=>[a,b,c]),floor=Math.min(...points.map(p=>p[1]));
   const wide=Math.max(...points.map(p=>Math.abs(p[0])));
@@ -559,7 +651,7 @@ function fieldCardPortrait(recipe,pose=FIELD_CARD_CAMERA,gesture='chomp'){
   const forward=unit(sub(target,eye)),right=unit(cross(forward,[0,1,0])),up=cross(right,forward);
   const frame={eye,forward,right,up};
   const bounds=Array.from({length:verts.length/6},(_,i)=>verts.slice(i*6,i*6+3));
-  drawGeometry({...frame,...zoomPortraitFrame(fieldPortraitFraming(bounds,frame),zoom)},[.60,.53,.45],[stageEnd,bodyStart]);
+  drawGeometry({...frame,...zoomPortraitFrame(fieldPortraitFraming(bounds,frame),zoom)},[.60,.53,.45],[stageEnd,bodyStart],recipe);
   ink.imageSmoothingEnabled=false;ink.drawImage(canvas,0,0);
   ink.globalCompositeOperation='source-atop';ink.fillStyle=ink.createPattern(noiseTile,'repeat');ink.fillRect(0,0,width,height);
   return portrait;
@@ -602,7 +694,7 @@ function selectScreen(next,wantedHabitat='burrow'){
     const bank=creature.z>(COURSE.near+COURSE.far)*.5?COURSE.near+.42:COURSE.far-.42;
     burrowPlayer={...creature,z:bank,sink:0,power:0};
    }
-  }else if(habitat==='jumpyard')yardPlayer=creature;else roamPlayer=creature;
+  }else if(habitat==='jumpyard')yardPlayer=creature;else if(habitat==='roam')roamPlayer=creature;
  }
  if(race&&next!=='trials')endTrial();
  if(wander)wanderMode(false);
@@ -611,21 +703,25 @@ function selectScreen(next,wantedHabitat='burrow'){
  if(next!=='play'&&walkTest){walkTest.status.hidden=true;walkTest=null;}
  stepState=newStepState();audioSurface=null;fieldMarks.clear();landedFeet.clear();lastFieldHint='';crouchOn=false;crouchVisual=0;jumpState=GROUNDED;
  screen=next;lastChomp=-Infinity;document.body.dataset.screen=screen;
- if(next==='play'){roamTraits=null;habitat=wantedHabitat;creature=habitat==='burrow'?burrowPlayer:habitat==='jumpyard'?yardPlayer:roamPlayer;}
+ if(next==='play'){roamTraits=null;habitat=wantedHabitat;creature=inWild()?wild.state.player:habitat==='burrow'?burrowPlayer:habitat==='jumpyard'?yardPlayer:roamPlayer;}
  document.body.dataset.habitat=next==='play'?habitat:'';
- document.body.dataset.course=next==='play'&&habitat==='burrow'?String(inSandbox()?0:stage):'';
+ document.body.dataset.course=inWild()?wild.course.id:next==='play'&&habitat==='burrow'?String(inSandbox()?0:stage):'';
+ $('#wild-hud').hidden=!inWild();
  screenCanvas.setAttribute('aria-label',next==='play'?'Live habitat. Drag to orbit the camera, tap terrain to move, and press Space to jump.':'Live 3D creature. Drag in the workshop to rotate.');
- $('#burrow-hud').hidden=!isBurrow();$('#habitat-mode').hidden=next!=='play';
+ $('#burrow-hud').hidden=!isBurrow();$('#habitat-mode').hidden=next!=='play'||inWild();
  $('#habitat-camera').hidden=next!=='play';syncCrouch();jumpFeedback('',0);
  $('#habitat-mode').textContent=inSandbox()?'Course Builder':habitat==='burrow'?'Free Walk':habitat==='jumpyard'?'Free Walk':level().name;
  syncJumpTrail(true);
  $('#sandbox-exit').hidden=!sandbox;
  for(const b of document.querySelectorAll('[data-screen-link]'))b.setAttribute('aria-pressed',String(b.dataset.screenLink===screen));
- if(screen==='lab'){setClose(true);targetAngle=.28;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
+ if(screen==='lab'){syncCampaignButton();setClose(true);targetAngle=.28;$('#mode').textContent='CREATURE LAB';$('#status').textContent='LIVE SPECIMEN · ROTATE TO INSPECT';}
  if(isBurrow()){
   setClose(false);angle=targetAngle=burrowYaw;noticeUntil=0;
-  courseNote(creature.found?(inSandbox()?'Course cleared. Restart to try another route.':'The glow seed is yours. '+(stage<2?'The next habitat is open.':'Your expedition is complete.')):courseInitial,creature.found?'win':'hint');
+  courseNote(creature.found?(inSandbox()?'Course cleared. Restart to try another route.':'The glow seed is yours. '+(stage<2?'The next habitat is open.':'Your expedition is complete.')):courseInitial(),creature.found?'win':'hint');
   courseHud();
+ }else if(inWild()){
+  setClose(false);angle=targetAngle=0;audioSurface=wild.course.id==='tide'?'water':'grass';
+  $('#mode').textContent=wild.course.name;
  }else if(screen==='play'){setClose(false);targetAngle=.08;if(inJumpYard()){angle=.08;$('#mode').textContent='JUMP MARSH';$('#status').textContent='Clear the three marked rails.';}else{if(walkMeters===0)creature.face=.99;$('#mode').textContent='FREE WALK';$('#status').textContent=messages[seeds.filter(o=>o.found).length];}}
  if(screen==='trials'){setClose(false);angle=targetAngle=.16;creature={x:trackX(0),z:0,face:Math.PI/2,power:0};$('#mode').textContent='TIDEWALK TRIALS';$('#status').textContent='Select Run evolution to begin.';}
  if(next==='play')screenCanvas.focus({preventScroll:true});
@@ -694,19 +790,19 @@ function updateTrial(dt){
 }
 function syncCrouch(){
  const b=$('#burrow-crouch'),pressed=crouchOn||creature.crouched===true,underRoof=pressed&&!crouchOn;
- b.hidden=screen!=='play'||inJumpYard()||!!labReplay;b.disabled=underRoof||(isBurrow()&&!!creature.found);
+ b.hidden=screen!=='play'||inJumpYard()||inWild()||!!labReplay;b.disabled=underRoof||(isBurrow()&&!!creature.found);
  b.setAttribute('aria-pressed',String(pressed));
  b.querySelector('span').textContent=underRoof?'Under roof':pressed?'Stand':'Crouch';
 }
 function toggleCrouch(){
- if(screen!=='play'||inJumpYard()||(isBurrow()&&creature.found)||labReplay||(!crouchOn&&creature.crouched===true))return;
+ if(screen!=='play'||inJumpYard()||inWild()||(isBurrow()&&creature.found)||labReplay||(!crouchOn&&creature.crouched===true))return;
  crouchOn=!crouchOn;syncCrouch();
 }
 const jumpControl=$('#habitat-jump');
 function spaceAbove(){return jumpRoom(creature,{burrow:isBurrow(),stage,layout:inSandbox()?sandbox:undefined})&&(habitat!=='roam'||!freewalkRoof(creature.x,creature.z,.18));}
 function syncJumpTrail(force=false){
  const panel=$('#jump-trail'),yard=inJumpYard();
- panel.hidden=screen!=='play'||isBurrow()||!!labReplay;
+ panel.hidden=screen!=='play'||isBurrow()||inWild()||!!labReplay;
  if(panel.hidden)return;
  const state=yard?yardState:practiceState,goalCount=yard?LEAPFEN.length:1;
  const note=state.cleared.length===goalCount?(yard?'Course cleared. Try a different build.':'Practice clear. Try Jump Marsh next.'):
@@ -785,7 +881,7 @@ function jumpFeedback(label,seconds){
  jumpNote.textContent=label;jumpNote.hidden=!label;jumpNoteUntil=t+seconds;
 }
 function requestJump(){
- if(screen!=='play'||labReplay||document.querySelector('dialog[open]')||jumpState.airborne)return;
+ if(screen!=='play'||(inWild()&&wild.state.finished)||labReplay||document.querySelector('dialog[open]')||jumpState.airborne)return;
  const room=spaceAbove(),sink=creature.sink??0,blocked=jumpBlockReason({room,sink});
  if(blocked){jumpFeedback(blocked,2.4);return;}
  if(walkTest){walkTest.status.hidden=true;walkTest=null;}
@@ -822,12 +918,13 @@ jumpControl.addEventListener('click',e=>{
 });
 function updateBurrow(dt,side,up){
  let [dx,dz]=cameraMove(side,up,angle);
- if(side||up){if(chosenLane){clearRoute();courseHud();}goal=null;}
+ if(side||up){if(chosenLane||coursePoints.length){clearRoute();courseHud();}goal=null;}
  else{
   const p=coursePoints[0]??goal;
   if(p){dx=p[0]-creature.x;dz=p[1]-creature.z;if(Math.hypot(dx,dz)<.050){if(coursePoints.length)coursePoints.shift();else goal=null;dx=dz=0;}}
   if(activeGuidance==='approach'&&!coursePoints.length){
-   clearRoute();courseNote('At the entrance. Steer to cross, or turn on Assist.');courseHud();
+   const hint=routeHint(level()[chosenLane]);
+   clearRoute();courseNote(hint+'. '+(inSandbox()?'Steer or tap the ground to cross.':'Steer or tap a firefly.'));courseHud();
   }
  }
  const old=creature;
@@ -835,6 +932,15 @@ function updateBurrow(dt,side,up){
  if(old.crouched!==creature.crouched)syncCrouch();
  cycle+=dt*(7+stretch*4)*creature.power;
  const f=creature.feedback;
+ if(!inSandbox()&&!old.found&&!assistedCrossing&&activeGuidance!=='assist'&&f!=='stone-reset'&&f!=='mud'){
+  const fly=catchFirefly(fireflies,creature,t);
+  if(fly){
+   trailRoute=fly.route;
+   const count=caughtCount(fireflies,trailRoute);
+   fieldFX.play('fly'+count);syncFireflies();
+   courseNote(count===3?'All three! Tap the seed or steer to it.':count+' of 3 caught. Follow the fireflies.','clear');
+  }
+ }
  if(f){
   const notes={
    high:'Bonk! Lower its Height or bend the spine to fit under the root.',
@@ -858,11 +964,11 @@ function updateBurrow(dt,side,up){
    fieldMarks.contact({x:old.x,z:old.z,at:t,kind:(f==='mud'||f==='stone-reset')?'ripple':'skid',y:f==='mud'?.043:.07,strength:1.65});
   }
   lastFieldHint=f;
-  if((blocked||f==='bank'||f==='align'||f==='bend')&&chosenLane){clearRoute();courseHud();}
+  if((blocked||f==='bank'||f==='align'||f==='bend')&&(chosenLane||coursePoints.length)){clearRoute();courseHud();}
   if(blocked)goal=null;
   if(!creature.found&&(blocked||f==='sinking'||t>noticeUntil)){courseNote(notes[f]??'Try another build or take the other route.',blocked?'blocked':'hint');noticeUntil=t+(blocked?4.5:1.1);}
  }else if(creature.via!==old.via&&creature.via&&!creature.found){
-  courseNote('You made it across. The glow seed is just ahead.','clear');noticeUntil=t+5;
+  courseNote('You made it across. Tap the glow seed or steer to it.','clear');noticeUntil=t+5;
  }
  if(!old.found&&creature.found){
   const shown=level(),via=creature.via;
@@ -871,11 +977,36 @@ function updateBurrow(dt,side,up){
   if(inSandbox()){courseNote('Course cleared! Your expedition is unchanged.','win');courseHud();return;}
   if(!campaign)campaign={medals:[null,null,null],stage:0,finished:false,design};
   const previousPigments=earnedPigments(campaign);
-  campaign=recordCampaignCrossing(campaign,stage,creature.via??level().left,design);
+  campaign=recordCampaignCrossing(campaign,stage,via??shown.left,design,caughtCount(fireflies,via));
   const newPigment=earnedPigments(campaign).find(p=>!previousPigments.some(x=>x.id===p.id));
-  courseNote('Glow seed found! '+(stage===2?'Expedition complete.':HABITATS[stage+1].name+' is open.')+(newPigment?' '+newPigment.label+' pigment unlocked.':''),'win');
+  courseNote((stage===2?'Expedition complete.':HABITATS[stage+1].name+' unlocked.')+(newPigment?' '+newPigment.label+' dye earned!':''),'win');
   persistCampaign(true);syncCampaignButton();courseHud();
  }
+}
+function updateWild(dt,side,up){
+ if(document.hidden||document.querySelector('dialog[open]'))return;
+ if(wild.state.finished){
+  stepFieldJump(dt);
+  creature.face=motionPrefs.reduced()?.36:turnYaw(creature.face,.36,dt);
+  return;
+ }
+ let [dx,dz]=cameraMove(side,up,angle);
+ if(side||up)goal=null;
+ else if(goal){
+  dx=goal[0]-creature.x;dz=goal[1]-creature.z;
+  if(Math.hypot(dx,dz)<.105){goal=null;dx=dz=0;}
+ }
+ stepFieldJump(dt);
+ const traits=burrowTraits(partsLibrary,design);
+ const speed=1.42+BODIES[form].speed+stretch*.68;
+ wild.step({dx,dz,dt,speed,lift:jumpState.height,bearing:traits.bearing});
+ const state=wild.state;
+ creature=state.player;
+ if(state.spring&&!jumpState.airborne&&!state.finished){
+  requestJump();jumpState={...jumpState,speed:4.16};
+ }
+ if(state.blocked||state.finished)goal=null;
+ cycle+=dt*(9+stretch*5)*creature.power*(state.boost>0?1.52:1);
 }
 function update(dt){
  frameDelta=dt;
@@ -890,6 +1021,7 @@ function update(dt){
  if(screen!=='play')return;
  const v=Number(has('ArrowRight','d'))-Number(has('ArrowLeft','a')),w=Number(has('ArrowUp','w'))-Number(has('ArrowDown','s'));
  if(isBurrow()){updateBurrow(dt,v,w);stepFieldJump(dt);return;}
+ if(inWild()){updateWild(dt,v,w);return;}
  let [dx,dz]=cameraMove(v,w,angle);
  if(v||w){trailLineUp=null;if(walkTest){walkTest.status.hidden=true;walkTest=null;}if(close)setClose(false);if(wander)wanderMode(false);goal=null;}
  else{
@@ -976,6 +1108,26 @@ screenCanvas.addEventListener('pointerup',e=>{
  const dir=camera.forward.map((v,i)=>v+camera.right[i]*xx+camera.up[i]*yy);
  if(dir[1]>=-.05)return;const at=-(camera.eye[1]-.02)/dir[1];
  const x=camera.eye[0]+dir[0]*at,z=camera.eye[2]+dir[2]*at;
+ const distance=(point,height)=>{
+  const delta=sub([point.x,height,point.z],camera.eye),depth=dot(delta,camera.forward);
+  if(depth<=0)return Infinity;
+  return Math.hypot((dot(delta,camera.right)*camera.scale[0]/depth-u)*rect.width/2,
+   (dot(delta,camera.up)*camera.scale[1]/depth-v)*rect.height/2);
+ };
+ if(inWild()){goal=wild.target(distance)??[x,z];return;}
+ if(isBurrow()&&!inSandbox()&&!creature.found){
+  if(!assistedCrossing&&activeGuidance!=='assist'){
+   const fly=fireflies.filter(point=>point.caught===null&&distance(point,.37)<22)
+    .sort((first,second)=>distance(first,.37)-distance(second,.37))[0];
+   if(fly){
+    clearRoute();goal=null;trailRoute=fly.route;coursePoints=pathToFirefly(creature,fly,stage);courseHud();return;
+   }
+  }
+  if(distance(COURSE.seed,.66)<Math.max(24,rect.height*.045)&&creature.z<0){
+   const route=crossingSurface(creature.x,creature.z,stage);
+   clearRoute();goal=null;coursePoints=route?routePoints(creature,route,stage):[[COURSE.seed.x,COURSE.seed.z]];courseHud();return;
+  }
+ }
  if(isBurrow()){if(creature.found)return;clearRoute();courseHud();goal=[clamp(x,-COURSE.half,COURSE.half),clamp(z,COURSE.front,COURSE.back)];return;}
  if(walkTest){walkTest.status.hidden=true;walkTest=null;}if(wander)wanderMode(false);if(close)setClose(false);goal=limitToIsland(x,z);
 });
@@ -983,7 +1135,7 @@ $('#view').addEventListener('click',()=>setClose(!close));
 $('#camera').addEventListener('click',()=>turnPreview(1));
 $('#orbit-left').addEventListener('click',()=>turnPreview(-1));
 $('#orbit-right').addEventListener('click',()=>turnPreview(1));
-$('#orbit-home').addEventListener('click',()=>{targetAngle=isBurrow()?0:.17;});
+$('#orbit-home').addEventListener('click',()=>{targetAngle=isBurrow()||inWild()?0:.17;});
 $('#spin-prev').addEventListener('click',()=>turnPreview(-1));
 $('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play'||isBurrow())selectScreen('play','roam');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
@@ -993,7 +1145,7 @@ $('#route-assist').addEventListener('click',()=>{
  if(!isBurrow()||creature.found)return;
  assistedCrossing=!assistedCrossing;
  if(activeGuidance==='assist'&&!assistedCrossing){clearRoute();courseNote('Assist stopped. Steer to continue.');}
- else courseNote(assistedCrossing?'Assist on. Choose a route for a full crossing.':'Assist off. Route buttons move to the entrance only.');
+ else courseNote(courseInitial());
  courseHud();
 });
 $('#retry-crossing').addEventListener('click',()=>{if(retryCrossing)routeTo(retryCrossing,true);});
@@ -1004,7 +1156,9 @@ $('#burrow-edit').addEventListener('click',()=>selectScreen('lab'));
 $('#burrow-restart').addEventListener('click',nextHabitat);
 $('#sandbox-exit').addEventListener('click',()=>location.assign('./'));
 $('#campaign-journal').addEventListener('click',openJournal);
+$('#journal-toggle').addEventListener('click',()=>showRecords($('#journal-records').hidden));
 $('#expedition-close').addEventListener('click',()=>expedition.close());
+$('#journal-courses').addEventListener('click',()=>{expedition.close();wild.open();});
 $('#expedition-workshop').addEventListener('click',()=>{replaying=false;expedition.close();syncCampaignButton();selectScreen('lab');});
 window.addEventListener('pagehide',()=>persistCampaign(true));
 
@@ -1246,7 +1400,6 @@ function updateCollection(){
 function showDesign(raw,inspect=false,remember=true,record=remember,group){
  redrawFieldCard();
  design=specimen(raw);roamTraits=null;stepState=newStepState();({form,pal,stride:stretch}=design);
- $('#wobblet-look').hidden=form!==WOBBLET_LOOK.form||(Object.entries(WOBBLET_LOOK).every(([key,value])=>design[key]===value)&&!design.rig.legs&&design.rig.spine.every((p,i)=>JSON.stringify(p)===JSON.stringify(DEFAULT.rig.spine[i])));
  torsoPicker.select(form);choose('data-pal',pal);for(const b of document.querySelectorAll('[data-reward]'))b.setAttribute('aria-pressed',String(Number(b.dataset.reward)===pal));
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
  $('#stride').value=Math.round(stretch*100);$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';
@@ -1283,7 +1436,6 @@ for(const b of document.querySelectorAll('[data-maker-tab]'))b.addEventListener(
 $('#stride').addEventListener('input',e=>updateDesign({stride:Number(e.target.value)/100},true,{group:'stride'}));
 for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']])$('#'+id).addEventListener('input',e=>updateDesign({[k]:Number(e.target.value)/100},true,{group:k}));
 $('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.value)/100},true,{group:'head-scale'}));
-$('#wobblet-look').addEventListener('click',()=>{updateDesign({...WOBBLET_LOOK,rig:DEFAULT.rig});labTarget=labHeading=LAB_POSE;});
 const torsoRoot=$('#body-options').parentElement;
 const torsoButtons=[...torsoRoot.querySelectorAll('[data-form]')];
 const torsoPicker=bindRail(torsoRoot,{items:torsoButtons.map(b=>({id:Number(b.dataset.form),label:b.title})),pick:form=>updateDesign({form})});
@@ -1309,7 +1461,7 @@ function drawBodyThumb(node,index,recipe=null){
  const bounds=[0,1].map(i=>[Math.min(...positions.map(p=>p[i])),Math.max(...positions.map(p=>p[i]))]);
  const [[xl,xh],[yl,yh]]=bounds,scale=Math.min(87/(xh-xl),57/(yh-yl));
  const plot=p=>[48+(p[0]-(xl+xh)/2)*scale,32+(p[1]-(yl+yh)/2)*scale];
- pieces.sort((a,b)=>a.z-b.z);
+ pieces.sort((a,b)=>b.z-a.z);
  g.lineJoin='round';g.lineCap='round';
  for(const {f,col,kind,width} of pieces){
   const [a,...rest]=f.map(plot);const tone='rgb('+col.map(v=>Math.round(v*255)).join(',')+')';
@@ -1407,23 +1559,37 @@ $('#replay-toggle').addEventListener('click',()=>{
 $('#replay-end').addEventListener('click',endLabReplay);
 const evolutionLab=createEvolutionLab($('#evolution-lab'),{
  pieces:partsLibrary,storage:db,
+ getTarget:()=>{
+  if(sandbox)return null;
+  const target=replaying?stage:furthest(),habitat=HABITATS[target];
+  return {stage:target,route:target===stage&&retryCrossing?habitat[retryCrossing]:target===stage&&trailRoute?trailRoute:habitat.left};
+ },
  getDesign:()=>({...design,name:$('#specimen-name').value}),apply:next=>{editingId='';showDesign(next,true);},
- replay:beginLabReplay,renderCreature:(node,d)=>drawBodyThumb(node,d.form,d),
+ replay:beginLabReplay,renderCreature:(node,d)=>{
+  if(partsLibrary)node.append(fieldCardPortrait(d,{yaw:1.06,zoom:1},'rest'));
+  else drawBodyThumb(node,d.form,d);
+ },
  openGait:()=>selectScreen('trials'),
 });
+const wild=wildPlay({db,fx:fieldFX,exit:()=>selectScreen('lab'),start:continuing=>{
+ const held=continuing?[...keys]:[];
+ selectScreen('play','wild');
+ for(const key of held)keys.add(key);
+}});
 const modeMenu=$('#game-modes'),modeOpener=$('#game-modes-open');
 modeOpener.addEventListener('click',()=>modeMenu.showModal());
 $('#game-modes-close').addEventListener('click',()=>modeMenu.close());
 modeMenu.addEventListener('close',()=>{if(screen==='lab'&&!document.querySelector('dialog[open]'))modeOpener.focus({preventScroll:true});});
 const chooseMode=(id,action)=>$('#'+id).addEventListener('click',()=>{modeMenu.close();action();});
 if(sandbox)$('#mode-expedition strong').textContent='Test course';
-chooseMode('mode-expedition',()=>{if(sandbox)launchSandbox();else if(campaign?.finished)openJournal();else launchHabitat();});
+chooseMode('mode-expedition',()=>sandbox?launchSandbox():openJournal());
+chooseMode('mode-wild',wild.open);
 chooseMode('mode-roam',()=>selectScreen('play','roam'));
 chooseMode('mode-jumpyard',openJumpYard);
 chooseMode('mode-evolution',()=>evolutionLab.open(stage));
 chooseMode('mode-gait',()=>selectScreen('trials'));
 for(const id of ['open-evolution-lab','gene-lab'])$('#'+id).addEventListener('click',()=>evolutionLab.open(stage));
-campaign=readCampaign(db);stage=furthest();
+campaign=readCampaign(db);stage=furthest();fireflies=fireflyTrail(stage);
 updateCollection();showDesign(campaign?.design??DEFAULT,false,false);buildHistory.reset(design);syncHistory();syncCampaignButton();
 if(!partsLibrary){$('#creator-status').textContent='Part library could not load. Reload to try again.';for(const id of ['hatch','campaign-journal','open-evolution-lab','gene-lab'])$('#'+id).disabled=true;}
 try{crt=window.localStorage.getItem('primordial.crt')!=='false';}catch{}

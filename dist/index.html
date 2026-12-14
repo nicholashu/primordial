@@ -1,4 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Build a tiny creature and take your first steps in a retro 3D tidal pool."><title>Primordial | Creature Lab</title><link rel="preload" href="./primordial-pixel.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="./typography.css"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./console.css"><link rel="stylesheet" href="./game.css"><link rel="stylesheet" href="./worlds.css"><link rel="stylesheet" href="./field-presentation.css"><link rel="stylesheet" href="./evolution-lab.css"><link rel="stylesheet" href="./field-guide.css"><link rel="stylesheet" href="./workshop-polish.css"><link rel="stylesheet" href="./arcade-controls.css"><link rel="stylesheet" href="./trail-journal.css"><link rel="stylesheet" href="./game-select.css"><link rel="stylesheet" href="./game-ui.css"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="Build a tiny creature and take your first steps in a retro 3D tidal pool."><link rel="icon" href="./glow-seed.svg"><title>Primordial | Creature Lab</title><link rel="preload" href="./primordial-pixel.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="./parts-torsos.json" as="fetch" crossorigin>
+<link rel="preload" href="./parts-appendages.json" as="fetch" crossorigin>
+<script type="module" src="./engine.mjs"></script>
+<link rel="preload" href="./workshop-concept.webp" as="image">
+<link rel="stylesheet" href="./typography.css"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./console.css"><link rel="stylesheet" href="./game.css"><link rel="stylesheet" href="./worlds.css"><link rel="stylesheet" href="./field-presentation.css"><link rel="stylesheet" href="./evolution-lab.css"><link rel="stylesheet" href="./field-guide.css"><link rel="stylesheet" href="./workshop-polish.css"><link rel="stylesheet" href="./arcade-controls.css"><link rel="stylesheet" href="./trail-journal.css"><link rel="stylesheet" href="./game-select.css"><link rel="stylesheet" href="./game-ui.css"><link rel="stylesheet" href="./wild-picker.css"><link rel="stylesheet" href="./wild.css"></head>
 <body data-screen="lab" data-crt="on"><main id="console">
 <header class="console-head"><div class="brand"><span class="logo" aria-hidden="true">◉</span><div><span class="eyebrow">CREATURE LAB</span><h1>Primordial<span>.</span></h1></div></div>
 <nav class="console-nav" aria-label="Game screens"><button type="button" data-screen-link="lab" aria-pressed="true">WORKSHOP</button><button type="button" data-screen-link="play" aria-pressed="false">HABITAT</button><button type="button" data-screen-link="trials" aria-pressed="false">GAIT TRIALS</button></nav>
@@ -15,8 +20,18 @@
 <div class="game-panel game-evolution"><b>EVOLUTION</b><strong id="hud-progress">0 / 6</strong><div class="hud-meter"><i><b id="hud-evolution"></b></i></div></div>
 <div class="game-map" aria-label="Creature position"><span>N</span><div id="map-dot"></div></div>
 <div class="view-bottom"><span id="status">Find the three glow seeds.</span><output id="seeds" aria-label="Glow seeds collected">◇ ◇ ◇</output></div>
+<section id="wild-hud" aria-label="Course" hidden>
+ <div class="wild-score"><strong id="wild-name"></strong><span id="wild-clock"></span>
+  <div class="wild-progress"><i></i></div><span id="wild-distance"></span>
+  <span id="wild-action" role="status"></span>
+ </div>
+ <div class="wild-nav"><button class="ui-command" id="wild-exit" type="button">Workshop</button><button class="ui-command" id="wild-switch" type="button">Courses</button><button class="ui-command" id="wild-retry" type="button">Retry</button></div>
+ <section id="wild-result" hidden><span id="wild-verdict"></span><strong id="wild-time"></strong><span id="wild-best"></span>
+  <div><button type="button" class="ui-command" id="wild-again">Race again</button><button type="button" class="ui-command" data-tone="primary" id="wild-next">Next course</button></div>
+ </section>
+</section>
 <section id="burrow-hud" aria-labelledby="burrow-title" hidden>
-<div class="burrow-mission"><small id="burrow-stage">HABITAT 01 / 03</small><h2 id="burrow-title">Flooded Burrow</h2><span id="burrow-seed">Find the glow seed on the far bank.</span><button id="route-assist" type="button" aria-pressed="false" title="Toggle full crossing assistance">Assist off</button></div>
+<div class="burrow-mission"><small id="burrow-stage">HABITAT 01 / 03</small><h2 id="burrow-title">Flooded Burrow</h2><span id="burrow-seed">Find the glow seed on the far bank.</span><span id="fly-count" hidden></span><button id="route-assist" type="button" aria-pressed="false" title="Toggle full crossing assistance">Assist off</button></div>
 <div class="burrow-route-list" aria-label="Choose a route">
 <button id="burrow-tunnel" type="button"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 18V12a12 10 0 0 1 24 0v6h-6v-6a6 5 0 0 0-12 0v6z"/></svg><span id="burrow-left-name">Root tunnel</span><small id="burrow-tunnel-hint">Low and narrow</small></button>
 <button id="burrow-mud" type="button"><svg viewBox="0 0 28 20" aria-hidden="true"><path d="M2 4h24M5 10h17M2 16h24"/></svg><span id="burrow-right-name">Mud crossing</span><small id="burrow-mud-hint">Needs wide feet</small></button>
@@ -64,7 +79,6 @@
 <button type="button" class="body-page" id="body-next" aria-label="Next torsos" aria-controls="body-options"><span aria-hidden="true"></span></button>
 </div>
 </fieldset>
-<button class="ui-command" id="wobblet-look" type="button" title="Apply the concept’s proportions, parts and colour. Undo restores your draft." hidden>Use Wobblet look</button>
 <div class="piece-choices">
 <fieldset class="piece-choice" id="head-piece"><legend class="body-caption">Head <span class="choice-label"></span></legend>
 <div class="body-chooser"><button type="button" class="body-page" aria-label="Previous heads" aria-controls="head-piece-options" disabled><span aria-hidden="true"></span></button>
@@ -105,7 +119,7 @@
 </div>
 <label for="head-range" class="range">HEAD SIZE <output id="head-val">100%</output></label><input id="head-range" type="range" min="75" max="135" value="100">
 <fieldset><legend>MARKINGS</legend><div class="part-options"><button data-part="marks" data-value="Freckles" aria-pressed="true">Freckles</button><button data-part="marks" data-value="Stripe" aria-pressed="false">Stripe</button><button data-part="marks" data-value="Plain" aria-pressed="false">Plain</button></div></fieldset></div>
-<div data-maker-panel="colour" hidden><div id="full-colours"></div><fieldset class="trail-colours"><legend>Trail pigments</legend><div id="trail-pigments"></div><small>Discover both routes in a habitat to unlock its pigment.</small></fieldset><label for="pigment-strength" class="range tint-note">PIGMENT <output id="pigment-val">55%</output></label><input id="pigment-strength" type="range" min="0" max="100" value="55"></div>
+<div data-maker-panel="colour" hidden><div id="full-colours"></div><fieldset class="trail-colours"><legend>Trail pigments</legend><div id="trail-pigments"></div><small>Catch 3 fireflies and reach the seed, or clear both routes.</small></fieldset><label for="pigment-strength" class="range tint-note">PIGMENT <output id="pigment-val">55%</output></label><input id="pigment-strength" type="range" min="0" max="100" value="55"></div>
 <div data-maker-panel="gene" hidden>
  <section class="gene-page specimen-save" aria-labelledby="field-kit-tab">
   <p>Name your creature, keep a copy, or take it into the lab.</p>
@@ -129,17 +143,16 @@
   </div></details>
   <details id="inspect-build" class="gene-section"><summary>Field notes</summary><div class="gene-details gene-notes">
    <dl><dt>Height</dt><dd id="inspect-height"></dd><dt>Width</dt><dd id="inspect-width"></dd><dt>Feet</dt><dd id="inspect-feet"></dd><dt>Weight spread</dt><dd id="inspect-bearing"></dd><dt>Grip</dt><dd id="inspect-grip"></dd></dl>
-   <div class="gene-actions"><button id="campaign-journal" type="button">Trail journal</button></div>
-  </div></details>
-  <details class="gene-section"><summary>Display and sound</summary><div class="gene-details gene-settings">
-   <div class="preference-range"><label for="scanlines-preference">Scanlines</label><output id="scanlines-value" for="scanlines-preference">System</output><input id="scanlines-preference" type="range" min="0" max="3" step="1" value="3" aria-valuetext="System"></div>
-   <div class="preference-range"><label for="motion-preference">Motion</label><output id="motion-value" for="motion-preference">System</output><input id="motion-preference" type="range" min="0" max="2" step="1" value="2" aria-valuetext="System"></div>
-   <button id="crt-toggle" type="button" aria-pressed="true" title="Toggle CRT distortion and scan lines">CRT effect</button><button id="sound-toggle" type="button" aria-pressed="false">Sound off</button><button id="music-toggle" type="button" aria-pressed="true">Music on</button><button id="haptics-toggle" type="button" aria-pressed="false">Haptics off</button>
+   <div class="gene-actions"><button id="campaign-journal" type="button">Habitats &amp; journal</button></div>
   </div></details>
  </section>
 </div></div>
 
-<div class="workshop-history" role="group" aria-label="Build history"><button id="build-undo" type="button" disabled>Undo</button><button id="build-redo" type="button" disabled>Redo</button></div><div class="specimen-readout"><span id="creator-status" role="status">Draft / local collection</span></div>
+<div class="workshop-history" role="group" aria-label="Build history">
+ <button id="shuffle-specimen" type="button" class="ui-command"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2" y="2" width="14" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M5 5h2v2H5zm6 0h2v2h-2zM8 8h2v2H8zm-3 3h2v2H5zm6 0h2v2h-2z"/></svg>Random</button>
+ <button id="build-undo" type="button" disabled>Undo</button><button id="build-redo" type="button" disabled>Redo</button>
+</div>
+<div class="specimen-readout"><span id="creator-status" role="status"></span></div>
 <section id="rig-panel" aria-labelledby="rig-toggle">
 <div class="rig-tool-row" role="group" aria-label="Anatomy tools">
 <button id="rig-spine" type="button" aria-pressed="true">Spine</button>
@@ -174,7 +187,7 @@
 <div class="rig-footer" role="group" aria-label="Whole-creature actions"><button id="rig-reset" type="button">Reset anatomy</button><button id="rig-walk" type="button">Walk test</button></div>
 </section>
 </aside></div>
-<div class="game-dock"><div class="dock-utilities" role="group" aria-label="Workshop shortcuts"><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide" class="ui-command">Field guide</button><button id="game-modes-open" type="button" aria-haspopup="dialog" aria-controls="game-modes" class="ui-command">Modes</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden class="ui-command">Compare last run</button></div><div class="dock-primary"><div class="dock-build"><button id="shuffle-specimen" type="button" class="ui-command">⚄ RANDOM</button><button type="button" id="open-evolution-lab" class="ui-command" aria-label="Evolution Lab" aria-haspopup="dialog" aria-controls="evolution-lab"><span class="dock-lab-full">Evolution Lab</span><span class="dock-lab-short" aria-hidden="true">Lab</span></button></div><div class="dock-main"><button id="wander" type="button" aria-pressed="false" title="Take this creature to the playground" class="ui-command">Playground</button><button id="hatch" data-tone="primary" type="button" class="ui-command primary" disabled>▶ HATCH</button></div></div></div>
+<div class="game-dock"><div class="dock-utilities" role="group" aria-label="Workshop shortcuts"><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide" class="ui-command"><span class="guide-full">Field </span>Guide</button><button id="game-modes-open" type="button" aria-haspopup="dialog" aria-controls="game-modes" class="ui-command">Modes</button><button id="wild-open" type="button" class="ui-command" aria-haspopup="dialog" aria-controls="wild-picker">Courses</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden class="ui-command" aria-label="Compare last run">Compare</button></div><div class="dock-primary"><div class="dock-build"><button type="button" id="open-evolution-lab" class="ui-command" aria-label="Evolution Lab" aria-haspopup="dialog" aria-controls="evolution-lab"><span class="dock-lab-full">Evolution Lab</span><span class="dock-lab-short" aria-hidden="true">Lab</span></button></div><div class="dock-main"><button id="wander" type="button" aria-pressed="false" title="Take this creature to the playground" class="ui-command">Playground</button><button id="hatch" data-tone="primary" type="button" class="ui-command primary" disabled><img src="./glow-seed.svg" alt=""><span><strong id="hatch-action">Hatch</strong><small id="hatch-place">Flooded Burrow</small></span></button></div></div></div>
 <section id="evolution" aria-labelledby="trial-title">
 <div class="trial-top"><div><div class="eyebrow">FIELD NOTES / 02</div><h2 id="trial-title">The tidewalk trials</h2><p>Choose a body above. Six generations try the same course; each starts from the best gait so far.</p></div>
 <div class="trial-actions ui-actions"><button id="trial-start" data-tone="primary" class="ui-command primary" type="button">▶ Run evolution</button><button id="trial-step" type="button" hidden class="ui-command">Pause</button><button id="trial-replay" type="button" disabled class="ui-command">Replay winner</button><button id="trial-reset" type="button" hidden class="ui-command">Back to habitat</button></div></div>
@@ -184,20 +197,19 @@
 <p id="trial-note" role="status" aria-live="polite">Try your creature as it is, then change its leg length and run again. Distance, slipping and balance all count.</p>
 </section><footer aria-label="Controls"><span><b>MOVE</b> WASD / arrows <small>·</small> click or tap the habitat</span><span><b>GOAL</b> Collect three glow seeds</span></footer><dialog id="evolution-lab" aria-labelledby="lab-title" class="ui-dialog">
 <section class="lab-shell">
-  <header class="ui-dialog-head lab-top"><div><h2 id="lab-title">Evolution Lab</h2><p>Try your variants on the same route as their parent.</p></div><button id="lab-close" type="button" class="ui-command">Close</button></header>
-  <nav class="lab-pages" aria-label="Evolution Lab sections"><button type="button" aria-pressed="true" data-lab-page="bench" aria-controls="lab-bench">Breed &amp; test</button><button type="button" aria-pressed="false" data-lab-page="journal" aria-controls="lab-journal-view">Lineage</button></nav>
+  <header class="ui-dialog-head lab-top"><div><h2 id="lab-title">Evolution Lab</h2><p>Test builds here without changing your expedition.</p></div><button id="lab-close" type="button" class="ui-command">Close</button></header>
+  <nav class="lab-pages" aria-label="Evolution Lab sections"><button type="button" aria-pressed="true" data-lab-page="bench" aria-controls="lab-bench">Compare builds</button><button type="button" aria-pressed="false" data-lab-page="journal" aria-controls="lab-journal-view">Lineage</button></nav>
   <p id="lab-log" class="lab-status" role="status"></p>
   <div id="lab-bench" data-lab-section="bench">
-   <div class="lab-workflow">
-    <section class="lab-step"><h3>Breed</h3><div class="lab-fields"><label class="lab-brief">What should change?<input id="lab-brief" class="ui-input" maxlength="140" placeholder="e.g. wider feet for mud"></label>
-  </div><details class="lab-inheritance"><summary>Keep parts from the parent</summary><fieldset class="lab-locks"><legend>Parts to keep</legend><label><input type="checkbox" value="body" name="lab-lock"> Body</label><label><input type="checkbox" value="head" name="lab-lock"> Head</label><label><input type="checkbox" value="legs" name="lab-lock"> Legs</label><label><input type="checkbox" value="colour" name="lab-lock"> Colour</label></fieldset></details>
-  <button type="button" data-lab-run id="lab-breed" data-tone="primary">Breed variants</button></section>
-    <section class="lab-step"><h3>Test a route</h3><div class="lab-fields lab-route-fields"><label>Habitat<select id="lab-stage"></select></label>
-    <label>Route<select id="lab-route"></select></label></div>
-     <button type="button" data-lab-run id="lab-test">Test creatures</button>
-    </section>
-   </div>
-   <section id="lab-candidates" aria-label="Parent and children"></section>
+   <section class="lab-quick-controls" aria-label="Test route">
+    <div class="lab-fields lab-route-fields"><label>Habitat<select id="lab-stage"></select></label><label>Route<select id="lab-route"></select></label></div>
+    <button type="button" data-lab-run id="lab-quick-run" class="lab-primary" data-tone="primary">Test 3 variants</button>
+   </section>
+   <section id="lab-candidates" aria-label="Current build and variants"></section>
+   <details class="lab-share lab-manual"><summary>Manual variants</summary><p>Write a brief, lock traits, or generate first and test later.</p><div class="lab-fields"><label class="lab-brief">What should change?<input id="lab-brief" class="ui-input" maxlength="140" placeholder="e.g. wider feet for mud"></label></div>
+    <details class="lab-inheritance"><summary>Keep parts from the parent</summary><fieldset class="lab-locks"><legend>Parts to keep</legend><label><input type="checkbox" value="body" name="lab-lock"> Body</label><label><input type="checkbox" value="head" name="lab-lock"> Head</label><label><input type="checkbox" value="legs" name="lab-lock"> Legs</label><label><input type="checkbox" value="colour" name="lab-lock"> Colour</label></fieldset></details>
+    <div class="lab-commands ui-actions"><button type="button" data-lab-run id="lab-breed">Generate variants</button><button type="button" data-lab-run id="lab-test">Test current set</button></div>
+   </details>
    <details class="lab-share lab-advanced"><summary>Advanced trials</summary>
     <p>Try different footwork or let the Local Director run several trials.</p><div class="lab-fields"><label>Footwork for comparisons<select id="lab-footwork"><option value="ordinary">Ordinary</option><option value="cautious">Cautious footholds</option><option value="quick-steps">Quick steps</option></select></label>
     </div><label class="lab-crouch-option"><input type="checkbox" id="lab-director-crouch"> Let Local Director test crouching</label>
@@ -218,17 +230,22 @@
 <dialog id="expedition-journal" aria-labelledby="expedition-title" class="ui-dialog">
 <div class="journal-frame">
  <header class="ui-dialog-head journal-top">
-  <div><span id="expedition-count">EXPEDITION · 0 / 3</span><h2 id="expedition-title">Trail journal</h2></div>
-  <button id="expedition-close" type="button" aria-label="Close trail journal" autofocus class="ui-command">Close</button>
+  <h2 id="expedition-title" class="ui-title">Choose a habitat</h2>
+  <button id="expedition-close" type="button" class="ui-command">Close</button>
  </header>
- <div class="journal-scroll ui-scroll" tabindex="0" aria-label="Expedition stops">
-  <p id="expedition-copy">Find a glow seed in each habitat.</p>
-  <ol id="expedition-entries"></ol>
-  <p id="expedition-rewards"></p>
+ <div class="journal-scroll ui-scroll">
+  <div class="picker-cards" id="habitat-cards"></div>
+  <div class="journal-records" id="journal-records" hidden>
+   <p id="expedition-copy"></p>
+   <ol id="expedition-entries"></ol>
+   <p id="expedition-rewards"></p>
+   <button class="ui-command" type="button" id="journal-courses">Race the wild courses</button>
+  </div>
  </div>
  <footer class="journal-footer">
+  <button class="ui-command picker-action" id="journal-toggle" type="button" data-tone="primary" aria-controls="journal-records" aria-expanded="false"><strong>Trail journal</strong><span class="picker-value" id="expedition-count"></span></button>
   <p id="expedition-saving" role="status">Progress saved on this device.</p>
-  <button id="expedition-workshop" type="button">Back to workshop</button>
+  <button id="expedition-workshop" class="ui-command" type="button">Back to workshop</button>
  </footer>
 </div>
 </dialog>
@@ -236,6 +253,7 @@
 <header class="ui-dialog-head lab-top"><div><span class="lab-kicker">PRIMORDIAL / CHOOSE A MODE</span><h2 id="mode-menu-title">Where to?</h2></div><button type="button" id="game-modes-close" class="ui-command">Close</button></header>
 <div class="game-modes-grid">
 <button id="mode-expedition" type="button"><strong>Expedition</strong><small>Cross three habitats and record discoveries.</small></button>
+<button id="mode-wild" type="button"><strong>Wild Courses</strong><small>Race through flowers, bounce over logs and ride the rapids.</small></button>
 <button id="mode-roam" type="button"><strong>Free Walk</strong><small>Open sandbox: three discovery spots and a practice jump rail.</small></button>
 <button id="mode-jumpyard" type="button"><strong>Jump Marsh</strong><small>Clear three rising ledges in the jump trial.</small></button>
 <button id="mode-evolution" type="button"><strong>Evolution Lab</strong><small>Compare creatures, footwork and recorded trials.</small></button>
@@ -246,12 +264,17 @@
  <section class="lab-shell">
   <header class="ui-dialog-head lab-top"><div><h2 id="settings-title">Settings</h2></div><button id="game-settings-close" type="button" class="ui-command" autofocus>Close</button></header>
   <div id="game-data-options" class="game-data-options">
+  <section aria-label="Display and sound" class="display-settings">
+   <div class="preference-range"><label for="scanlines-preference">Scanlines</label><output id="scanlines-value" for="scanlines-preference">System</output><input id="scanlines-preference" type="range" min="0" max="3" step="1" value="3" aria-valuetext="System"></div>
+   <div class="preference-range"><label for="motion-preference">Motion</label><output id="motion-value" for="motion-preference">System</output><input id="motion-preference" type="range" min="0" max="2" step="1" value="2" aria-valuetext="System"></div>
+   <button id="crt-toggle" type="button" aria-pressed="true" title="Toggle CRT distortion and scan lines">CRT effect</button><button id="sound-toggle" type="button" aria-pressed="false">Sound off</button><button id="music-toggle" type="button" aria-pressed="true">Music on</button><button id="haptics-toggle" type="button" aria-pressed="false">Haptics off</button>
+  </section>
    <button id="game-data-open" type="button" class="ui-command" data-tone="danger">Clear game data</button>
    <p>Start over in this browser. Display and sound preferences stay the same.</p>
   </div>
   <div id="game-data-confirm" class="game-data-options" hidden>
    <h3>Start over?</h3>
-   <p>This permanently deletes your saved creatures, expedition progress, discoveries, custom course and evolution history in this browser. Exported files are unaffected.</p>
+   <p>This permanently deletes your saved creatures, expedition progress, discoveries, course times, custom course and evolution history in this browser. Exported files are unaffected.</p>
    <div class="game-data-actions">
     <button id="game-data-cancel" type="button" class="ui-command">Cancel</button>
     <button id="game-data-clear" type="button" class="ui-command" data-tone="danger">Clear and restart</button>
@@ -275,4 +298,4 @@
   <footer class="guide-controls ui-actions"><button type="button" id="guide-prev">Previous</button><button type="button" id="guide-next">Next</button></footer>
  </div>
 </dialog>
-</main><script type="module" src="./engine.mjs"></script><script type="module" src="./field-guide.mjs"></script></body></html>
+</main><script type="module" src="./field-guide.mjs"></script></body></html>

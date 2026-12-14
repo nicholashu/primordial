@@ -30,23 +30,36 @@ function trioAnchor(head,sockets){
  result??={at:[x,y,z],pitch:0};
  foreheads.set(head,result);return result;
 }
+const eyeSeats=new WeakMap();
+function seatEyes(head){
+ if(eyeSeats.has(head))return eyeSeats.get(head);
+ const {eye,mid}=head.sockets;
+ const seat=([x,y,z])=>{
+  const front=frontOfHead(head,x,y);
+  return [x,y,Number.isFinite(front)?front+.006:z];
+ };
+ // Seat the large central eye by its lower rim so a sloping brow can't bury the pupil.
+ const anchors={eye:seat(eye),mid:at(seat(at(mid,0,-.055)),0,.055,-.014)};
+ eyeSeats.set(head,anchors);
+ return anchors;
+}
 export function eyePlacements(sockets,style,head){
- const {eye,mid}=sockets;
+ const {eye,mid}=head?seatEyes(head):sockets;
+ const yaw=head?.sockets.gaze??.39;
  const sideEye=side=>[side*eye[0],eye[1],eye[2]];
- if(style==='Cyclops')return [{at:mid,yaw:0,scale:[1.22,1.22,1.22]}];
+ if(style==='Cyclops')return [{at:mid,yaw:0,scale:[1.15,1.14,1.06]}];
  if(style==='Trio')return [
-  ...[-1,1].map(side=>({at:at(sideEye(side),0,-.018,.012),yaw:side*.84,scale:[.68,.70,.76]})),
-  {...trioAnchor(head,sockets),yaw:0,scale:[.72,.76,.78]},
+  ...[-1,1].map(side=>({at:sideEye(side),yaw:side*yaw,scale:[.68,.70,.76]})),
+  {...trioAnchor(head,sockets),yaw:0,scale:[.64,.68,.72]},
  ];
  return [-1,1].map(side=>{
   const base=sideEye(side);
   if(style==='Snail'){
-   const root=at(base,-side*.055,.020,-.043),tip=at(base,side*.047,.305,.085);
+   const root=at(base,-side*.035,-.094,-.083),tip=at(base,side*.05,.254,.054);
    return {at:tip,yaw:side*.18,scale:[.85,.90,.88],stalk:{root,tip:at(tip,0,-.027,-.016)}};
   }
-  if(style==='Puppy')return {at:at(base,side*.019,.018,.023),yaw:side*.68,scale:[1.28,1.35,1.19]};
-  if(style==='Tiny')return {at:at(base,-side*.016,.003,.012),yaw:side*.82,scale:[.48,.53,.72]};
-  return {at:base,yaw:side*.91,scale:[1,1,1]};
+  const scale=style==='Puppy'?[1.17,1.19,1.12]:style==='Tiny'?[.57,.59,.66]:[1,1,1];
+  return {at:base,yaw:side*(style==='Puppy'?yaw*.58:yaw*.78),scale};
  });
 }
 export function positionEye([x,y,z],eye,squeeze=1){
@@ -54,7 +67,6 @@ export function positionEye([x,y,z],eye,squeeze=1){
  const yy=y*sy*squeeze,zz=z*sz*c-x*sx*s;
  const cp=Math.cos(eye.pitch??0),sp=Math.sin(eye.pitch??0);
  return at(eye.at,x*sx*c+z*sz*s,yy*cp-zz*sp,yy*sp+zz*cp);
-
 }
 export function eyeStalk({root,tip}){
  const vertices=[],faces=[],n=6;

@@ -4,9 +4,9 @@ import {specimen,FORMS} from './creator.mjs';
 // size, stride and parts that the game physics reads.
 const profiles={
  tunnel:[
-  ['Slink',{height:.75,size:.79,head:.79,stride:.08,marks:'Plain'}],
-  ['Root Scout',{height:.76,size:.75,head:.84,stride:.03,headPiece:'head-gecko',tailPiece:'tail-gecko'}],
-  ['Moss Crawler',{form:9,height:.75,size:.77,head:.75,stride:.16,headPiece:'head-frog',backPiece:'back-none',crest:'Sprouts'}],
+  ['Slink',{form:0,height:.85,size:.75,head:1.1,stride:.07,headPiece:'head-frog',tailPiece:'tail-gecko',backPiece:'back-none',pal:2,marks:'Freckles'}],
+  ['Root Scout',{height:.78,size:.78,head:.91,stride:.35,legPiece:'legs-stilt',tailPiece:'tail-gecko',backPiece:'back-none',pal:0,marks:'Freckles'}],
+  ['Moss Crawler',{height:.80,size:.78,head:1,stride:.22,crest:'Leaves',backPiece:'back-wings',tailPiece:'tail-gecko',pal:4,marks:'Freckles'}],
  ],
  crosswind:[
   ['Moon Slink',{height:.75,size:.75,head:.75,stride:0,crest:'None',backPiece:'back-none'}],
@@ -25,7 +25,7 @@ const profiles={
  ],
  ridge:[
   ['Thin Stride',{size:.75,legPiece:'legs-plank',head:.82,crest:'None'}],
-  ['Crag Scout',{size:.75,legPiece:'legs-gecko',head:.79,tailPiece:'tail-gecko',marks:'Stripe'}],
+  ['Crag Scout',{size:.75,legPiece:'legs-pads',head:.79,tailPiece:'tail-gecko',marks:'Stripe'}],
   ['Ledge Runner',{form:9,size:.75,headPiece:'head-gecko',head:.77,legPiece:'legs-plank',backPiece:'back-none'}],
  ],
  scree:[
@@ -101,7 +101,7 @@ export function generateVariants(parent,{brief='',seed=1,locks=[]}={}){
  const used=new Set([signature(base)]),choices=colours[intent],paletteStart=Math.floor(rng()*choices.length);
  return profiles[intent].map(([label,recipe],i)=>{
   const patch={...recipe};
-  patch.pal=focus??choices[(paletteStart+i)%choices.length];
+  patch.pal=focus??recipe.pal??choices[(paletteStart+i)%choices.length];
   patch.pigment=round(Math.min(1,Math.max(0,base.pigment+[-.15,.04,.2][i]+(rng()-.5)*.045)));
   let proposal={...base};
   for(const group of open)for(const key of groups[group])if(key in patch)proposal[key]=patch[key];

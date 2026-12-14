@@ -1,32 +1,113 @@
-# Primordial: Creature Lab
+<p align="center">
+  <img src="dist/glow-seed.svg" width="48" alt="">
+</p>
 
-Build a small creature using interlocking low-poly parts, then take it on a three-habitat expedition. Find a glow seed in each habitat to unlock the next one. The trail journal records discovered routes and the first winning build for each new route. You can replay unlocked habitats, reuse a winning creature, and earn a workshop seed lamp by completing the expedition.
+<h1 align="center">Primordial · Creature Lab</h1>
 
-1. **Flooded Burrow:** fit through a low root tunnel or spread your weight on the mud.
-2. **Reedwater Causeway:** keep a narrow, balanced stance for a ridge, or bring enough broad feet to wade through deeper reeds.
-3. **Moonroot Pass:** build low enough for the moonstone arch or give your creature feet that can grip loose scree.
+<p align="center">
+  Grow a creature that fits through a root tunnel, walks on mud or outruns the tide.
+</p>
 
-Choose a route to walk to the entrance. Toggle Assist on for a full guided attempt, or cross yourself by tapping terrain or using WASD, arrow keys or the on-screen directional pad. Use the two camera buttons or drag the terrain to orbit without moving the creature. Use **Crouch** or **C** to duck under a low roof; it slows walking and does not change width or foot grip. Open **Compare last run** in the Workshop to see the previous crossing build next to your draft. When you get stuck, choose **Edit Creature** and try again from the same bank. There is no timer or score in the expedition. The workshop’s **Auto-walk** and **Evolve** are separate sandbox and gait experiments, not campaign gates.
+<p align="center">
+  <strong><a href="https://primordial-creature-lab.nick-hu.chatgpt.site">Play Primordial</a></strong>
+  · <a href="#first-crossing">First crossing</a>
+  · <a href="#wild-courses">Wild courses</a>
+  · <a href="#run-locally">Run locally</a>
+</p>
 
-## The creator
+[![Wobblet in the Workshop, with torso, head and leg choices on the right](docs/screenshots/workshop.jpg)](https://primordial-creature-lab.nick-hu.chatgpt.site)
 
-The ten torsos and the head, leg, tail and back pieces are individually authored JSON meshes. Swap parts without resetting the rest of the creature. **Body → Edit Anatomy** adds an editable spine and independent or mirrored legs. Tap **Chomp** in the workshop to preview the articulated mouth. Stance feet use world-space anchors, and turns schedule lifted steps toward the new heading. This is procedural animation, not full rigid-body physics.
+## First crossing
 
-The expedition saves unlocked habitats, the most recent route chosen for each seed and the working creature in this browser. Reloading resumes at the next unfinished habitat, not at the exact position mid-crossing. The creature collection is separate and holds up to 32 named designs. Neither save is synced to another browser or account. No API key or external runtime dependency is required.
+Start with Wobblet and choose **Hatch**. The glow seed is on the far bank of Flooded Burrow. You can duck through the roots on the left or try the mud on the right.
 
-## Evolution Lab
+1. **Pick a route.** Your creature walks to the entrance. Turn on **Assist** first to watch it attempt the whole crossing.
+2. **Watch where it gets stuck.** If its head clips the roof, try **Crouch**. If its feet sink, choose **Edit creature** and fit **Webbed paddles** under **Body → Legs**.
+3. **Reach the seed.** The next habitat opens and the **Trail Journal** keeps the first creature to clear each route.
 
-Enter a brief and lock the traits you want to keep. The offline generator proposes editable designs from the same parts as the workshop. You can run parent and child through the same route, replay the result, fork an ancestor, or export a specimen recipe. Trials have a separate browser-local journal. Free Walk has three optional discoveries; different builds reach them at different speeds.
+| Habitat | Left route | Right route |
+| --- | --- | --- |
+| Flooded Burrow | **Root Tunnel** · Keep your head low. | **Mud Crossing** · Spread your weight over broad feet. |
+| Reedwater Causeway | **Narrow Ridge** · Keep a slim, balanced stance. | **Deep Reeds** · Try a lighter body with more feet. |
+| Moonroot Pass | **Moonroot Tunnel** · Lower the spine to fit under the arch. | **Scree Steps** · Fit digging claws for grip. |
 
-The browser's Local Director runs a bounded comparison on campaign physics and checks its winning candidate against the parent on a second route. For a headless run: `node tools/director-cli.mjs --seed=42 --trials=8`. An optional local Ollama adviser can be connected via the CLI; the browser never asks for a provider key. Course Builder can place a spawn and glow seed, mix any two crossings, test two reference creatures or launch your custom course in the same third-person view. Playtests do not change expedition saves. The browser remembers completed Local Director runs even if a reload cuts the experiment short.
+For a new pigment, clear both routes in a habitat or switch off Assist, collect all three fireflies on one route and finish the crossing. Equip your reward in **Colour**.
 
-## Run and verify
+| Flooded Burrow | Canopy Bounce |
+| :---: | :---: |
+| ![Two routes to the glow seed in Flooded Burrow](docs/screenshots/flooded-burrow.jpg) | ![Wobblet approaching the first logs and springy red mushrooms](docs/screenshots/canopy-bounce.jpg) |
+
+## Wild courses
+
+Open **Courses** in the Workshop. All three races are available from the start. The clock starts when you move.
+
+| Course | Distance | How to go faster |
+| --- | ---: | --- |
+| Bloom Run | 26 m | Steer through six flower rings to chain speed boosts. |
+| Canopy Bounce | 28 m | Land on red mushroom caps to spring over fallen logs. |
+| Tideglass Rapids | 32 m | Chase the moving rings. Jump the reefs to escape the current while airborne. |
+| **Wild Circuit** | **86 m** | Run all three back to back on a single clock. |
+
+Broad feet help resist the current in Tideglass Rapids. Each race has its own personal best and leaves your expedition progress untouched.
+
+## Controls
+
+| Action | Keyboard | Mouse or touch |
+| --- | --- | --- |
+| Move | `WASD` or arrow keys | Tap the ground or use the directional pad |
+| Jump | `Space` or `J` | Choose **Jump** |
+| Duck under a low roof | `C` | Choose **Crouch** |
+| Look around | | Drag the terrain or use the camera buttons |
+
+## Workshop and Evolution Lab
+
+Choose one of ten torsos, swap parts, then open **Anatomy** to bend the spine or place individual legs. Tap the portrait in **Field Kit** to cycle through poses for your Field Card.
+
+To see what a change actually does, open **Evolution Lab**, choose a habitat and route, then select **Test 3 variants**. Compare each attempt with your current creature. **Replay** shows where a build struggled. **Use in Workshop** lets you keep editing the one you like.
+
+- **Manual variants** lets you describe a change and lock parts you want to keep.
+- **Advanced trials** compares footwork and offers coaching.
+- **Lineage** holds saved trials, the evolution tree and journal backups.
+- **Course Builder** lets you mix routes, move the spawn and seed, test two reference creatures and play your crossing in 3D.
+
+> **Saves stay in this browser.** The expedition resumes at the next unfinished habitat. Your collection holds up to 32 named creatures. Export favourites and download a journal backup before changing browsers or clearing site data.
+
+## Run locally
+
+The game uses WebGL with a software fallback. It runs entirely in the browser, with no account or API key required by the game. The hosted site keeps its own access settings.
+
+For the fast build, install dependencies once, bundle the game and serve `build/`. Open [localhost:8000](http://localhost:8000/).
+
+```sh
+npm ci
+npm run build
+python3 -m http.server 8000 --directory build
+```
+
+Run `npm run build` after edits. To work directly on the source without bundling, serve `dist/` instead.
 
 ```sh
 python3 -m http.server 8000 --directory dist
-node --test
 ```
 
-The game uses WebGL with a software renderer fallback. The optional CRT setting bends the picture and maps terrain taps through the inverse distortion. All static assets live in `dist/`. To rebuild the modular assets, run `node art/build-torsos.mjs && node art/build-parts.mjs`.
+<details>
+<summary><strong>Development and release checks</strong></summary>
 
-Release checks: a fresh run through all three habitats; alternate routes; camera drag and button orbit; turning and planted feet; phone-width controls; save/reload and replay; a clean console and complete asset bundle.
+The [mesh generators](art/) produce the JSON parts in [dist/](dist/). The renderer plants feet in world space and lifts them into position as the creature turns. The optional CRT effect maps taps back through the screen curvature.
+
+```sh
+# Regenerate the creature meshes after editing the art
+node art/build-torsos.mjs && node art/build-parts.mjs
+
+# Run the test suite
+node --test
+
+# Compare builds with the Local Director
+node tools/director-cli.mjs --seed=42 --trials=8
+```
+
+The Local Director compares a candidate with its parent on a second route. The CLI can also use an optional local Ollama adviser. See the [playtest guide](docs/assistant-playtest.md) and [movement policies](docs/movement-policies.md).
+
+Before release, check both routes in each habitat, turning and planted feet, camera controls, phone layouts, save and reload, replay, the browser console and the complete static bundle.
+
+</details>

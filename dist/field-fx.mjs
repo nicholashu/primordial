@@ -2,6 +2,9 @@ import {makeFieldScore} from './field-score.mjs';
 const STORAGE_KEY = 'primordial.field-fx.v1';
 // [start pitch, end pitch, seconds, offset seconds, waveform, peak gain]
 const THEMES = {
+  fly1: [[523, 659, .14, 0, 'sine', .085]],
+  fly2: [[659, 784, .14, 0, 'sine', .085]],
+  fly3: [[784, 1047, .18, 0, 'sine', .085], [1318, 1568, .16, .07, 'sine', .05]],
   bonk: [[152, 55, .18, 0, 'triangle', .18], [494, 110, .055, 0, 'sine', .07]],
   mud: [[110, 62, .08, 0, 'sine', .11], [240, 380, .07, .028, 'sine', .06]],
   scree: [[170, 102, .05, 0, 'triangle', .055], [310, 150, .035, .031, 'triangle', .045], [220, 95, .05, .055, 'triangle', .04]],

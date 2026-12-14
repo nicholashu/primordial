@@ -44,17 +44,7 @@ function print(part,floor){
  if(footprints.has(part))return footprints.get(part);
  const points=part.vertices.filter(p=>p[1]<floor+.071);
  const extent=i=>Math.max(...points.map(p=>p[i]))-Math.min(...points.map(p=>p[i]));
- const info={x:extent(0),z:extent(2)};
- if(part.id==='legs-wobblet'){
-  // Its six lowest points are the actual contact polygon. The bounding box
-  // overestimates the contact along all four clipped corners.
-  const pad=points.filter(p=>p[1]<floor+.001);
-  info.area=Math.abs(pad.reduce((sum,p,i)=>{
-   const q=pad[(i+1)%pad.length];
-   return sum+p[0]*q[2]-q[0]*p[2];
-  },0))*.5;
- }
-footprints.set(part,info);return info;
+ const info={x:extent(0),z:extent(2)};footprints.set(part,info);return info;
 }
 export function burrowTraits(pieces,d){
  if(!pieces)return {height:1.52,width:1.10,bearing:.24,tunnel:false,mud:false,ridge:false,reeds:false,crosswind:false,scree:false,balanced:false};
@@ -67,10 +57,10 @@ export function burrowTraits(pieces,d){
  let axial=Math.max(...rear.map(p=>Math.abs(p[2]))),width=Math.max(...rear.map(p=>Math.abs(p[0])),...head.vertices.map(p=>Math.abs(p[0])*d.head)),area=0,grip=0;
  for(const leg of rig.legs){
   const foot=print(leg.part,leg.floor),span=foot.x*leg.length,depth=foot.z*leg.length;
-  const soleArea=foot.area==null?span*depth:foot.area*leg.length**2;
+  const soleArea=span*depth;
   area+=soleArea;
   // Broad soil-spreading feet are not necessarily good at gripping loose stone.
-  const traction={'legs-plank':.81,'legs-wobblet':.81,'legs-web':.28,'legs-stilt':.76,'legs-crab':1.68,'legs-gecko':.97,'legs-digger':1.9,'legs-pads':.64,'legs-turtle':.88};
+  const traction={'legs-plank':.81,'legs-web':.28,'legs-stilt':.76,'legs-crab':1.68,'legs-gecko':.97,'legs-digger':1.9,'legs-pads':.64,'legs-turtle':.88};
   grip+=Math.sqrt(soleArea)*(traction[leg.part.id]??.7);
   width=Math.max(width,Math.abs(leg.foot[0])+span*.5);
   axial=Math.max(axial,Math.abs(leg.foot[2])+depth*.5);

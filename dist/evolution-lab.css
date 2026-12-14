@@ -136,3 +136,38 @@ body[data-lab-replay=on] #burrow-hud,body[data-lab-replay=on] .touch,body[data-l
 
 .lab-replay-manage{grid-column:1/-1;color:#d2bbdf;font: .69rem/1.3 var(--pixel)}
 .lab-replay-manage summary{cursor:pointer;padding-block:4px}.lab-replay-manage p{margin:2px 0 6px}
+
+#evolution-lab .lab-quick-controls{display:grid;grid-template-columns:2fr 1fr;align-items:end;gap:12px}
+#evolution-lab .lab-quick-controls .lab-fields{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+#evolution-lab .lab-manual{margin:14px 0 8px;border-top:1px solid #574568;padding:7px 0}
+#evolution-lab .lab-manual>.lab-fields{max-width:520px;margin-top:9px}
+#evolution-lab .lab-card-parent{border-color:#d8c78f}
+#evolution-lab .lab-card-role{color:#d0adf0;font:var(--ui-type-note) var(--pixel);text-transform:uppercase}
+#evolution-lab .lab-card-parent .lab-card-role{color:#fff0ba}
+#evolution-lab .lab-thumb{height:104px;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 85%,#67457c 0%,#342445 62%,#211735)}
+#evolution-lab .lab-thumb canvas{height:100%;width:100%;object-fit:contain}
+#evolution-lab .lab-card :is(strong,.lab-change){overflow-wrap:anywhere}
+#evolution-lab .lab-card .lab-change{color:#dfcfea}
+#evolution-lab .lab-card-actions button{white-space:normal}
+#evolution-lab .lab-card-actions{display:grid;width:100%}
+#evolution-lab .lab-card:only-child{grid-column:1/-1;display:grid;grid-template-columns:40% 1fr;align-content:center;border-color:#776188}
+#evolution-lab .lab-card:only-child .lab-thumb{grid-row:1/4;height:clamp(98px,18vh,170px)}
+#evolution-lab .lab-card:only-child .lab-card-role{align-self:end}
+#evolution-lab .lab-card:only-child strong{font-size:var(--ui-type-section);align-self:center}
+#evolution-lab .lab-card:only-child .lab-change{font-size:var(--ui-type-label);max-width:34ch}
+@media(max-width:760px){
+ #evolution-lab .lab-quick-controls{grid-template-columns:minmax(0,1fr);gap:8px}
+ #evolution-lab #lab-candidates{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #evolution-lab .lab-thumb{height:78px}
+}
+@media(max-width:450px){
+ #evolution-lab .lab-quick-controls .lab-fields{grid-template-columns:minmax(0,1fr)}
+ #evolution-lab #lab-candidates{grid-template-columns:minmax(0,1fr)}
+ #evolution-lab .lab-card:not(:only-child){display:grid;grid-template-columns:36% minmax(0,1fr);align-items:center}
+ #evolution-lab .lab-card:not(:only-child) .lab-thumb{grid-column:1;grid-row:1/4}
+ #evolution-lab .lab-card:not(:only-child) :is(.lab-card-role,strong,output){grid-column:2}
+ #evolution-lab .lab-card:not(:only-child) :is(.lab-change,.lab-card-actions){grid-column:1/-1}
+ #evolution-lab .lab-card-variant .lab-card-actions{grid-template-columns:minmax(0,1fr) auto}
+ #evolution-lab .lab-card:only-child{grid-template-columns:minmax(0,1fr)}
+ #evolution-lab .lab-card:only-child .lab-thumb{height:92px;grid-row:auto}
+}

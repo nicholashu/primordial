@@ -71,22 +71,13 @@ const models=[];
  }
  models.push(m);
 }
-// Reference Wobblet: a deep chest pulls into a narrow throat below the head.
+// Wobblet: preserve the reference's square-shouldered, narrow-waisted torso and colour faceting.
 {
- const m=mesh(3,'Wobblet',[0,.879,.555],[0,.683,-.834],[0,1.013,-.265],both([.200,.568,.276],[.244,.574,-.553]));
- const section=[[-.43,0],[-.78,.12],[-.97,.31],[-1,.62],[-.84,.86],[-.45,1],[.46,1],[.84,.86],[1,.62],[.97,.31],[.78,.12],[.43,0]];
- const rows=[[-.971,.530,.701,.060],[-.849,.479,.800,.193],[-.620,.409,.915,.329],[-.383,.346,1.004,.410],
- [-.121,.309,1.101,.482],[.116,.284,1.197,.520],[.266,.291,1.189,.512],
- [.384,.352,1.091,.433],[.491,.477,1.030,.286],[.587,.562,1.020,.264],[.668,.635,1.068,.225]];
- const around=section.flatMap((a,i)=>{const b=section[(i+1)%section.length],p=section[(i+section.length-1)%section.length],n=section[(i+2)%section.length];
-  return [a,a.map((x,k)=>(x+b[k])*.34+(9*x+9*b[k]-p[k]-n[k])*.32/16)];});
- const ribs=rows.flatMap((a,i)=>{
-  if(i===rows.length-1)return [a];
-  const b=rows[i+1],p=rows[Math.max(0,i-1)],n=rows[Math.min(rows.length-1,i+2)];
-  return [a,a.map((x,k)=>k===0?(x+b[k])*.5:(9*x+9*b[k]-p[k]-n[k])/16)];
- });
- loft(m,ribs.map(([z,lo,hi,w])=>around.map(([x,y])=>[w*x,lo+(hi-lo)*y,z])),
-  (_j,i)=>i===0||i>=20?2:i<=2||i>=18?1:0);
+ const m=mesh(3,'Wobblet',[0,1.073,.60],[0,.745,-.965],[0,1.085,-.22],both([.254,.875,.34],[.264,.854,-.66]));
+ const rows=[[-1.045,.69,.80,.063],[-.93,.65,.947,.20],[-.72,.575,1.083,.334],[-.40,.59,1.122,.394],
+ [-.115,.616,1.061,.374],[.145,.65,1.022,.303],[.36,.739,1.136,.262],[.60,.932,1.277,.253]];
+ const islands=[[1,2],[2,3],[2,7],[3,2],[3,8],[4,4],[5,3],[5,6],[6,2],[6,7]];
+ swept(m,rows,(j,i,k)=>i===0||i===9?2:islands.some(([a,b])=>a===j&&b===i)&&(k===1||!((j+i)%3))?7:i===1&&j>1?1:0);
  models.push(m);
 }
 // Tortoise: rim, smooth carapace and dark plastron are separate elements with a crown carved in pentagons.

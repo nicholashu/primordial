@@ -6,6 +6,7 @@ export const GUIDE_ENTRIES=Object.freeze([
    'Choose a torso, head, and legs in Body. Try a different tail or back in Details. Drag the creature to see it from another angle.',
    'The Anatomy tab lets you bend the spine and place legs. None of this needs to be perfect before your first outing.',
    'Give it a name in Field Kit and choose Save to keep this design in your local collection.',
+   'Choose Courses to race right away. Try one trail or run all three in Wild Circuit. Tap glowing seeds for speed, bounce on red caps and jump reefs with Space or Jump.',
   ],
  }),
  Object.freeze({
@@ -14,7 +15,7 @@ export const GUIDE_ENTRIES=Object.freeze([
   copy:[
    'Choose a route to move to its entrance. Turn on Assist before choosing if you want the creature to attempt the full crossing. It still has to fit or hold its footing.',
    'For manual movement, tap the ground, use the on-screen arrows, or press WASD or the arrow keys. Manual movement stops the assist. Drag the terrain to orbit without walking.',
-   'Reach the glow seed on the far bank to open the next habitat.',
+   'Reach the glow seed to open the next habitat. With Assist off, steer through or tap all three fireflies on one route before reaching the seed to earn a new colour.',
   ],
  }),
  Object.freeze({
@@ -30,7 +31,7 @@ export const GUIDE_ENTRIES=Object.freeze([
   title:'Compare in Evolution Lab',
   action:'Open Evolution Lab from the Workshop or Field Kit.',
   copy:[
-   'Select a habitat and route, then breed variants or run a comparison. The same local simulation tests each creature, and you can replay the result.',
+   'Pick a route and choose Test 3 variants. Compare each run with your current build. Replay an attempt or choose Use in Workshop to edit a variant.',
    'The expedition saves unlocks, route clears, and the current creature in this browser, not your exact position. Named creatures and saved Lab lineage and trials are separate browser-local collections.',
    'Export creatures or download a journal backup to keep a portable copy. Nothing syncs across browsers.',
   ],

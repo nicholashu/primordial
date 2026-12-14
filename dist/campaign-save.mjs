@@ -27,6 +27,8 @@ function normalize(state){
   route===medals[stage]||crossings.some(row=>row.stage===stage&&row.route===route)||
   (Array.isArray(state.discovered?.[stage])&&state.discovered[stage].slice(0,2).includes(route))));
  const hasAlternate=discovered.some(routes=>routes.length>1);
+ const fireflies=ROUTES.flatMap((routes,stage)=>routes.filter(route=>
+  discovered[stage].includes(route)&&Array.isArray(state.fireflies)&&state.fireflies.includes(route)));
  return {
   version:1,
   stage:Math.min(completed,ROUTES.length-1),
@@ -35,11 +37,12 @@ function normalize(state){
   finished:state.finished===true&&completed===ROUTES.length,
   ...(crossings.length?{crossings}:{}),
   ...(hasAlternate?{discovered}:{}),
+  ...(fireflies.length?{fireflies}:{}),
  };
 }
 
 // Preserve the first creature to win each route, not its later edited draft.
-export function recordCampaignCrossing(state,stage,route,design){
+export function recordCampaignCrossing(state,stage,route,design,fireflyCount=0){
  if(!record(state)||!Number.isInteger(stage)||!ROUTES[stage]?.includes(route)||!record(design))return state;
  const clean=normalize(state);
  if(clean.medals.slice(0,stage).some(r=>!r))return state;
@@ -47,6 +50,7 @@ export function recordCampaignCrossing(state,stage,route,design){
  medals[stage]=route;
  const discovered=ROUTES.map((legal,i)=>legal.filter(r=>clean.discovered?.[i]?.includes(r)||r===clean.medals[i]||r===medals[i]));
  const next={...clean,medals,discovered,finished:medals.every(Boolean),crossings:[...(clean.crossings??[]),{stage,route,design}]};
+ if(fireflyCount===3)next.fireflies=[...(clean.fireflies??[]),route];
  return normalize(next);
 }
 

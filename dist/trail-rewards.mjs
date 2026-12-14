@@ -11,6 +11,7 @@ export function earnedPigments(campaign){
   if(!pairs[stage].includes(campaign.medals[stage]))return false;
   const proofs=new Set([campaign.medals[stage],...(campaign.discovered?.[stage]??[]),
    ...(campaign.crossings??[]).filter(r=>r.stage===stage).map(r=>r.route)]);
-  return pairs[stage].every(route=>proofs.has(route));
+  return pairs[stage].every(route=>proofs.has(route))||
+   pairs[stage].some(route=>proofs.has(route)&&campaign.fireflies?.includes(route));
  });
 }

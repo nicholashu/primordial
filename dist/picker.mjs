@@ -65,7 +65,7 @@ function drawPart(node,part){
   const points=part.vertices.map(([x,y,z])=>part.front?[x,-y,z]:[z*.85+x*.53,-y+z*.16-x*.16,x*.85-z*.53]);
   const x=points.map(p=>p[0]),y=points.map(p=>p[1]),l=Math.min(...x),r=Math.max(...x),t=Math.min(...y),bottom=Math.max(...y);
   const s=Math.min(81/Math.max(.001,r-l),51/Math.max(.001,bottom-t));
-  const inks=['#9e85bb','#e4cdee','#6f567f','#efabbb','#b3e7de','#35233f','#efcb96','#f6eddc'];
+  const inks=['#9e85bb','#e4cdee','#6f567f','#efabbb','#b3e7de','#35233f','#efcb96','#f6eddc','#ff9285','#522c42'];
   const depth=f=>points[f[0]][2]+points[f[1]][2]+points[f[2]][2];
   for(const [a,b,c,m] of [...part.faces].sort((f,h)=>depth(f)-depth(h))){
    g.beginPath();

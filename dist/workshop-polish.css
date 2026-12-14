@@ -42,10 +42,6 @@ body[data-crt=on][data-scanlines=low]:is([data-screen=play],[data-screen=trials]
 #evolution-lab .lab-pages button{min-width:min(126px,45%);padding:5px 11px}
 #evolution-lab .lab-pages button[aria-pressed=true]{background:#ddeb99;border-color:#ecf0b9;color:#22182b}
 #evolution-lab .lab-status{margin:10px 0 13px;min-height:1.4em;color:#eed4f5;font:var(--ui-type-label)/1.45 var(--pixel)}
-#evolution-lab .lab-workflow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-#evolution-lab .lab-step{display:grid;align-content:start;justify-items:start;min-width:0;gap:8px;padding:14px;border:1px solid #735f87;border-radius:7px;background:#2d213c}
-#evolution-lab .lab-step h3{margin:0;color:#fff0fa;font:700 var(--ui-type-section)/1.2 var(--pixel)}
-#evolution-lab .lab-step p{margin:0}
 #evolution-lab .lab-fields{display:grid;width:100%;margin:0;min-width:0;grid-template-columns:minmax(0,1fr);gap:8px}
 #evolution-lab .lab-route-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 #evolution-lab .lab-fields label,#evolution-lab .lab-locks{font:600 var(--ui-type-label)/1.3 var(--pixel);color:#f2dffb}
@@ -57,8 +53,6 @@ body[data-crt=on][data-scanlines=low]:is([data-screen=play],[data-screen=trials]
 #evolution-lab .lab-journal-filter select{color:#f5eafb;background:#251d35;border:1px solid #8f76a5;border-radius:4px;padding:5px 8px;min-height:42px}
 #evolution-lab .lab-stop-row:has(button:not([hidden])){position:sticky;bottom:0;background:#251d35;padding:7px;border-top:1px solid #806692}
 @media(max-width:560px){
- #evolution-lab .lab-workflow{grid-template-columns:minmax(0,1fr);gap:9px}
- #evolution-lab .lab-step{padding:11px;gap:6px}
  #evolution-lab .lab-pages{margin-top:9px}
  #creator .gene-page :is(input,select,button),#creator .gene-section>summary{min-height:44px;box-sizing:border-box}
 }

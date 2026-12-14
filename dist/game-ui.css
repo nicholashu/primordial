@@ -83,7 +83,7 @@
 #console .ui-dialog :is(.lab-commands,.lab-card-actions,.lab-extras,.journal-footer,.guide-controls) :is(button,a){
  min-height:var(--ui-hit);font-size:var(--ui-type-label);line-height:1.12
 }
-#console #evolution-lab :is(#lab-breed,#lab-test)[data-tone=primary],
+#console #evolution-lab :is(#lab-breed,#lab-test,#lab-quick-run,.lab-card-actions button)[data-tone=primary],
 #console .ui-dialog .journal-primary{
  color:var(--ui-key-ink);border-color:var(--ui-key-border);background:var(--ui-primary);text-shadow:none
 }
@@ -126,39 +126,28 @@ body[data-screen=lab] #console{
  --workshop-edge:clamp(16px,2.7vw,44px);
  --dock-bottom:max(22px,3.1%);
  --dock-right:max(var(--workshop-edge),env(safe-area-inset-right,0px));
- --dock-panel-gap:var(--ui-s5);
- --dock-row-gap:var(--ui-s4);
+ --dock-panel-gap:var(--ui-s4);
+ --dock-primary-height:clamp(54px,7.2dvh,68px);
+ --tool-top:clamp(12px,2.5dvh,28px);
 }
 body[data-screen=lab] #console .game-dock{left:max(var(--workshop-edge),env(safe-area-inset-left,0px))}
 body[data-screen=lab] #console .console-tools{right:var(--dock-right)}
-#console .game-dock .dock-build{display:flex;align-items:end;gap:var(--ui-s3);min-width:0}
-#console .game-dock #open-evolution-lab{font-size:clamp(12px,1.55vw,23px);text-transform:uppercase}
-#console .game-dock #shuffle-specimen{min-width:0}
 .dock-lab-short{display:none}
 #console .ui-dialog :is(.lab-shell,.guide-frame){padding:var(--ui-gutter)}
-#console #expedition-journal :is(.journal-top,.journal-footer){padding:var(--ui-s4) var(--ui-gutter)}
 #console #evolution-lab .lab-shell{max-width:880px;margin-inline:auto}
 #console #evolution-lab{width:min(880px,calc(100vw - 2 * var(--ui-gutter)))}
 #console #evolution-lab .lab-top p{margin:var(--ui-s2) 0 0}
-#console #evolution-lab .lab-pages{margin:var(--ui-s5) 0 var(--ui-s4);padding-bottom:var(--ui-s3)}
-#console #evolution-lab .lab-workflow{gap:var(--ui-s6)}
-#console #evolution-lab .lab-step{
- background:none;border:0;border-radius:0;padding:0;gap:var(--ui-s3);
-}
-#console #evolution-lab .lab-step h3{color:var(--ui-gold)}
-#console #evolution-lab .lab-step button[data-lab-run]{padding-inline:var(--ui-s3)}
+#console #evolution-lab .lab-pages{margin:var(--ui-s3) 0;padding-bottom:var(--ui-s3)}
 #console #evolution-lab .lab-route-fields{gap:var(--ui-s2)}
 #console #evolution-lab .lab-inheritance summary{color:var(--ui-muted);cursor:pointer;font-size:var(--ui-type-note)}
 #console #evolution-lab .lab-inheritance .lab-locks{margin-top:var(--ui-s2);border:0;padding:0}
 #console #evolution-lab #lab-log:empty{position:absolute;width:1px;height:1px;min-height:0;margin:0;padding:0;clip-path:inset(50%);overflow:hidden}
 #console #evolution-lab #lab-log:not(:empty){border:1px solid var(--ui-line);padding:var(--ui-s2) var(--ui-s3);border-radius:var(--ui-radius);margin:0 0 var(--ui-s4)}
-#console #evolution-lab .lab-advanced{margin:var(--ui-s5) 0 var(--ui-s4)}
+#console #evolution-lab .lab-advanced{margin:var(--ui-s2) 0 0}
 #console #evolution-lab #lab-candidates{gap:var(--ui-s3)}
 #console #evolution-lab .lab-card{padding:var(--ui-s3);gap:var(--ui-s2)}
 @media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait),(max-height:520px) and (orientation:landscape){
- body[data-screen=lab] #console{--workshop-edge:12px;--dock-bottom:calc(5px + env(safe-area-inset-bottom,0px));--dock-panel-gap:14px;--dock-row-gap:10px}
- #console .game-dock .dock-build{gap:var(--ui-s1)}
- #console .game-dock #open-evolution-lab{padding-inline:var(--ui-s2);min-height:var(--dock-primary-height)}
+ body[data-screen=lab] #console{--workshop-edge:12px;--dock-bottom:calc(8px + env(safe-area-inset-bottom,0px));--dock-panel-gap:10px;--dock-primary-height:44px;--tool-top:6px}
 }
 @media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
  body[data-screen=lab] #console #creator{left:max(var(--workshop-edge),env(safe-area-inset-left,0px))}
@@ -171,7 +160,6 @@ body[data-screen=lab] #console .console-tools{right:var(--dock-right)}
  #console #evolution-lab #lab-candidates{gap:var(--ui-s2)}
 }
 
-#console #creator #wobblet-look{margin:0 0 var(--ui-s3);padding-inline:var(--ui-s3);min-height:var(--ui-hit);font-size:var(--ui-type-note)}
 
 /* The cabinet's clear-save control is separate from ordinary play controls. */
 #console .console-tools #game-settings-open{display:grid;place-items:center;width:44px;min-height:40px;padding:0}
@@ -183,6 +171,23 @@ body[data-screen=lab] #console .console-tools{right:var(--dock-right)}
  border:3px solid var(--ui-bevel);border-radius:var(--ui-radius);box-shadow:0 14px 60px #0f071e,inset 0 0 0 4px #40315b;
 }
 .game-data-options{margin-top:var(--ui-s4)}
+.display-settings{display:grid;grid-template-columns:1fr 1fr;gap:var(--ui-s2);padding-bottom:var(--ui-s4);margin-bottom:var(--ui-s4);border-bottom:1px solid var(--ui-line)}
+.display-settings .preference-range{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center}
+.display-settings input{grid-column:1/-1;width:100%;height:var(--ui-hit);accent-color:var(--ui-key)}
+.display-settings output{color:var(--ui-key)}
+body[data-screen=lab][data-crt=on] main#console::after{box-shadow:inset 0 0 12px #07051299;background:none}
+body[data-screen=lab][data-crt=on][data-scanlines=normal] .view::after{background:repeating-linear-gradient(0deg,#12092020 0 1px,transparent 1px 4px)}
+body[data-screen=lab][data-crt=on][data-scanlines=low] .view::after{background:repeating-linear-gradient(0deg,#12092010 0 1px,transparent 1px 5px)}
+#console .game-dock #wander{flex-basis:auto}
+#console #creator .body-chooser{container-type:inline-size}
+@container(max-width:292px){
+ #console #creator .body-chooser .choice-rail{grid-auto-columns:calc((100% - 2 * var(--form-gap))/3)}
+}
+#console .game-dock #hatch{max-width:36vw}
+@media(max-width:700px){
+ #console .game-dock #hatch{max-width:52vw}
+ #console .game-dock #wander{flex:0 0 auto;padding-inline:var(--ui-s2)}
+}
 .game-data-options p{max-width:43ch;margin:var(--ui-s3) 0 0;color:var(--ui-muted);font:var(--ui-type-label)/1.5 var(--pixel)}
 .game-data-options h3{margin:0;font:var(--ui-type-label)/1.2 var(--pixel);color:var(--ui-gold);text-transform:uppercase}
 .game-data-actions{display:flex;flex-wrap:wrap;gap:var(--ui-s2);margin-top:var(--ui-s4)}

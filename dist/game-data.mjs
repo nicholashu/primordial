@@ -7,9 +7,10 @@ import {LINEAGE_PINS_KEY} from './lineage-tree.mjs';
 import {CHECKPOINT_KEY} from './trail-compare.mjs';
 
 export const DISCOVERIES_KEY='primordial.freewalk.v1';
+export const WILD_TIMES_KEY='primordial.wild-times.v1';
 export const RESET_SIGNAL='primordial.game-data-reset.v1';
 export const GAME_DATA_KEYS=Object.freeze([
- SPECIMEN_KEY,CAMPAIGN_KEY,CHECKPOINT_KEY,DISCOVERIES_KEY,
+ SPECIMEN_KEY,CAMPAIGN_KEY,CHECKPOINT_KEY,DISCOVERIES_KEY,WILD_TIMES_KEY,
  BUILDER_KEY,LINEAGE_KEY,LINEAGE_PINS_KEY,DIRECTOR_REPORT_KEY,
 ]);
 
