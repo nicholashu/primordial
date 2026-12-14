@@ -172,3 +172,22 @@ body[data-screen=lab] #console .console-tools{right:var(--dock-right)}
 }
 
 #console #creator #wobblet-look{margin:0 0 var(--ui-s3);padding-inline:var(--ui-s3);min-height:var(--ui-hit);font-size:var(--ui-type-note)}
+
+/* The cabinet's clear-save control is separate from ordinary play controls. */
+#console .console-tools #game-settings-open{display:grid;place-items:center;width:44px;min-height:40px;padding:0}
+#game-settings-open svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
+#game-settings-open .settings-knobs{stroke:var(--ui-gold);stroke-width:3}
+#game-settings{
+ width:min(470px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:0;
+ overflow:auto;background:var(--ui-panel);color:var(--ui-ink);
+ border:3px solid var(--ui-bevel);border-radius:var(--ui-radius);box-shadow:0 14px 60px #0f071e,inset 0 0 0 4px #40315b;
+}
+.game-data-options{margin-top:var(--ui-s4)}
+.game-data-options p{max-width:43ch;margin:var(--ui-s3) 0 0;color:var(--ui-muted);font:var(--ui-type-label)/1.5 var(--pixel)}
+.game-data-options h3{margin:0;font:var(--ui-type-label)/1.2 var(--pixel);color:var(--ui-gold);text-transform:uppercase}
+.game-data-actions{display:flex;flex-wrap:wrap;gap:var(--ui-s2);margin-top:var(--ui-s4)}
+#game-settings .ui-command[data-tone=danger]{color:#ffded4;border-color:#b87e8c;background:linear-gradient(#704154,#432539)}
+#game-settings .ui-command[data-tone=danger]:hover{border-color:#ffc3a8}
+@media(min-width:761px){
+ body:not([data-screen=lab]) #console .console-nav{right:max(170px,11.5%)}
+}

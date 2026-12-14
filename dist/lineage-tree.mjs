@@ -1,12 +1,12 @@
-const PIN_KEY='primordial.lineage-pins.v1';
+export const LINEAGE_PINS_KEY='primordial.lineage-pins.v1';
 const okay=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9_.:-]{0,79}$/i.test(x);
 export function pinnedLineage(storage){
- try{const raw=JSON.parse(storage.getItem(PIN_KEY));return Array.isArray(raw)?[...new Set(raw.filter(okay))].slice(0,8):[];}catch{return [];}
+ try{const raw=JSON.parse(storage.getItem(LINEAGE_PINS_KEY));return Array.isArray(raw)?[...new Set(raw.filter(okay))].slice(0,8):[];}catch{return [];}
 }
 export function changeLineagePin(storage,pins,id){
  if(!okay(id))return pins;
  const after=pins.includes(id)?pins.filter(x=>x!==id):[id,...pins].slice(0,8);
- try{storage?.setItem(PIN_KEY,JSON.stringify(after));}catch{}
+ try{storage?.setItem(LINEAGE_PINS_KEY,JSON.stringify(after));}catch{}
  return after;
 }
 export function lineageForest(state,focusId,pins=[]){

@@ -1,3 +1,4 @@
+import {clearGameData,DISCOVERIES_KEY,RESET_SIGNAL} from './game-data.mjs';
 import {centerThumbnail} from './picker-thumbnail.mjs';
 import {TERRAIN_RANGE,freewalkRoof,terrainStart,terrainEnd,stepFreewalkTerrain,drawFreewalkTerrain} from './freewalk-terrain.mjs';
 import {LEAPFEN,PRACTICE_LEDGE,newJumpCourse,traverseJumps,drawJumpCourse} from './jump-course.mjs';
@@ -176,7 +177,7 @@ let labHeading=LAB_POSE,labTarget=LAB_POSE,spinPointer=null;
 let form=3,pal=4,stretch=.59,wander=false,goal=null,t=0,cycle=0,angle=.28,targetAngle=.28,zoom=1,close=true;
 let design=specimen(DEFAULT),screen='lab',crt=true;
 let creature={x:0,z:.1,face:.17,power:0};
-let campaign=null,stage=0,campaignWrite=0,campaignSaved=true,replaying=false;
+let campaign=null,stage=0,campaignWrite=0,campaignSaved=true,replaying=false,resettingGame=false;
 const level=()=>inSandbox()?{
  name:sandbox.title,left:sandbox.left,right:sandbox.right,leftName:courseNames[sandbox.left],rightName:courseNames[sandbox.right],
  brief:'Test course · Find the glow seed on the far bank.',tips:{
@@ -198,7 +199,7 @@ function courseNote(text,kind='hint'){
 }
 function furthest(){const next=campaign?.medals.findIndex(r=>!r)??0;return next<0?HABITATS.length-1:next;}
 function persistCampaign(immediate=false){
- if(!campaign||labReplay||sandbox)return;
+ if(!campaign||labReplay||sandbox||resettingGame)return;
  campaign.design=specimen({...design,name:$('#specimen-name').value});
  clearTimeout(campaignWrite);
  const store=()=>{
@@ -905,7 +906,7 @@ function update(dt){
  walkMeters+=length(creature.x-before.x,creature.z-before.z);if(creature.z<-2.15)ridge=true;
  cycle+=dt*(7+stretch*4)*creature.power;if(t-hudTick>.10){refreshHud();hudTick=t;}
  const trail=stepFreewalkActivities(freewalkState,{...creature,traits:roamTraits??=burrowTraits(partsLibrary,design),dt,t});
- if(trail.justCompleted){try{db?.setItem('primordial.freewalk.v1',JSON.stringify(trail.completed));}catch{}fieldFX.play('seed');lastChomp=performance.now();}
+ if(trail.justCompleted){try{db?.setItem(DISCOVERIES_KEY,JSON.stringify(trail.completed));}catch{}fieldFX.play('seed');lastChomp=performance.now();}
  if(trail.feedback!==freewalkState.feedback)$('#status').textContent=trail.feedback??messages[seeds.filter(o=>o.found).length];
  freewalkState=trail;
  const picked=pickSeed(seeds,creature.x,creature.z);
@@ -1013,7 +1014,34 @@ $('#fullscreen').addEventListener('click',async()=>{
 });
 document.addEventListener('fullscreenchange',()=>$('#fullscreen').setAttribute('aria-pressed',String(!!document.fullscreenElement)));
 function choose(attr,value){document.querySelectorAll(`[${attr}]`).forEach(x=>x.setAttribute('aria-pressed',String(Number(x.getAttribute(attr))===value)));}
-let db,savedDiscoveries;try{db=window.localStorage;savedDiscoveries=JSON.parse(db.getItem('primordial.freewalk.v1'));}catch{}
+let db,savedDiscoveries;try{db=window.localStorage;savedDiscoveries=JSON.parse(db.getItem(DISCOVERIES_KEY));}catch{}
+const settings=$('#game-settings'),dataOptions=$('#game-data-options'),dataConfirm=$('#game-data-confirm');
+function showDataConfirmation(show){
+ dataOptions.hidden=show;dataConfirm.hidden=!show;$('#game-data-error').hidden=true;
+}
+$('#game-settings-open').addEventListener('click',()=>{showDataConfirmation(false);settings.showModal();});
+$('#game-settings-close').addEventListener('click',()=>settings.close());
+$('#game-data-open').addEventListener('click',()=>{showDataConfirmation(true);$('#game-data-cancel').focus();});
+$('#game-data-cancel').addEventListener('click',()=>{showDataConfirmation(false);$('#game-data-open').focus();});
+settings.addEventListener('cancel',event=>{
+ if(!dataConfirm.hidden){event.preventDefault();$('#game-data-cancel').click();}
+});
+function stopWritingGame(){
+ resettingGame=true;clearTimeout(campaignWrite);
+}
+$('#game-data-clear').addEventListener('click',()=>{
+ stopWritingGame();
+ if(!clearGameData(db)){
+  resettingGame=false;
+  const error=$('#game-data-error');error.textContent='Unable to clear all game data. Check your browser storage settings and try again.';error.hidden=false;
+  return;
+ }
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+ location.reload();
+});
+window.addEventListener('storage',event=>{
+ if(event.storageArea===db&&event.key===RESET_SIGNAL&&event.newValue){stopWritingGame();location.reload();}
+});
 const motionPrefs=attachMotionPreferences({body:document.body,storage:db});
 for(const [key,values,set] of [
  ['scanlines',['off','low','normal','auto'],motionPrefs.setScanlines],

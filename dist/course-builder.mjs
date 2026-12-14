@@ -1,3 +1,4 @@
+import {RESET_SIGNAL} from './game-data.mjs';
 import {installGameSelects,refreshGameSelect} from './game-select.mjs';
 import {loadPieces} from './assembly.mjs';
 import {COURSE,HABITATS} from './burrow.mjs';
@@ -28,6 +29,7 @@ if(typeof document!=='undefined'){
  const $=id=>document.getElementById(id),svg=$('chart');
  const inputs={spawn:['spawn-x','spawn-z'],seed:['seed-x','seed-z']};
  let db;try{db=localStorage;}catch{}
+ window.addEventListener('storage',event=>{if(event.storageArea===db&&event.key===RESET_SIGNAL&&event.newValue)location.reload();});
  let draft=readCourse(db),drag=null,parts=null;
  const persist=()=>{$('save-state').textContent=writeCourse(db,draft)?'SAVED ON THIS DEVICE':'STORAGE UNAVAILABLE';};
  const view=(x,z)=>[50+(x/COURSE.half)*42,12+((z-COURSE.front)/(COURSE.back-COURSE.front))*76];

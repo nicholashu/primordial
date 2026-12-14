@@ -19,7 +19,7 @@ test('both pages use the cabinet library and game choice component',()=>{
 });
 test('all game dialogs share the scroll and focus system without changing their accessible names',()=>{
  const dialogs=[...read('index.html').matchAll(/<dialog\s[^>]+>/g)].map(m=>m[0]);
- assert.equal(dialogs.length,5);
+ assert.equal(dialogs.length,6);
  for(const dialog of dialogs){
   assert.match(dialog,/class="[^"]*\bui-dialog\b/);
   assert.match(dialog,/aria-labelledby="[^"]+"/);
