@@ -60,7 +60,8 @@ test('stock Wobblet has a sculpted barrel and face with short legs, not subdivid
  const body=pieces.get('torso-3'),face=pieces.get('head-wedge'),feet=pieces.get('legs-plank');
  assert.ok(body.faces.length>=800 && face.faces.length>=750 && feet.faces.length>=120);
  assert.ok(Math.max(...body.sockets.legs.map(p=>p[1]))<.70);
- assert.ok(body.sockets.head[1]+Math.max(...face.vertices.map(p=>p[1]))>1.48);
+ const crown=body.sockets.head[1]+Math.max(...face.vertices.map(p=>p[1]));
+ assert.ok(crown>1.32&&crown<1.41,'The flattened wedge crown sits just above the barrel.');
  const depths=new Set(face.vertices.map(p=>p[2].toFixed(3)));
  assert.ok(depths.size>20);
 });

@@ -171,7 +171,7 @@ function drawCourse(){
  else{const bake=meshes[stage];for(let i=0;i<bake.length;i++)verts[i]=bake[i];}
  campaignWorld[stage].effects(t);art.effects(t,creature.found,creature.restStone);
 }
-const LAB_POSE=.97;
+const LAB_POSE=1.10;
 let orbitPointer=null,burrowYaw=0;
 let labHeading=LAB_POSE,labTarget=LAB_POSE,spinPointer=null;
 let form=3,pal=4,stretch=.59,wander=false,goal=null,t=0,cycle=0,angle=.28,targetAngle=.28,zoom=1,close=true;
@@ -1276,7 +1276,7 @@ for(const b of document.querySelectorAll('[data-maker-tab]'))b.addEventListener(
 $('#stride').addEventListener('input',e=>updateDesign({stride:Number(e.target.value)/100},true,{group:'stride'}));
 for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']])$('#'+id).addEventListener('input',e=>updateDesign({[k]:Number(e.target.value)/100},true,{group:k}));
 $('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.value)/100},true,{group:'head-scale'}));
-$('#wobblet-look').addEventListener('click',()=>{updateDesign({...WOBBLET_LOOK,rig:DEFAULT.rig});labTarget=labHeading=.97;});
+$('#wobblet-look').addEventListener('click',()=>{updateDesign({...WOBBLET_LOOK,rig:DEFAULT.rig});labTarget=labHeading=LAB_POSE;});
 const torsoRoot=$('#body-options').parentElement;
 const torsoButtons=[...torsoRoot.querySelectorAll('[data-form]')];
 const torsoPicker=bindRail(torsoRoot,{items:torsoButtons.map(b=>({id:Number(b.dataset.form),label:b.title})),pick:form=>updateDesign({form})});

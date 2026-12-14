@@ -95,10 +95,10 @@ export function seatedBack(torso,part){
 }
 const rand=(x,y,z)=>{const k=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return k-Math.floor(k);};
 const presetSurface=[0xe1ad72,0xf9d58e,0x7b624d,0xcc7594,0xf2af59,0x271e35,0xffedbb,0x9b8eac].map(rgb);
-const lilacCoat=[0x9d75c3,0x998092,0x796884,0xe7b963,0xecaa51,0x2d2631,0xf1dfbd,0xdab279].map(rgb);
+const lilacCoat=[0xa581c9,0xa29589,0x706776,0xe7b963,0xf5a63e,0x26252b,0xffe6be,0xebc37b].map(rgb);
 const wobbletPatches=[
- [-.71,1.01,.092,.20],[-.48,.66,.115,.23],[-.30,1.24,.077,.23],[-.107,.82,.091,.19],[.125,1.19,.069,.19],
- [-.73,-.86,.083,.19],[-.48,-1.23,.112,.22],[-.254,-.67,.094,.18],[-.06,-1.17,.081,.20],[.149,-.77,.056,.16],
+ [-.72,.99,.110,.25],[-.48,.56,.132,.30],[-.30,1.19,.082,.27],[-.107,.79,.109,.25],[.125,1.19,.068,.18],
+ [-.73,-.86,.091,.23],[-.48,-1.18,.118,.26],[-.254,-.57,.106,.28],[-.06,-1.10,.096,.26],[.149,-.77,.056,.16],
 ];
 function wobbletMarkWeight([x,y,z]){
  if(y<.70)return 0;
@@ -106,7 +106,7 @@ function wobbletMarkWeight([x,y,z]){
  return Math.max(0,...wobbletPatches.map(([cz,ca,rz,ra],i)=>{
   const da=(azimuth-ca)/ra,dz=(z-cz)/rz;
   const rim=1+.21*Math.sin(4*da+4*dz+i)+.14*Math.cos(da*10-dz*6);
-  return clamp((rim-da*da-dz*dz)*2.4,0,1);
+  return clamp((rim-da*da-dz*dz)*1.55,0,1);
  }));
 }
 export const wobbletMark=p=>wobbletMarkWeight(p)>.25;
@@ -178,10 +178,12 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
     let l=painted&&slot!==5&&slot!==6?.96+Math.abs((-.28*n[0]+.69*n[1]+.41*n[2])/len)*.16+(k-.5)*.18:1;
     if(authored){
      // Wide, soft directional bands. The muted speckle sticks to the mesh, even while it moves.
-     const top=part.kind==='legs'?rest[1]:part.kind==='head'?clamp((rest[1]+.15)*1.6,0,1):clamp((rest[1]-.55)*1.55,0,1);
+     const top=part.kind==='legs'?.30+.30*Math.sin(Math.PI*rest[1]):part.kind==='head'?clamp((rest[1]+.15)*1.6,0,1):clamp((rest[1]-.55)*1.55,0,1);
      const key=(.33*n[0]+.80*n[1]+.31*n[2])/len;
      const direction=part.kind==='legs'?-key:part.id==='torso-3'?key:Math.abs(key)*.46;
-     l=.68+top*.27+Math.max(-.48,direction)*.21+(k-.5)*.12;
+     const mottle=.033*Math.sin(rest[0]*38+rest[2]*41)*Math.sin(rest[1]*37-rest[2]*18)
+      +.025*Math.cos(rest[0]*75+rest[1]*57+rest[2]*46);
+     l=.68+top*.30+Math.max(-.48,direction)*.18+(k-.5)*.08+mottle;
      if(slot===4||slot===6)l=Math.max(.87,l);
     }
     if(slot===2&&painted)l*=authored?.96:.87;
@@ -191,9 +193,9 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
      paint=mixed(colors[0],colors[1],clamp((.62-design.pigment)*.43,0,.32));
      if(part.id==='tail-bud'&&material===7)paint=colors[0];
     }
-    if(spot&&slot<2)paint=mixed(paint,colors[7],spot*.85);
+    if(spot&&slot<2)paint=mixed(paint,colors[7],spot*(.72+.22*k));
     if(lilac&&authored&&(slot===1||slot===2)){
-     const blend=part.kind==='head'?clamp((rest[1]+.22)*1.8,.05,.51):clamp((rest[1]-.36)*.95,.05,.47);
+     const blend=part.kind==='head'?clamp((rest[1]+.236)*3.7,.08,.90):clamp((rest[1]-.31)*1.85,.10,.72);
      paint=mixed(paint,colors[0],blend);
     }
     if(lens&&slot===6){
@@ -204,12 +206,12 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
    };
    // Keep leg tessellation fixed as joints flex, so facets don't flicker in and out.
    const [u,v,w]=part.kind==='legs'?[part.vertices[ia],part.vertices[ib],part.vertices[ic]]:[a,b,c];
-   if(painted&&(material===0||material===7||authored&&part.kind==='legs')&&Math.max(Math.hypot(...u.map((x,i)=>x-v[i])),Math.hypot(...v.map((x,i)=>x-w[i])),Math.hypot(...w.map((x,i)=>x-u[i])))>(authored&&part.kind==='legs'?.125:authored&&part.id==='torso-3'?.11:authored&&part.kind==='head'?.126:.255)){
+   if(painted&&(material===0||material===7||authored&&part.kind==='legs')&&Math.max(Math.hypot(...u.map((x,i)=>x-v[i])),Math.hypot(...v.map((x,i)=>x-w[i])),Math.hypot(...w.map((x,i)=>x-u[i])))>(authored&&part.kind==='legs'?.105:authored&&part.id==='torso-3'?.085:authored&&part.kind==='head'?.088:.255)){
     const ab=mixed(a,b,.5),bc=mixed(b,c,.5),ca=mixed(c,a,.5);
     const uv=mixed(U,V,.5),vw=mixed(V,W,.5),wu=mixed(W,U,.5);
     if(authored&&(part.id==='torso-3'||part.kind==='legs'||part.kind==='head')){
      const quilt=(A,B,C,U,V,W)=>{
-      if(Math.max(Math.hypot(...U.map((x,i)=>x-V[i])),Math.hypot(...V.map((x,i)=>x-W[i])),Math.hypot(...W.map((x,i)=>x-U[i])))<(part.kind==='head'?.148:.137)){pf(A,B,C,U,V,W);return;}
+      if(Math.max(Math.hypot(...U.map((x,i)=>x-V[i])),Math.hypot(...V.map((x,i)=>x-W[i])),Math.hypot(...W.map((x,i)=>x-U[i])))<(part.kind==='head'?.088:part.kind==='legs'?.105:.085)){pf(A,B,C,U,V,W);return;}
       const ab=mixed(A,B,.5),bc=mixed(B,C,.5),ca=mixed(C,A,.5),uv=mixed(U,V,.5),vw=mixed(V,W,.5),wu=mixed(W,U,.5);
       quilt(A,ab,ca,U,uv,wu);quilt(ab,B,bc,uv,V,vw);quilt(ca,bc,C,wu,vw,W);quilt(ab,bc,ca,uv,vw,wu);
      };
@@ -230,8 +232,8 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  if(concept&&design.headPiece==='head-wedge'){
   const retract=clamp((mouth-.15)/.12,0,1)*.42;
   const lipSpace=([x,y,z])=>headSpace([x,y,z-retract]);
-  const corners=[[-.104,.080,.717],[-.052,.125,.704],[.029,.129,.702],[.097,.079,.720],[.052,.031,.731],[-.039,.036,.729]].map(lipSpace);
-  const depth=lipSpace([0,.083,.730]),coal=rgb(0x432c47),lip=rgb(0x855373);
+  const corners=[[-.098,.090,.653],[-.051,.123,.644],[.026,.128,.641],[.094,.092,.653],[.051,.056,.658],[-.032,.055,.658]].map(lipSpace);
+  const depth=lipSpace([0,.090,.653]),coal=rgb(0x432c47),lip=rgb(0x855373);
   for(let i=0;i<6;i++)emit(depth,corners[i],corners[(i+1)%6],i===3||i===4?lip:coal,false);
  }
  const pink=[[.98,.52,.65],[.94,.42,.60],[.91,.32,.53],[.82,.25,.47]];
@@ -241,7 +243,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  const eyeId=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink||squint>.68?'eye-sleepy':inset?'eye-wobblet':'eye-round';
  for(const eye of eyePlacements(head.sockets,design.eyes,head)){
   if(eye.stalk)m(eyeStalk(eye.stalk),headSpace);
-  const socket=inset?{...eye,yaw:Math.sign(eye.at[0])*.36,at:[eye.at[0]*.98,eye.at[1]-.027,eye.at[2]+.067]}:eye;
+  const socket=inset?{...eye,yaw:Math.sign(eye.at[0])*.47,pitch:-.09,at:[eye.at[0],eye.at[1]+.008,eye.at[2]+.045]}:eye;
   m(eyeId,p=>headSpace(positionEye(p,socket,1-.62*(blinkPose??0))));
  }
  for(const side of [-1,1]){
@@ -249,7 +251,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
   const sway=breath===null?Math.sin(time*2.9+side)*.023:0;
   const wiggle=crest*(side===1?.66:1), bounce=Math.abs(crest)*.46;
   const crestId=concept&&design.headPiece==='head-wedge'&&design.crest==='Lanterns'?'crest-wobblet':'crest-'+design.crest.toLowerCase();
-  m(crestId,([x,y,z])=>headSpace([sign*(a[0]+x+wiggle*y),a[1]+(sign===1?.77:1)*y+(sway+perk+bounce)*y,a[2]+z+(sign===1?.42*y:0)]));
+  m(crestId,([x,y,z])=>headSpace([sign*(a[0]+x+wiggle*y),a[1]+(sign===1?.77:1)*y+(sway+perk+bounce)*y,a[2]+z+(sign===1?.18*y:0)]));
  }
  const back=pieces.get(design.backPiece);
  if(back?.vertices.length){
@@ -263,7 +265,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  }
  const wag=tail;
  const wagSin=Math.sin(wag),wagCos=Math.cos(wag);
- m(design.tailPiece,([x,y,z])=>shape(xyzAt(s.tail,x*wagCos+z*wagSin,y,z*wagCos-x*wagSin)));
+ m(design.tailPiece,([x,y,z])=>shape(xyzAt(s.tail,x*wagCos+z*wagSin,concept&&design.tailPiece==='tail-bud'?y+z*.72:y,z*wagCos-x*wagSin)));
  const hipMid=kneeFlex?rig.env.center(.5)[2]:0;
  for(const [i,l] of rig.legs.entries()){
   const H=elevate(l.hip),actual=activeFeet?.get(l.id);
@@ -278,7 +280,8 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
   m(l.part,v=>{
    const [x,y,z]=legLocal(v,l,l.side),a=1-y;
    const u=clamp((y-.23)/.67,0,1),flex=kneeFlex*4*u*(1-u);
-   return [H[0]+x+displacement[0]*a+kneeX*flex,H[1]*y+displacement[1]*a,H[2]+z+displacement[2]*a+kneeZ*flex];
+   const plaster=concept&&l.part.id==='legs-plank'?.09*Math.sin(Math.PI*clamp(y,0,1)):0;
+   return [H[0]+x-l.side*plaster+displacement[0]*a+kneeX*flex,H[1]*y+displacement[1]*a,H[2]+z+displacement[2]*a+kneeZ*flex];
   });
  }
 
