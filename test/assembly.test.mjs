@@ -12,7 +12,7 @@ function render(patch={}, phase=0,power=0,torsoOnly=false){
 }
 test('ten independently authored torso entries with valid sockets and valid separate parts',()=>{
  assert.equal(torsos.length,10);
- assert.equal(appendages.length,42);
+ assert.equal(appendages.length,43);
  assert.ok(new Set(torsos.map(t=>JSON.stringify(t.vertices))).size===10);
  assert.notEqual(torsos[3].sockets.legs.length,torsos[2].sockets.legs.length);
  assert.throws(()=>indexPieces(torsos.slice(1),appendages),/incomplete/);
@@ -72,7 +72,7 @@ test('stock Wobblet has a sculpted barrel and face with short legs, not subdivid
 
 test('Wobblet coat transitions are continuous in object space',async()=>{
  const {wobbletPigment}=await import('../dist/assembly.mjs');
- for(const [id,a,m,b] of [['torso-3',[0,.36,0],[0,.59,0],[0,.86,0]],['legs-wobblet',[0,.03,0],[0,.17,0],[0,.7,0]],['crest-wobblet',[0,.06,0],[0,.26,-.16],[0,.32,-.33]]]){
+ for(const [id,a,m,b] of [['torso-3',[0,.36,0],[0,.59,0],[0,.86,0]],['legs-wobblet',[0,.03,0],[0,.26,0],[0,.7,0]],['crest-wobblet',[0,.06,0],[0,.26,-.16],[0,.32,-.33]]]){
   const [lo,mid,hi]=[a,m,b].map(p=>wobbletPigment(id,p,.5));
   assert.ok(mid>Math.min(lo,hi)&&mid<Math.max(lo,hi), id);
  }
@@ -107,8 +107,25 @@ test('braced Wobblet feet attach at the flanks without widening ground contacts'
  const rig=creatureRig(pieces,specimen(DEFAULT));
  for(const {hip,foot} of rig.legs){
   assert.ok(Math.abs(hip[0])>.30);
-  assert.ok(hip[1]>.64);
+  assert.ok(hip[2]<0?hip[1]>.60:hip[1]>.64);
   assert.ok(Math.abs(foot[0])>.41&&Math.abs(foot[0])<.52);
   assert.equal(foot[1],0);
  }
+});
+
+
+test('Wobblet legs flare into cream feet and the separate tail lengthens',async()=>{
+ const {wobbletPigment}=await import('../dist/assembly.mjs');
+ const leg=pieces.get('legs-wobblet'),tail=pieces.get('tail-wobblet');
+ const width=y=>{const ring=leg.vertices.filter(p=>p[1]===y).map(p=>p[0]);return Math.max(...ring)-Math.min(...ring);};
+ assert.ok(width(1)<width(.028)*.55);
+ assert.ok(wobbletPigment('legs-wobblet',[0,.21,0],.5)>.75);
+ assert.ok(Math.min(...tail.vertices.map(p=>p[2]))<-.55);
+});
+
+test('Wobblet has an uphill back from rump to shoulder',()=>{
+ const torso=pieces.get('torso-3');
+ const crown=(lo,hi)=>Math.max(...torso.vertices.filter(([, ,z])=>z>=lo&&z<=hi).map(([,y])=>y));
+ assert.ok(crown(.10,.28)-crown(-.67,-.57)>.25);
+ assert.ok(crown(-.43,-.35)>crown(-.67,-.57)+.06);
 });

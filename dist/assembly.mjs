@@ -46,7 +46,7 @@ export function indexPieces(torsos,appendages){
   const s=m.get('torso-'+i)?.sockets;
   if(!s||!['head','tail','back'].every(k=>xyz(s[k]))||!s.legs?.length||!s.legs.every(xyz))throw new Error('Invalid torso attachment points.');
  }
- for(const id of [...Object.values(PART_IDS).flat(),'crest-lanterns','crest-sprouts','crest-antlers','crest-fins','crest-leaves','crest-none','crest-wobblet','legs-wobblet','eye-wobblet','eye-round','eye-slit','eye-sleepy'])if(!m.has(id))throw new Error('Missing creature part: '+id);
+ for(const id of [...Object.values(PART_IDS).flat(),'crest-lanterns','crest-sprouts','crest-antlers','crest-fins','crest-leaves','crest-none','crest-wobblet','legs-wobblet','tail-wobblet','eye-wobblet','eye-round','eye-slit','eye-sleepy'])if(!m.has(id))throw new Error('Missing creature part: '+id);
  for(const id of PART_IDS.headPiece){
   const head=m.get(id),j=head.jaw;
   if(!['eye','antenna','mid'].every(k=>xyz(head.sockets?.[k])))throw new Error('Invalid head attachment points.');
@@ -102,7 +102,7 @@ export function wobbletPigment(part,[x,y,z],grain){
  const grit=(grain-.5)*.072+.016*Math.sin(x*27+z*39);
  if(part==='torso-3')return 1-soft(.46,.72,y+.10*Math.abs(x)+grit);
  if(part==='head-wedge')return .91*(1-soft(-.235,-.035,y+grit+.056*Math.abs(x)));
- if(part==='legs-wobblet')return 1-soft(.085,.245,y+grit);
+ if(part==='legs-wobblet')return 1-soft(.178,.352,y+grit);
  if(part==='crest-wobblet')return soft(.23,.47,y-.52*z+grit);
  return 0;
 }
@@ -122,7 +122,7 @@ function wobbletMarkWeight([x,y,z]){
   if(Math.abs(dz)>1.4||Math.abs(da)>1.5)continue;
   const skew=da+.32*dz;
   const rim=.96+.23*Math.sin(5.7*skew+3.8*dz+cz*16)+.15*Math.cos(11.3*skew-dz*5.2)+.080*Math.sin(22*skew+13*dz);
-  cover=Math.max(cover,soft(-.09,.40,rim-skew*skew-dz*dz));
+  cover=Math.max(cover,soft(-.24,.61,rim-skew*skew-dz*dz));
  }
  return cover;
 }
@@ -155,12 +155,12 @@ export function creatureRig(pieces,design){
   const part=pieces.get(wobbletFeet?'legs-wobblet':l.part)??pieces.get(design.legPiece),side=Math.sign(l.hip[0])||1;
   const stockWobblet=wobbletFeet&&design.rig.legs===null;
   const rear=l.hip[2]<env.center(.5)[2];
-  const rootShift=stockWobblet?(rear?.061:.149):0;
+  const rootShift=stockWobblet?(rear?.101:.149):0;
   const leg={...l,spread:stockWobblet?.022:0,flank:rootShift,
-   foreAft:stockWobblet&&rear?-.92:1};
+   foreAft:stockWobblet&&rear?-.79:1};
   // Stock parts sit on the sides like the reference; shortening the horizontal
   // reach by the same amount keeps the actual footprint and obstacle balance.
-  const hip=move([l.hip[0]+side*rootShift,l.hip[1]+(stockWobblet?(rear?.082:.111):0),l.hip[2]]);
+  const hip=move([l.hip[0]+side*rootShift,l.hip[1]+(stockWobblet?(rear?.036:.111):0),l.hip[2]+(stockWobblet&&rear?-.053:0)]);
   const [x,,z]=legLocal(sole(part),leg,side);
   return {...leg,part,side,hip,floor:Math.min(...part.vertices.map(v=>v[1])),foot:[hip[0]+x,0,hip[2]+z],reach:hip[1]*l.length};
  });
@@ -195,7 +195,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
   for(const [ia,ib,ic,material] of part.faces){
    const a=verts[ia],b=verts[ib],c=verts[ic];
    const lens=part.id==='eye-wobblet';
-   const authored=concept&&(part.id==='torso-3'||part.id==='head-wedge'||part.id==='legs-wobblet'||part.id==='crest-wobblet'||part.id==='tail-bud');
+   const authored=concept&&(part.id==='torso-3'||part.id==='head-wedge'||part.id==='legs-wobblet'||part.id==='crest-wobblet'||part.id==='tail-wobblet');
    const U=part.vertices[ia],V=part.vertices[ib],W=part.vertices[ic];
    const pf=(A,B,C,u=U,v=V,w=W)=>{
     const p=mix3(A,B,C),[x,y,z]=p;
@@ -217,15 +217,20 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
      // Face and crest lofts have inward winding; the torso loft has outward winding.
      const key=(-.40*n[0]+.84*n[1]+.34*n[2])/len;
      const sun=part.id==='torso-3'?key:-key;
-     const grit=(k-.5)*.073+.032*Math.sin(rest[0]*41+rest[2]*37)*Math.sin(rest[1]*49-rest[2]*18)
-      +.034*Math.cos(rest[0]*75+rest[1]*57+rest[2]*46)+.025*Math.sin(rest[0]*119-rest[2]*127+rest[1]*83);
-     const occlusion=part.kind==='legs'?.28*soft(.48,1,rest[1]):
+     const grit=(k-.5)*.034+.019*Math.sin(rest[0]*41+rest[2]*37)*Math.sin(rest[1]*49-rest[2]*18)
+      +.017*Math.cos(rest[0]*75+rest[1]*57+rest[2]*46)+.011*Math.sin(rest[0]*119-rest[2]*127+rest[1]*83);
+     const occlusion=part.kind==='legs'?.13*soft(.55,1,rest[1]):
       part.kind==='head'?.11*(1-soft(.20,.56,rest[2]))*(1-top):
       part.id==='torso-3'?.14*(1-top)*soft(.19,.52,rest[2]) : 0;
-     l=.63+top*.22+Math.max(-.44,sun)*.31+grit-occlusion;
+     l=.73+top*.20+Math.max(-.35,sun)*.18+grit-occlusion;
      // The wedge is a cheek and brow, not two different bright and dark planes.
      // Lift the crown and keep the warmer shadow concentrated under the jaw.
-     if(part.kind==='head')l=.63+top*.31+Math.max(-.32,key)*.12+grit-occlusion;
+     if(part.kind==='head'){
+      // The small closed lip sits on the same paint as the cheek.
+      // Keep cap normals from outlining a dark muzzle patch.
+      const snout=soft(.33,.60,rest[2]);
+      l=.70+top*.24+Math.max(-.23,key)*.075*(1-snout)+grit*.78-occlusion;
+     }
      if(part.id==='crest-wobblet'){
       const tip=soft(.08,.34,rest[1]),bands=.055*Math.sin(rest[1]*87+rest[2]*41)+.027*Math.sin(rest[1]*151-rest[0]*61);
       l=.69+.23*tip+.16*Math.max(-.45,sun)+grit+bands;
@@ -236,20 +241,23 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
     let paint=part.kind==='head'&&slot===7?mixed(base,colors[1],.34):base;
     if(lilac&&slot===0&&authored){
      paint=mixed(colors[0],colors[1],clamp((.62-design.pigment)*.43,0,.32));
-     if(part.id==='tail-bud'&&material===7)paint=colors[0];
+     if(part.id==='tail-wobblet')paint=colors[0];
     }
-    if(authored&&slot!==5&&part.id!=='tail-bud'){
+    if(authored&&slot!==5&&part.id!=='tail-wobblet'){
      const shell=part.id==='crest-wobblet', low=wobbletPigment(part.id,rest,k);
      const skin=lilac?mixed(colors[0],rgb(0xcc98e2),clamp(.16+design.pigment*.23,0,1)):coat;
-     const cream=shell?colors[4]:rgb(0xf3deae);
+     const cream=shell?colors[4]:part.id==='legs-wobblet'?rgb(0xffeacb):rgb(0xf3deae);
      paint=mixed(skin,cream,low);
      if(spot){
-      const ochre=mixed(rgb(0xca945e),rgb(0xf1cf88),soft(-.75,.72,.72*Math.cos(rest[0]*32+rest[2]*21)+.45*Math.sin(rest[1]*53-rest[2]*18)));
-      paint=mixed(paint,lilac?ochre:colors[7],spot*(.79+.20*k)*(1-low));
+      const ochre=mixed(rgb(0xccab82),rgb(0xeac78e),soft(-.75,.72,.72*Math.cos(rest[0]*32+rest[2]*21)+.45*Math.sin(rest[1]*53-rest[2]*18)));
+      paint=mixed(paint,lilac?ochre:colors[7],spot*(.64+.14*k)*(1-low));
      }
      if(design.marks==='Stripe'&&part.id==='torso-3'&&slot===7)paint=mixed(paint,colors[7],.53*(1-low));
     }
-    if(lens&&slot===6){
+    if(lens&&slot===7)paint=mixed(rgb(0x4d364a),rgb(0x98705b),soft(-.065,.035,rest[1]));
+    if(lens&&slot===5)paint=mixed(rgb(0x251f2c),rgb(0x4a3442),.35*soft(-.04,.06,rest[1]));
+    if(lens&&slot===6&&rest[2]>.105){paint=rgb(0xfff7e7);}
+    else if(lens&&slot===6){
      const shade=clamp(.78+rest[1]*.96+.19*Math.max(0,(-n[1]-n[2]*.55)/len),.55,1.10);
      paint=paint.map(v=>v*shade);
     }
@@ -302,7 +310,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  const eyeId=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink||squint>.68?'eye-sleepy':inset?'eye-wobblet':'eye-round';
  for(const eye of eyePlacements(head.sockets,design.eyes,head)){
   if(eye.stalk)m(eyeStalk(eye.stalk),headSpace);
-  const socket=inset?{...eye,yaw:Math.sign(eye.at[0])*.41,pitch:-.071,at:[eye.at[0]*1.025,eye.at[1]-.027,eye.at[2]+.047]}:eye;
+  const socket=inset?{...eye,yaw:Math.sign(eye.at[0])*.32,pitch:-.071,at:[eye.at[0]*1.025,eye.at[1]-.027,eye.at[2]+.047]}:eye;
   m(eyeId,p=>headSpace(positionEye(p,socket,1-.62*(blinkPose??0))));
  }
  for(const side of [-1,1]){
@@ -324,7 +332,8 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  }
  const wag=tail;
  const wagSin=Math.sin(wag),wagCos=Math.cos(wag);
- m(design.tailPiece,([x,y,z])=>shape(xyzAt(s.tail,x*wagCos+z*wagSin,concept&&design.tailPiece==='tail-bud'?y+z*.72:y,z*wagCos-x*wagSin)));
+ const tailId=concept&&design.tailPiece==='tail-bud'?'tail-wobblet':design.tailPiece;
+ m(tailId,([x,y,z])=>shape(xyzAt(s.tail,x*wagCos+z*wagSin,y,z*wagCos-x*wagSin)));
  const hipMid=(kneeFlex||concept)?rig.env.center(.5)[2]:0;
  for(const [i,l] of rig.legs.entries()){
   const H=elevate(l.hip),actual=activeFeet?.get(l.id);
