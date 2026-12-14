@@ -77,3 +77,12 @@ test('Wobblet coat transitions are continuous in object space',async()=>{
   assert.ok(mid>Math.min(lo,hi)&&mid<Math.max(lo,hi), id);
  }
 });
+
+test('Wobblet keeps a broad chest with a narrower throat below the head',()=>{
+ const body=pieces.get('torso-3');
+ const halfWidth=(low,high)=>Math.max(...body.vertices.filter(([, ,z])=>z>=low&&z<=high).map(([x])=>Math.abs(x)));
+ assert.ok(halfWidth(.12,.29)>.49);
+ assert.ok(halfWidth(.47,.56)<halfWidth(.12,.29)*.59);
+ assert.ok(body.sockets.head[2]>=.54&&body.sockets.head[2]<=.61);
+ assert.ok(body.vertices.some(([,y,z])=>z>.61&&y>.95),'The neck still reaches into the head.');
+});

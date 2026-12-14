@@ -71,12 +71,13 @@ const models=[];
  }
  models.push(m);
 }
-// Reference Wobblet: a low pear-shaped barrel, wide rear and short overlapping shoulder.
+// Reference Wobblet: a deep chest pulls into a narrow throat below the head.
 {
- const m=mesh(3,'Wobblet',[0,.879,.429],[0,.683,-.834],[0,1.013,-.265],both([.200,.568,.276],[.244,.574,-.553]));
+ const m=mesh(3,'Wobblet',[0,.879,.555],[0,.683,-.834],[0,1.013,-.265],both([.200,.568,.276],[.244,.574,-.553]));
  const section=[[-.46,0],[-.77,.13],[-.96,.34],[-1,.56],[-.76,.84],[-.40,1],[.38,1],[.76,.84],[1,.56],[.95,.34],[.77,.13],[.47,0]];
  const rows=[[-.942,.599,.792,.075],[-.817,.485,.927,.229],[-.593,.392,1.002,.336],[-.326,.319,1.072,.424],
- [-.086,.270,1.122,.500],[.146,.269,1.141,.526],[.340,.306,1.136,.488],[.486,.362,1.107,.429],[.633,.495,1.078,.283]];
+ [-.086,.270,1.122,.500],[.146,.269,1.141,.526],[.279,.285,1.126,.496],
+ [.375,.331,1.064,.410],[.478,.447,1.011,.289],[.558,.549,1.012,.239],[.658,.649,1.064,.220]];
  const around=section.flatMap((a,i)=>{const b=section[(i+1)%section.length],p=section[(i+section.length-1)%section.length],n=section[(i+2)%section.length];
   return [a,a.map((x,k)=>(9*x+9*b[k]-p[k]-n[k])/16)];});
  const ribs=rows.flatMap((a,i)=>{
