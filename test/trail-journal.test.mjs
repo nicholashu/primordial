@@ -12,7 +12,7 @@ test('journal cards reserve an inline thumbnail, route/caption and a load contro
 });
 test('expedition navigation remains outside the scrollable records',()=>{
  const doc=src('index.html').split('<dialog id="expedition-journal"')[1].split('</dialog>')[0];
- assert.match(doc,/<header class="journal-top"[\s\S]*id="expedition-close"[\s\S]*<div class="journal-scroll"[\s\S]*id="expedition-entries"[\s\S]*<footer class="journal-footer"[\s\S]*id="expedition-workshop"/);
+ assert.match(doc,/<header class="[^"]*\bjournal-top\b[^"]*"[\s\S]*id="expedition-close"[\s\S]*<div class="[^"]*\bjournal-scroll\b[^"]*"[\s\S]*id="expedition-entries"[\s\S]*<footer class="journal-footer"[\s\S]*id="expedition-workshop"/);
 });
 
 test('Anatomy is a permanent tab and does not hide the section bar',()=>{

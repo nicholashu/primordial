@@ -110,9 +110,9 @@ body[data-crt=on][data-scanlines=off] .view::after{background:none}
 #jump-trail[hidden]{display:none}
 #jump-trail{position:absolute;z-index:8;left:var(--field-safe-left,12px);top:clamp(120px,22vh,184px);width:min(224px,40vw);padding:6px 8px;box-sizing:border-box;background:#241d35ed;border:1px solid #977da3;border-radius:6px;color:#f8eadc}
 #jump-trail>div:first-child{display:flex;justify-content:space-between;gap:5px;align-items:baseline}
-#jump-trail strong{font:700 13px/1.2 var(--pixel)}
-#jump-trail-score{color:#ffdb9a;font-size:11px;white-space:nowrap}
-#jump-trail p{margin:4px 0;font:12px/1.2 var(--pixel)}
+#jump-trail strong{font:700 var(--ui-type-label)/1.2 var(--pixel)}
+#jump-trail-score{color:#ffdb9a;font-size:var(--ui-type-note);white-space:nowrap}
+#jump-trail p{margin:4px 0;font:var(--ui-type-note)/1.2 var(--pixel)}
 .jump-trail-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #jump-trail button{box-sizing:border-box;min-width:0;min-height:36px;padding:3px;font:650 12px/1.1 var(--pixel);color:#fff0da;background:#413452;border:1px solid #b093b8;border-radius:4px}
 #jump-trail button:last-child{color:#22192a;background:#f1cf94;border-color:#fae0b5}
@@ -139,14 +139,14 @@ body[data-habitat=roam] #jump-trail{top:clamp(228px,30vh,290px)}
 }
 #terrain-range[hidden],#terrain-cross[hidden]{display:none}
 #terrain-range{border-top:1px solid #897798;margin-top:6px;padding-top:4px}
-#terrain-range summary{font:700 12px/1.4 var(--pixel);cursor:pointer;color:#f6dbb2}
+#terrain-range summary{font:700 var(--ui-type-note)/1.4 var(--pixel);cursor:pointer;color:#f6dbb2}
 #terrain-range[open] summary{margin-bottom:4px}
 .terrain-sites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
-#jump-trail .terrain-sites button{font-size:11px;padding:2px;overflow-wrap:anywhere}
+#jump-trail .terrain-sites button{font-size:var(--ui-type-note);padding:2px;overflow-wrap:anywhere}
 #terrain-cross{width:100%}
 #jump-trail .terrain-sites button{color:#fff0da;background:#413452;border-color:#b093b8}
 #jump-trail .terrain-sites button[aria-pressed=true]{color:#22192a;background:#f1cf94;border-color:#fae0b5}
 #jump-trail #terrain-cross{color:#fff1db;background:#53416a;border-color:#c5a5d1}
 #jump-feedback[hidden]{display:none}
-#jump-feedback{position:absolute;z-index:14;pointer-events:none;bottom:calc(144px + var(--field-safe-bottom,0px));right:var(--field-safe-right,10px);max-width:min(240px,66%);padding:7px 10px;border:1px solid #c5a787;border-radius:4px;background:#261e2bee;color:#fff3d5;font:600 12px/1.3 var(--pixel)}
+#jump-feedback{position:absolute;z-index:14;pointer-events:none;bottom:calc(144px + var(--field-safe-bottom,0px));right:var(--field-safe-right,10px);max-width:min(240px,66%);padding:7px 10px;border:1px solid #c5a787;border-radius:4px;background:#261e2bee;color:#fff3d5;font:600 var(--ui-type-note)/1.3 var(--pixel)}
 body[data-lab-replay=on] #console .view :is(.touch,#jump-feedback){display:none}

@@ -105,7 +105,7 @@ test('Anatomy edit actions are visible labelled icon buttons with pixel joint nu
  }
  assert.match(panel,/<output id="rig-selected" aria-live="polite"/);
  assert.match(panel,/id="rig-reset" type="button">Reset anatomy/);
- assert.match(read('arcade-controls.css'),/\.rig-handle,#console #rig-angle-value\{font:normal 16px\/1 var\(--pixel\)/);
+ assert.match(read('arcade-controls.css'),/\.rig-handle,#console #rig-angle-value\{font:normal var\(--ui-type-body\)\/1 var\(--pixel\)/);
 });
 
 test('instant leg placement avoids existing attachments and respects the chosen mirroring',async()=>{

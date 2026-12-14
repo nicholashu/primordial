@@ -22,14 +22,14 @@
  height:auto;margin:0;padding:0;border:0;background:none;
 }
 .guide-index span{font:clamp(9px,3.1vw,14px) var(--pixel);color:#d7bce9}
-#guide-status{margin:8px 0 5px;color:#ceb6d8;font:12px var(--pixel)}
+#guide-status{margin:8px 0 5px;color:#ceb6d8;font:var(--ui-type-note) var(--pixel)}
 #guide-title{margin:0;color:#f5dcab;text-transform:uppercase;font:clamp(21px,5.6vw,36px)/1.06 var(--pixel)}
 #guide-title:focus-visible{outline:2px solid #efd392;outline-offset:4px}
 #guide-copy p{margin:12px 0;color:#f8ebd7;font:normal clamp(14px,3.4vw,17px)/1.4 var(--pixel)}
 #guide-copy strong{color:#e8f09d}
 #field-guide button{
  min-height:44px;min-width:63px;padding:3px 9px;border:2px solid #a887ba;border-radius:4px;
- background:#3a2a4e;color:#faebcc;font:12px var(--pixel);
+ background:#3a2a4e;color:#faebcc;font:var(--ui-type-note) var(--pixel);
 }
 #field-guide button:disabled{opacity:.45;cursor:default}
 #field-guide #guide-next{background:#dfec95;color:#231a2d;border-color:#f3faaa}

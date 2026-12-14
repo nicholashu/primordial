@@ -1,0 +1,121 @@
+/* Primordial cabinet UI. Scene geometry and HUD placement are screen-owned. */
+:root{
+ --ui-ink:#fff0da;
+ --ui-muted:#d8c6e5;
+ --ui-gold:#eed997;
+ --ui-floor:#181022;
+ --ui-panel:#261b36;
+ --ui-inset:#1a1328;
+ --ui-line:#665178;
+ --ui-bevel:#857399;
+ --ui-key:#eafa99;
+ --ui-key-ink:#181322;
+ --ui-key-border:#f1ffa1;
+ --ui-command:linear-gradient(#463454,#241e40);
+ --ui-primary:repeating-linear-gradient(0deg,#dcf977 0 3px,#c9e85f 3px 6px);
+ --ui-lift:inset 0 0 0 1px #514063,2px 2px var(--ui-floor);
+ --ui-s1:.25rem;--ui-s2:.5rem;--ui-s3:.75rem;--ui-s4:1rem;--ui-s5:1.5rem;--ui-s6:2rem;
+ --ui-type-note:.75rem;
+ --ui-type-label:.875rem;
+ --ui-type-body:1rem;
+ --ui-type-section:clamp(1rem,1.55vw,1.25rem);
+ --ui-type-title:clamp(1.375rem,3.2vw,2.25rem);
+ --ui-type-brand:clamp(1.5rem,4.6vw,4.5rem);
+ --ui-leading:1.38;
+ --ui-radius:6px;
+ --ui-radius-panel:10px;
+ --ui-hit:44px;
+ --ui-gutter:clamp(var(--ui-s3),2.4vw,var(--ui-s5));
+}
+.ui-command{
+ box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:var(--ui-s2);
+ min-height:var(--ui-hit);min-width:0;padding:var(--ui-s1) var(--ui-s3);max-width:100%;
+ font:var(--ui-type-label)/1.12 var(--pixel);letter-spacing:.015em;text-transform:uppercase;text-align:center;
+ color:var(--ui-ink);border:2px solid var(--ui-bevel);border-radius:var(--ui-radius);
+ background:var(--ui-command);box-shadow:var(--ui-lift);text-shadow:1px 1px #221329;
+ text-decoration:none;cursor:pointer;
+}
+.ui-command:is([data-tone=primary],[aria-pressed=true]){
+ border-color:var(--ui-key-border);color:var(--ui-key-ink);background:var(--ui-primary);text-shadow:none
+}
+.ui-command[data-tone=save]{color:#ffe6ff;background:linear-gradient(#654a79,#412e58);border-color:#c99bd9}
+.ui-command:hover:not(:disabled){border-color:var(--ui-gold)}
+.ui-command:active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 1px #281b30}
+.ui-command:disabled,.ui-command[aria-disabled=true]{opacity:.55;cursor:default}
+.ui-command[hidden]{display:none!important}
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{
+ outline:2px solid var(--ui-key);outline-offset:2px
+}
+::selection{background:#c4d991;color:var(--ui-key-ink)}
+.ui-field{display:grid;gap:var(--ui-s1);min-width:0;color:var(--ui-muted);font:var(--ui-type-label)/var(--ui-leading) var(--pixel)}
+.ui-input{
+ box-sizing:border-box;min-height:var(--ui-hit);width:100%;min-width:0;
+ color:var(--ui-ink);background:var(--ui-inset);border:1px solid var(--ui-bevel);border-radius:var(--ui-radius);
+ font:var(--ui-type-body)/1.2 var(--pixel);padding:var(--ui-s2);
+}
+.ui-input::placeholder{color:var(--ui-muted);opacity:.8}
+.ui-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--ui-s2)}
+.ui-title{margin:0;color:var(--ui-gold);font:var(--ui-type-title)/1.08 var(--pixel);text-transform:uppercase;overflow-wrap:break-word}
+.ui-section-title{margin:0;color:var(--ui-gold);font:var(--ui-type-section)/1.18 var(--pixel);text-transform:uppercase}
+.ui-note{font:var(--ui-type-note)/var(--ui-leading) var(--pixel);color:var(--ui-muted)}
+.ui-surface{
+ background:var(--ui-panel);color:var(--ui-ink);border:2px solid var(--ui-line);
+ border-radius:var(--ui-radius-panel);box-shadow:var(--ui-lift);
+}
+.ui-dialog::backdrop{background:#10091ed2}
+.ui-dialog .ui-dialog-head{
+ display:flex;justify-content:space-between;align-items:flex-start;gap:var(--ui-s3);
+}
+.ui-dialog .ui-dialog-head>div{min-width:0}
+.ui-dialog .ui-dialog-head>button{flex:none}
+.ui-dialog, .ui-scroll{
+ scrollbar-width:thin;scrollbar-color:#695678 #1a152a;
+}
+.ui-dialog::-webkit-scrollbar,.ui-scroll::-webkit-scrollbar{width:7px;height:7px}
+.ui-dialog::-webkit-scrollbar-track,.ui-scroll::-webkit-scrollbar-track{background:#1a152a}
+.ui-dialog::-webkit-scrollbar-thumb,.ui-scroll::-webkit-scrollbar-thumb{background:#695678}
+@media(forced-colors:active){.ui-dialog,.ui-scroll{scrollbar-color:auto}}
+/* Restore panel heading and dynamic action roles where legacy screen IDs exist. */
+#console :is(.lab-top,.journal-top,.guide-frame) :is(h2,.ui-title){font:var(--ui-type-title)/1.08 var(--pixel);color:var(--ui-gold)}
+#console :is(.lab-step,.lab-journal,.field-kit-notes) h3{font:var(--ui-type-section)/1.18 var(--pixel)}
+#console :is(.lab-top,.guide-frame,.journal-frame) p{line-height:var(--ui-leading)}
+#console .ui-dialog .ui-dialog-head button,
+#console .ui-dialog :is(.lab-commands,.lab-card-actions,.lab-extras,.journal-footer,.guide-controls) :is(button,a){
+ min-height:var(--ui-hit);font-size:var(--ui-type-label);line-height:1.12
+}
+#console #evolution-lab .lab-primary,
+#console .ui-dialog .journal-primary{
+ color:var(--ui-key-ink);border-color:var(--ui-key-border);background:var(--ui-primary);text-shadow:none
+}
+
+/* A permanent gutter prevents the rail from sitting on top of the editor.
+   Chromium gets the bevel; Firefox and forced colours keep native interaction. */
+#console #creator,#console #creator .maker-panels,.ui-dialog .journal-scroll{
+ scrollbar-gutter:stable;
+ scrollbar-width:auto;
+ scrollbar-color:#9980ae #241a34;
+}
+#console #creator .maker-panels,.ui-dialog .journal-scroll{padding-inline-end:calc(var(--ui-s2) + var(--ui-s3))}
+@supports selector(::-webkit-scrollbar){
+ #console #creator,#console #creator .maker-panels,.ui-dialog,.ui-dialog .journal-scroll{
+  scrollbar-width:auto;scrollbar-color:auto;
+ }
+ :is(#console #creator,#console #creator .maker-panels,.ui-dialog,.ui-dialog .journal-scroll)::-webkit-scrollbar{
+  width:14px;height:14px;
+ }
+ :is(#console #creator,#console #creator .maker-panels,.ui-dialog,.ui-dialog .journal-scroll)::-webkit-scrollbar-track{
+  background:#241a34;border-inline:2px solid #181124;
+  box-shadow:inset 0 0 0 1px #514063;
+ }
+ :is(#console #creator,#console #creator .maker-panels,.ui-dialog,.ui-dialog .journal-scroll)::-webkit-scrollbar-thumb{
+  border:2px solid #a58cbb;border-radius:3px;
+  background:linear-gradient(90deg,#876ea0,#624e7d);
+  box-shadow:inset 0 0 0 1px #453353;
+ }
+ :is(#console #creator,#console #creator .maker-panels,.ui-dialog,.ui-dialog .journal-scroll)::-webkit-scrollbar-thumb:hover{
+  background:#997db0;border-color:#c4abd8;
+ }
+}
+@media(forced-colors:active){
+ #console #creator,#console #creator .maker-panels,.ui-dialog .journal-scroll{scrollbar-color:auto}
+}

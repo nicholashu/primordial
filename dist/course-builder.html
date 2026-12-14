@@ -4,12 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Primordial · Course Builder</title>
-<link rel="preload" href="./primordial-pixel.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="./typography.css"><link rel="stylesheet" href="./course-builder.css">
+<link rel="preload" href="./primordial-pixel.woff" as="font" type="font/woff" crossorigin><link rel="stylesheet" href="./typography.css"><link rel="stylesheet" href="./game-ui.css"><link rel="stylesheet" href="./course-builder.css">
 <link rel="stylesheet" href="./game-select.css">
 <div class="workshop">
-<header><span>PRIMORDIAL / SANDBOX</span><a href="./">← Return to habitat</a><h1>Course Builder</h1></header>
+<header><h1 class="ui-title">Course Builder</h1><a class="ui-command" href="./">Back to workshop</a></header>
 <main>
-<section class="board" aria-label="Course map">
+<section class="board ui-surface" aria-label="Course map">
  <div class="panel-head"><b>01 / CROSSING MAP</b><small>DRAG SPAWN OR SEED</small></div>
  <svg id="chart" viewBox="0 0 100 100" role="img" aria-label="Course map showing two crossing routes. Drag the spawn on the near bank and the seed on the far bank.">
  <defs>
@@ -33,23 +33,23 @@
  <g id="spawn-marker" data-marker="spawn"><circle r="5"/><path d="m0-2.8 2.3 4.8h-4.6z" fill="#9de3d4"/><text x="5.5" y="1">SPAWN</text></g>
  </svg>
  <div class="pos-controls">
- <fieldset><legend>Spawn position</legend><label>X <input type="number" id="spawn-x" step=".05" min="-3.17" max="3.17"></label><label>Z <input type="number" id="spawn-z" step=".05" min="1.77" max="4"></label></fieldset>
- <fieldset><legend>Seed position</legend><label>X <input type="number" id="seed-x" step=".05" min="-3.17" max="3.17"></label><label>Z <input type="number" id="seed-z" step=".05" min="-4.25" max="-1.91"></label></fieldset>
+ <fieldset><legend>Spawn position</legend><label class="ui-field">X <input class="ui-input" type="number" id="spawn-x" step=".05" min="-3.17" max="3.17"></label><label class="ui-field">Z <input class="ui-input" type="number" id="spawn-z" step=".05" min="1.77" max="4"></label></fieldset>
+ <fieldset><legend>Seed position</legend><label class="ui-field">X <input class="ui-input" type="number" id="seed-x" step=".05" min="-3.17" max="3.17"></label><label class="ui-field">Z <input class="ui-input" type="number" id="seed-z" step=".05" min="-4.25" max="-1.91"></label></fieldset>
  </div>
 </section>
-<section class="lab" aria-label="Course controls">
+<section class="lab ui-surface" aria-label="Course controls">
  <div class="panel-head"><b>02 / COURSE CONTROLS</b></div>
- <label>Course name <input type="text" id="title" maxlength="40" autocomplete="off"></label>
- <label>Preset <select id="preset"></select></label>
+ <label class="ui-field">Course name <input class="ui-input" type="text" id="title" maxlength="40" autocomplete="off"></label>
+ <label class="ui-field">Preset <select id="preset"></select></label>
  <div class="lanes">
- <label>Left lane <select id="left"></select><small id="left-caption"></small></label>
- <label>Right lane <select id="right"></select><small id="right-caption"></small></label>
+ <label class="ui-field">Left lane <select id="left"></select><small id="left-caption"></small></label>
+ <label class="ui-field">Right lane <select id="right"></select><small id="right-caption"></small></label>
  </div>
- <div class="file-control"><button id="export" type="button">Export JSON</button><label class="import">Import JSON<input id="import" type="file" accept=".json,application/json" aria-label="Import JSON"></label></div>
- <p id="save-state" role="status">COURSE DRAFT · SEPARATE FROM CAMPAIGN</p>
+ <div class="file-control"><button class="ui-command" id="export" type="button">Export JSON</button><label class="import ui-command">Import JSON<input id="import" type="file" accept=".json,application/json" aria-label="Import JSON"></label></div>
+ <p class="ui-note" id="save-state" role="status">COURSE DRAFT · SEPARATE FROM CAMPAIGN</p>
  <div class="panel-head subhead"><b>03 / CREATURE CHECK</b></div>
  <p id="result-label" aria-live="polite"></p>
- <div class="test-actions"><button id="check" type="button" class="check">Check two creatures</button><button id="play-3d" type="button" class="play-test">Play in 3D</button></div>
+ <div class="test-actions ui-actions"><button id="check" type="button" class="check ui-command">Check two creatures</button><button id="play-3d" type="button" class="play-test ui-command" data-tone="primary">Play in 3D</button></div>
  <ul id="results" aria-live="polite"></ul>
 </section>
 </main>

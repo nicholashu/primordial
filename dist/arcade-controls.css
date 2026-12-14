@@ -1,12 +1,12 @@
 /* Primordial's original dock bevel, scaled down for HUD and menu commands.
    Surface roles: purple = command, parchment = selected, moss = confirm. */
 #console{
- --cabinet-command:linear-gradient(#463454,#241e40);
- --cabinet-primary:repeating-linear-gradient(0deg,#dcf977 0 3px,#c9e85f 3px 6px);
- --cabinet-bevel:#857399;
- --cabinet-ink:#fff0d1;
- --cabinet-floor:#181022;
- --cabinet-highlight:#f5e1a4;
+ --cabinet-command:var(--ui-command);
+ --cabinet-primary:var(--ui-primary);
+ --cabinet-bevel:var(--ui-bevel);
+ --cabinet-ink:var(--ui-ink);
+ --cabinet-floor:var(--ui-floor);
+ --cabinet-highlight:var(--ui-gold);
 }
 #console :is(#habitat-camera,#jump-trail,#specimen-replay,.burrow-route-list,.burrow-message,.burrow-mission,#field-guide,#evolution-lab,#creator .gene-page,.workshop-history) button,
 #console :is(#habitat-mode,#sandbox-exit,#creator #game-modes-open,.console-tools #sound-quick,.touch [data-key]),
@@ -18,7 +18,7 @@
  background:var(--cabinet-command);
  box-shadow:inset 0 0 0 1px #514063,2px 2px var(--cabinet-floor);
  text-shadow:1px 1px #221329;
- font:12px/1.12 var(--pixel);
+ font:var(--ui-type-note)/1.12 var(--pixel);
  text-transform:uppercase;
  letter-spacing:.015em;
 }
@@ -45,18 +45,18 @@
 }
 #console :is(#jump-trail,.burrow-route-list) button small,#console .game-modes-grid small{
  text-shadow:none;text-transform:none;letter-spacing:0;
- font:500 11px/1.25 var(--pixel);
+ font:500 var(--ui-type-note)/1.25 var(--pixel);
 }
-#console :is(#jump-trail strong,#terrain-range summary){font:13px/1.14 var(--pixel);text-transform:uppercase}
+#console :is(#jump-trail strong,#terrain-range summary){font:var(--ui-type-label)/1.14 var(--pixel);text-transform:uppercase}
 #console #jump-trail{background:#281c36f7;border:2px solid #a38ab3;border-radius:4px;box-shadow:inset 0 0 0 1px #493754,0 2px #181022}
 #console #terrain-range{border-top:2px solid #705a85}
-#console #jump-trail .terrain-sites button{font-size:11px;padding:3px 1px}
+#console #jump-trail .terrain-sites button{font-size:var(--ui-type-note);padding:3px 1px}
 #console #jump-trail .terrain-sites button[aria-pressed=true]{color:#291c2d;background:linear-gradient(#ffebae,#d5b67f);border-color:#fff1c7}
-#console .burrow-route-list button{font-size:13px;text-align:left}
+#console .burrow-route-list button{font-size:var(--ui-type-label);text-align:left}
 #console .burrow-route-list button small{display:block}
 #console #evolution-lab .lab-card-actions button{font-family:var(--pixel)}
-#console #creator .gene-page button{min-height:44px;overflow-wrap:normal;font-size:12px;padding-inline:5px}
-#console #creator .gene-card-controls button{font-size:11px}
+#console #creator .gene-page button{min-height:44px;overflow-wrap:normal;font-size:var(--ui-type-note);padding-inline:5px}
+#console #creator .gene-card-controls button{font-size:var(--ui-type-note)}
 #console #habitat-camera .habitat-actions{display:flex;gap:4px;margin-inline-start:4px;align-items:stretch}
 #console #habitat-camera .habitat-actions button{
  position:relative;display:flex;flex-direction:row;gap:4px;align-items:center;justify-content:center;
@@ -74,18 +74,18 @@ body[data-lab-replay=on] #console #habitat-camera .habitat-actions{display:none}
 @media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
  body[data-screen=play] #console #habitat-camera{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
  #console #habitat-camera .habitat-actions{grid-column:1/-1;grid-row:1;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- #console #habitat-camera .habitat-actions button{padding:3px;min-width:0;font-size:11px}
+ #console #habitat-camera .habitat-actions button{padding:3px;min-width:0;font-size:var(--ui-type-note)}
  #console #habitat-camera .habitat-actions button[hidden]+button{grid-column:1/-1}
  #console #habitat-camera .habitat-actions svg{width:12px;height:12px;flex-basis:12px}
- #console .burrow-route-list button{font-size:12px}
+ #console .burrow-route-list button{font-size:var(--ui-type-note)}
 }
 @media(max-height:520px) and (orientation:landscape){
- body[data-screen=play] #console #habitat-camera .habitat-actions button{min-width:55px;font-size:11px}
+ body[data-screen=play] #console #habitat-camera .habitat-actions button{min-width:55px;font-size:var(--ui-type-note)}
 }
 #console .touch [data-key]{touch-action:none}
 @media(max-width:360px) and (orientation:portrait){
- body[data-screen=play] #console .console-head .brand h1{font-size:11px;letter-spacing:0}
- body[data-screen=play] #console .console-head .brand .logo{font-size:11px}
+ body[data-screen=play] #console .console-head .brand h1{font-size:var(--ui-type-note);letter-spacing:0}
+ body[data-screen=play] #console .console-head .brand .logo{font-size:var(--ui-type-note)}
  body[data-screen=play][data-habitat=burrow] #console #habitat-camera{bottom:calc(163px + var(--field-safe-bottom))}
  body[data-screen=play][data-habitat=burrow] #console #habitat-mode{bottom:calc(115px + var(--field-safe-bottom))}
  body[data-screen=play][data-habitat=burrow] #console .view .touch{bottom:calc(115px + var(--field-safe-bottom))}
@@ -101,7 +101,7 @@ body[data-lab-replay=on] #console #habitat-camera .habitat-actions{display:none}
  background:var(--cabinet-command);
  box-shadow:inset 0 0 0 1px #514063,2px 2px var(--cabinet-floor);
  text-shadow:1px 1px #36263c;
- font:12px/1.18 var(--pixel);
+ font:var(--ui-type-note)/1.18 var(--pixel);
  text-transform:uppercase;
 }
 #console #creator :is(.part-options,.trail-pigments,.choice-rail,#rig-panel) button[aria-pressed=true]{
@@ -197,7 +197,7 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #rig-status[hidden]{display:none}
 
 /* Field Kit follows the same compact control rhythm as the habitat HUD. */
-#console #creator #specimen-name{font:16px/1.3 var(--pixel);letter-spacing:.035em}
+#console #creator #specimen-name{font:var(--ui-type-body)/1.3 var(--pixel);letter-spacing:.035em}
 #console #creator #trail-pigments button{font:clamp(10px,1vw,15px)/1.2 var(--pixel);text-transform:uppercase}
 #creator .gene-card-studio .sr-card-help{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #console #creator .gene-card-controls{display:flex;justify-content:center;gap:6px}
@@ -207,7 +207,7 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #creator .gene-collection .gene-load{margin:0;align-items:start}
 #console #creator .gene-collection > label{margin:0}
 #console #creator .collection-tools{border-top:1px solid #554565;padding:0;background:none}
-#console #creator .collection-tools > summary{color:#e4c9ef;cursor:pointer;min-height:36px;align-content:center;font:12px var(--pixel)}
+#console #creator .collection-tools > summary{color:#e4c9ef;cursor:pointer;min-height:36px;align-content:center;font:var(--ui-type-note) var(--pixel)}
 #console #creator .collection-tools .gene-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 #console #creator .gene-notes .gene-actions{display:block}
 #console #creator .gene-notes .workshop-inspect{margin:0}
@@ -215,13 +215,13 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console .console-tools #fullscreen{display:grid;place-items:center;width:48px;min-width:44px;min-height:40px;padding:0}
 #console .console-tools #fullscreen svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:square}
 #console #creator .gene-identity{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
-#console #creator label[for=specimen-name]{font:14px/1.25 var(--pixel);text-transform:uppercase;letter-spacing:.025em;margin:0}
+#console #creator label[for=specimen-name]{font:var(--ui-type-label)/1.25 var(--pixel);text-transform:uppercase;letter-spacing:.025em;margin:0}
 
 /* The field card slots into a single camera rail, not a stack of web cards. */
 #console #creator .gene-card-studio{gap:0;padding:0;border:1px solid #695579;border-radius:0;background:#171120}
 #console #creator .gene-card-heading{min-height:44px;flex-wrap:nowrap;padding:0 8px;border-bottom:1px solid #5b486c;background:#251b32}
-#console #creator .gene-card-heading h4{font-size:15px;text-transform:uppercase;letter-spacing:.06em}
-#console #creator #gene-card{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:44px;border:0;border-radius:0;background:none;box-shadow:none;color:#e7d897;font:12px/1 var(--pixel);text-shadow:none}
+#console #creator .gene-card-heading h4{font-size:var(--ui-type-body);text-transform:uppercase;letter-spacing:.06em}
+#console #creator #gene-card{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:44px;border:0;border-radius:0;background:none;box-shadow:none;color:#e7d897;font:var(--ui-type-note)/1 var(--pixel);text-shadow:none}
 #console #creator #gene-card:hover{background:#44354d;color:#fff5c2}
 #console #creator #gene-card svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:square}
 #console #creator #gene-card-preview{border:0;border-radius:0}
@@ -232,17 +232,17 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #creator .gene-card-controls svg{width:16px;height:16px}
 #console #creator .gene-card-zoom{grid-template-columns:minmax(0,1fr) auto;gap:6px;min-width:0;margin:0 8px}
 #console #creator .gene-card-zoom label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-#console #creator #gene-card-zoom{font:11px/1 var(--pixel);min-width:30px}
+#console #creator #gene-card-zoom{font:var(--ui-type-note)/1 var(--pixel);min-width:30px}
 #console #creator #gene-card-distance{min-height:44px;padding:0;border:0;background:none;box-shadow:none;appearance:none}
 #console #creator #gene-card-distance::-webkit-slider-runnable-track{height:5px;border:1px solid #706086;background:#342743}
 #console #creator #gene-card-distance::-moz-range-track{height:4px;border:1px solid #706086;background:#342743}
 #console #creator #gene-card-distance::-webkit-slider-thumb{appearance:none;margin-top:-5px;width:9px;height:13px;border:1px solid #f3efa8;background:#d7de88;border-radius:0}
 #console #creator #gene-card-distance::-moz-range-thumb{width:9px;height:13px;border:1px solid #f3efa8;background:#d7de88;border-radius:0}
-#console #creator .gene-notes dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px 9px;padding:5px 3px 8px;border-bottom:1px solid #544264;font:12px/1.35 var(--pixel)}
+#console #creator .gene-notes dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px 9px;padding:5px 3px 8px;border-bottom:1px solid #544264;font:var(--ui-type-note)/1.35 var(--pixel)}
 #console #creator .gene-notes dt{color:#dac1e5}
 #console #creator .gene-notes dd{margin:0;color:#e2eaa1}
 #console #creator .preference-range{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px;background:#281d36;border-bottom:1px solid #6b567d;padding:6px 8px 0}
-#console #creator .preference-range label,#console #creator .preference-range output{font:12px/1.2 var(--pixel);margin:0;text-transform:uppercase}
+#console #creator .preference-range label,#console #creator .preference-range output{font:var(--ui-type-note)/1.2 var(--pixel);margin:0;text-transform:uppercase}
 #console #creator .preference-range output{color:#e5ea9e}
 #console #creator .preference-range input{grid-column:1/-1;min-height:44px;margin:0}
 
@@ -269,25 +269,25 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #creator #rig-panel .rig-params{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 13px}
 #console #creator #rig-panel .rig-params>div{min-width:0}
 #console #creator #rig-panel .rig-params:not(:has(#rig-leg-angle:not([hidden])))>div:first-child{grid-column:1/-1}
-#console #creator #rig-panel .rig-params label{margin:0;font-size:11px;align-items:center}
+#console #creator #rig-panel .rig-params label{margin:0;font-size:var(--ui-type-note);align-items:center}
 #console #creator #rig-panel .rig-params input{box-sizing:border-box;width:100%;min-height:36px;margin:0}
 #console #creator #rig-panel #rig-length-value{color:#dced98}
 #console #creator #rig-panel .rig-leg-options{display:grid;grid-template-columns:1fr auto;gap:4px 6px;align-items:center;margin:12px 0 10px}
-#console #creator #rig-panel .rig-mirror-row{min-height:44px;font-size:11px;width:auto}
-#console #creator #rig-panel #rig-apply-all{min-height:44px;font-size:11px;padding-inline:7px}
+#console #creator #rig-panel .rig-mirror-row{min-height:44px;font-size:var(--ui-type-note);width:auto}
+#console #creator #rig-panel #rig-apply-all{min-height:44px;font-size:var(--ui-type-note);padding-inline:7px}
 #console #creator #rig-panel .rig-icon-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:4px 0 8px}
-#console #creator #rig-panel .rig-icon-row button{min-height:44px;display:flex;justify-content:center;align-items:center;gap:5px;text-align:center;padding:4px;font-size:11px;line-height:1.12;overflow-wrap:anywhere}
+#console #creator #rig-panel .rig-icon-row button{min-height:44px;display:flex;justify-content:center;align-items:center;gap:5px;text-align:center;padding:4px;font-size:var(--ui-type-note);line-height:1.12;overflow-wrap:anywhere}
 #console #creator #rig-panel :is(.rig-icon-row,.rig-target) svg{width:16px;height:16px;flex:0 0 16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:square;stroke-linejoin:miter}
 #console #creator #rig-panel .rig-icon-row #rig-delete:not(:disabled){color:#ffc5af}
 #console #creator #rig-panel .rig-footer{grid-template-columns:1fr 1fr;border-top:1px solid #544264;padding-top:7px;gap:5px}
 #console #creator #rig-panel .rig-footer button{min-height:44px;overflow-wrap:anywhere}
 @media(max-width:380px){
- #console #creator #rig-panel .rig-icon-row button{flex-direction:column;gap:3px;font-size:10px}
+ #console #creator #rig-panel .rig-icon-row button{flex-direction:column;gap:3px;font-size:var(--ui-type-note)}
 }
-#console #rig-overlay .rig-handle,#console #rig-angle-value{font:normal 16px/1 var(--pixel);font-synthesis:none}
-#console #rig-overlay .rig-handle{font-size:16px;letter-spacing:0}
+#console #rig-overlay .rig-handle,#console #rig-angle-value{font:normal var(--ui-type-body)/1 var(--pixel);font-synthesis:none}
+#console #rig-overlay .rig-handle{font-size:var(--ui-type-body);letter-spacing:0}
 
-#console #creator .gene-page label{font:14px/1.25 var(--pixel);text-transform:uppercase;letter-spacing:.025em}
+#console #creator .gene-page label{font:var(--ui-type-label)/1.25 var(--pixel);text-transform:uppercase;letter-spacing:.025em}
 #console #creator .gene-collection .gene-load{align-items:center}
 #console #creator .gene-collection :is(#load-specimen,.game-choice-trigger){
  box-sizing:border-box;height:44px;min-height:44px;margin:0;align-self:center;
@@ -336,20 +336,4 @@ body[data-screen=lab] #console #creator{
 @media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
  #console .game-dock .dock-utilities button{flex:0 1 auto;padding-inline:6px}
  #console .game-dock .dock-primary #wander{font-size:clamp(9px,2.6vw,15px)}
-}
-
-/* The scrollable editor uses the cabinet palette, not the browser's white rail. */
-body[data-screen=lab] #console #creator,
-body[data-screen=lab] #console #creator .maker-panels{
- scrollbar-width:thin;
- scrollbar-color:#695678 #1a152a;
-}
-body[data-screen=lab] #console #creator::-webkit-scrollbar,
-body[data-screen=lab] #console #creator .maker-panels::-webkit-scrollbar{width:7px;height:7px}
-body[data-screen=lab] #console #creator::-webkit-scrollbar-track,
-body[data-screen=lab] #console #creator .maker-panels::-webkit-scrollbar-track{background:#1a152a}
-body[data-screen=lab] #console #creator::-webkit-scrollbar-thumb,
-body[data-screen=lab] #console #creator .maker-panels::-webkit-scrollbar-thumb{background:#695678}
-@media(forced-colors:active){
- body[data-screen=lab] #console #creator,body[data-screen=lab] #console #creator .maker-panels{scrollbar-color:auto}
 }
