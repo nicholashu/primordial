@@ -25,7 +25,7 @@
  --ui-radius:6px;
  --ui-radius-panel:10px;
  --ui-hit:44px;
- --ui-gutter:clamp(var(--ui-s3),2.4vw,var(--ui-s5));
+ --ui-gutter:clamp(var(--ui-s4),3vw,var(--ui-s6));
 }
 .ui-command{
  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:var(--ui-s2);
@@ -83,7 +83,7 @@
 #console .ui-dialog :is(.lab-commands,.lab-card-actions,.lab-extras,.journal-footer,.guide-controls) :is(button,a){
  min-height:var(--ui-hit);font-size:var(--ui-type-label);line-height:1.12
 }
-#console #evolution-lab .lab-primary,
+#console #evolution-lab :is(#lab-breed,#lab-test)[data-tone=primary],
 #console .ui-dialog .journal-primary{
  color:var(--ui-key-ink);border-color:var(--ui-key-border);background:var(--ui-primary);text-shadow:none
 }
@@ -118,4 +118,56 @@
 }
 @media(forced-colors:active){
  #console #creator,#console #creator .maker-panels,.ui-dialog .journal-scroll{scrollbar-color:auto}
+}
+
+
+/* Workshop edge insets and the Lab bench. Keep the 3D view full bleed. */
+body[data-screen=lab] #console{
+ --workshop-edge:clamp(16px,2.7vw,44px);
+ --dock-bottom:max(22px,3.1%);
+ --dock-right:max(var(--workshop-edge),env(safe-area-inset-right,0px));
+ --dock-panel-gap:var(--ui-s5);
+ --dock-row-gap:var(--ui-s4);
+}
+body[data-screen=lab] #console .game-dock{left:max(var(--workshop-edge),env(safe-area-inset-left,0px))}
+body[data-screen=lab] #console .console-tools{right:var(--dock-right)}
+#console .game-dock .dock-build{display:flex;align-items:end;gap:var(--ui-s3);min-width:0}
+#console .game-dock #open-evolution-lab{font-size:clamp(12px,1.55vw,23px);text-transform:uppercase}
+#console .game-dock #shuffle-specimen{min-width:0}
+.dock-lab-short{display:none}
+#console .ui-dialog :is(.lab-shell,.guide-frame){padding:var(--ui-gutter)}
+#console #expedition-journal :is(.journal-top,.journal-footer){padding:var(--ui-s4) var(--ui-gutter)}
+#console #evolution-lab .lab-shell{max-width:880px;margin-inline:auto}
+#console #evolution-lab{width:min(880px,calc(100vw - 2 * var(--ui-gutter)))}
+#console #evolution-lab .lab-top p{margin:var(--ui-s2) 0 0}
+#console #evolution-lab .lab-pages{margin:var(--ui-s5) 0 var(--ui-s4);padding-bottom:var(--ui-s3)}
+#console #evolution-lab .lab-workflow{gap:var(--ui-s6)}
+#console #evolution-lab .lab-step{
+ background:none;border:0;border-radius:0;padding:0;gap:var(--ui-s3);
+}
+#console #evolution-lab .lab-step h3{color:var(--ui-gold)}
+#console #evolution-lab .lab-step button[data-lab-run]{padding-inline:var(--ui-s3)}
+#console #evolution-lab .lab-route-fields{gap:var(--ui-s2)}
+#console #evolution-lab .lab-inheritance summary{color:var(--ui-muted);cursor:pointer;font-size:var(--ui-type-note)}
+#console #evolution-lab .lab-inheritance .lab-locks{margin-top:var(--ui-s2);border:0;padding:0}
+#console #evolution-lab #lab-log:empty{position:absolute;width:1px;height:1px;min-height:0;margin:0;padding:0;clip-path:inset(50%);overflow:hidden}
+#console #evolution-lab #lab-log:not(:empty){border:1px solid var(--ui-line);padding:var(--ui-s2) var(--ui-s3);border-radius:var(--ui-radius);margin:0 0 var(--ui-s4)}
+#console #evolution-lab .lab-advanced{margin:var(--ui-s5) 0 var(--ui-s4)}
+#console #evolution-lab #lab-candidates{gap:var(--ui-s3)}
+#console #evolution-lab .lab-card{padding:var(--ui-s3);gap:var(--ui-s2)}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait),(max-height:520px) and (orientation:landscape){
+ body[data-screen=lab] #console{--workshop-edge:12px;--dock-bottom:calc(5px + env(safe-area-inset-bottom,0px));--dock-panel-gap:14px;--dock-row-gap:10px}
+ #console .game-dock .dock-build{gap:var(--ui-s1)}
+ #console .game-dock #open-evolution-lab{padding-inline:var(--ui-s2);min-height:var(--dock-primary-height)}
+}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ body[data-screen=lab] #console #creator{left:max(var(--workshop-edge),env(safe-area-inset-left,0px))}
+ body[data-screen=lab] #console .console-head .brand{left:var(--workshop-edge)}
+ .dock-lab-full{display:none}
+ .dock-lab-short{display:inline}
+}
+@media(max-width:560px){
+ #console #evolution-lab .lab-workflow{gap:var(--ui-s5)}
+ #console #evolution-lab .lab-step + .lab-step{padding-top:var(--ui-s4);border-top:1px solid var(--ui-line)}
+ #console #evolution-lab #lab-candidates{gap:var(--ui-s2)}
 }

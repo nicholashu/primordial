@@ -125,6 +125,9 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   $('#lab-archive').replaceChildren(...(rows.length?rows:[el('p','No saved trials for this habitat.','lab-empty')]));
  }
  function showCandidates(){
+  const hasVariants=list.some(c=>!c.isParent);
+  $('#lab-breed').dataset.tone=hasVariants?'secondary':'primary';
+  $('#lab-test').dataset.tone=hasVariants?'primary':'secondary';
   const all=list.length?list:[{label:'Parent',description:'Your current workshop build.',design:workingParent??specimen(getDesign()),isParent:true}];
   $('#lab-candidates').replaceChildren(...all.map(c=>{
    const article=el('article',null,'lab-card'),fig=el('div',null,'lab-thumb');
@@ -191,7 +194,7 @@ export function createEvolutionLab(root,{pieces,storage,getDesign,apply,replay,r
   if(busy||!pieces)return;
   capture();
   task=new AbortController();busy=true;last=[];sync();
-  statusText('Local director running. No model provider is connected here.');
+  statusText('Local Director is running trials.');
   let replayMisses=0;
   try{
    const {stage,seed}=scenario(),candidates=new Map();

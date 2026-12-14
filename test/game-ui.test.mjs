@@ -27,3 +27,14 @@ test('all game dialogs share the scroll and focus system without changing their 
  const css=read('game-ui.css');
  assert.match(css,/\):focus-visible\{\s*outline:2px solid var\(--ui-key\)/);
 });
+
+test('the Lab is a real dock action and advanced controls stay out of the default bench',()=>{
+ const page=read('index.html');
+ const header=page.split('<header class="console-head">')[1].split('</header>')[0];
+ assert.doesNotMatch(header,/id="open-evolution-lab"/);
+ const dock=page.split('<div class="game-dock">')[1].split('<section id="evolution"')[0];
+ assert.match(dock,/<div class="dock-build">[\s\S]*id="open-evolution-lab"[^>]+aria-controls="evolution-lab"/);
+ assert.match(page,/<details class="lab-inheritance"><summary>[^<]+<\/summary><fieldset class="lab-locks">/);
+ assert.match(page,/<details class="lab-share lab-advanced"><summary>Advanced trials/);
+ assert.match(page,/<p id="lab-log" class="lab-status" role="status"><\/p>/);
+});
