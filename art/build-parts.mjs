@@ -117,7 +117,7 @@ for(const s of [-1,1]){
  surface(q,[[-.039,.83],[.018,1],[.058,.80]].map(([z,k])=>claw.map(([x,y])=>[s*(.333+x*k),.043+y*k,.293+z+x*.17])),(i,j)=>j===0?2:i<3?1:3);
 }
 happy(q,{width:.19,cheekY:.106,cheekX:.09,cheekR:.029,tilt:.49});
-q=piece('head-crane','Crane bill','head',{...layout(.197,.337,.322,.414,.14,[0,.388,.293]),antenna:[.105,.414,.14]});
+q=piece('head-crane','Crane beak','head',{...layout(.197,.337,.322,.414,.14,[0,.388,.293]),antenna:[.105,.414,.14]});
 // Square chick cheeks and a compact, blunt spoonbill. Its lower bill still hinges separately.
 jaw(q,[[-.20,-.144,.252,.185],[-.043,-.092,.406,.240],[.157,-.013,.458,.276],[.277,.028,.415,.250],[.355,.085,.309,.177]]);
 hingedJaw(q,[[.303,.105,.291,.160],[.403,.092,.277,.150],[.535,.089,.226,.110,.024],[.606,.100,.175,.067,.033],[.625,.113,.146,.045,.016]],{line:0.44,hinge:0.34,angle:0.33},4);
