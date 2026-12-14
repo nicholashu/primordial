@@ -26,7 +26,7 @@ body[data-screen=lab] #creator{position:absolute;top:9.5%;bottom:16%;right:3.3%;
 #creator .builder-nav button[aria-pressed=true]{background:repeating-linear-gradient(0deg,#e6fd84 0 3px,#d9f470 3px 5px);color:#211c33;box-shadow:0 0 15px #d6fb8c60}
 #creator legend,#creator .range,#creator label{font:clamp(11px,1.4vw,23px) var(--pixel);color:#fff2dc;letter-spacing:.035em}
 #creator .range{align-items:baseline;margin:7px 0 0}.range output{font:inherit;color:#d9cae1}
-#creator fieldset{margin:10px 0 8px;padding-bottom:9px;border-bottom:2px solid #483a59}
+#creator fieldset{margin:10px 0 8px;padding-bottom:11px;border-bottom:0}
 #creator .forms,.part-options.eye-options{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 #creator .forms button,.eye-options button{position:relative;min-height:clamp(54px,8.8dvh,99px);border:3px solid #756188;border-radius:4px;box-shadow:inset 0 -4px #28203c;background:radial-gradient(ellipse at 50% 60%,#332845,#1c162b 78%);color:#d6bded;font:clamp(8px,.85vw,14px) var(--pixel);padding:0 0 3px;text-transform:uppercase;overflow:hidden}
 #creator .forms button:before{width:72%;height:48%;background:#aa91c7;display:block;margin:7px auto 4px;filter:drop-shadow(2px 2px #6f4c8e)}
@@ -92,7 +92,7 @@ body[data-screen=trials] #evolution{position:absolute;inset:auto 2.7% 3% 2.7%;he
  #creator .builder-nav{margin:0 -11px 5px;min-height:31px}#creator .builder-nav button{min-height:31px;font-size:12px}
  #creator .forms button{min-height:44px;font-size:8px}#creator .forms button:before{height:20px;margin-top:4px}
  #creator .eye-options button{min-height:41px}#creator .eye-options button::before{width:29%;margin-top:3px}
- #creator fieldset{margin:5px 0 4px;padding-bottom:4px}
+ #creator fieldset{margin:5px 0 4px;padding-bottom:6px}
  #creator legend,#creator .range,#creator label{font-size:11px}
  #creator input[type=range]{height:11px;margin:2px 0 4px}
  #creator input[type=range]::-webkit-slider-thumb{height:14px;width:13px}
@@ -157,7 +157,7 @@ body[data-screen=lab] .stage-controls{position:absolute;z-index:5;left:11.8%;rig
  #creator .forms::before,#creator .forms::after,#creator .eye-options::before,#creator .eye-options::after{position:absolute;top:40%;content:"";width:0;height:0;border-block:11px solid transparent;border-right:11px solid #a790b9;left:0}
  #creator .forms::after,#creator .eye-options::after{left:auto;right:0;transform:rotate(180deg)}
  #creator .forms button,#creator .eye-options button{min-height:clamp(44px,8.7dvh,101px)}
- #creator fieldset{margin:1.28dvh 0 .96dvh;padding-bottom:1.25dvh}
+ #creator fieldset{margin:1.28dvh 0 .96dvh;padding-bottom:calc(1.25dvh + 2px)}
  #creator .range{margin-top:1.32dvh}
  #creator input[type=range]{height:clamp(12px,1.6dvh,19px);margin-top:.2dvh;margin-bottom:1.75dvh}
  #creator input[type=range]::-webkit-slider-thumb{width:clamp(13px,1.5vw,24px);height:clamp(19px,2.8dvh,33px)}

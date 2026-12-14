@@ -241,7 +241,7 @@ body[data-screen=lab] #console .game-dock #wander{min-width:0}
 #console #creator .gene-notes dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px 9px;padding:5px 3px 8px;border-bottom:1px solid #544264;font:var(--ui-type-note)/1.35 var(--pixel)}
 #console #creator .gene-notes dt{color:#dac1e5}
 #console #creator .gene-notes dd{margin:0;color:#e2eaa1}
-#console #creator .preference-range{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px;background:#281d36;border-bottom:1px solid #6b567d;padding:6px 8px 0}
+#console #creator .preference-range{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px;background:#281d36;border:0;padding:6px 8px 1px}
 #console #creator .preference-range label,#console #creator .preference-range output{font:var(--ui-type-note)/1.2 var(--pixel);margin:0;text-transform:uppercase}
 #console #creator .preference-range output{color:#e5ea9e}
 #console #creator .preference-range input{grid-column:1/-1;min-height:44px;margin:0}

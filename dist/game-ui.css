@@ -168,6 +168,5 @@ body[data-screen=lab] #console .console-tools{right:var(--dock-right)}
 }
 @media(max-width:560px){
  #console #evolution-lab .lab-workflow{gap:var(--ui-s5)}
- #console #evolution-lab .lab-step + .lab-step{padding-top:var(--ui-s4);border-top:1px solid var(--ui-line)}
  #console #evolution-lab #lab-candidates{gap:var(--ui-s2)}
 }
