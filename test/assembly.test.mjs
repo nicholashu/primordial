@@ -10,9 +10,9 @@ function render(patch={}, phase=0,power=0,torsoOnly=false){
  const frames=[];assemble(pieces,{design:specimen({...DEFAULT,...patch}),palette,time:0,phase,power,torsoOnly,emit:(p,q,r,c)=>frames.push([p,q,r,c])});
  return frames;
 }
-test('ten independently authored torso entries with valid sockets and forty-minus-one separate parts',()=>{
+test('ten independently authored torso entries with valid sockets and valid separate parts',()=>{
  assert.equal(torsos.length,10);
- assert.equal(appendages.length,39);
+ assert.equal(appendages.length,41);
  assert.ok(new Set(torsos.map(t=>JSON.stringify(t.vertices))).size===10);
  assert.notEqual(torsos[3].sockets.legs.length,torsos[2].sockets.legs.length);
  assert.throws(()=>indexPieces(torsos.slice(1),appendages),/incomplete/);
@@ -40,4 +40,18 @@ test('legacy saves fill missing part IDs without discarding the saved record',()
  const [entry]=readSpecimens(storage);
  assert.equal(entry.id,'old');assert.equal(entry.design.name,'My creature');
  assert.equal(entry.design.tailPiece,'tail-fin');assert.equal(entry.design.headPiece,'head-crab');
+});
+
+test('Wobblet concept stays modular with ground-level square contacts and stable spots',async()=>{
+ const {wobbletMark,creatureRig}=await import('../dist/assembly.mjs');
+ const {WOBBLET_LOOK}=await import('../dist/creator.mjs');
+ const d=specimen(WOBBLET_LOOK), model=creatureRig(pieces,d);
+ assert.equal(model.legs.length,4);
+ assert.ok(model.legs.every(l=>l.part.id==='legs-plank'&&l.foot[1]===0));
+ const marked=render({marks:'Freckles'},0,0,true),plain=render({marks:'Plain'},0,0,true);
+ assert.deepEqual(marked.map(t=>t.slice(0,3)),plain.map(t=>t.slice(0,3)));
+ assert.ok(marked.filter((t,i)=>t[3][0]>t[3][2]&&plain[i][3][0]<plain[i][3][2]).length>=8);
+ assert.equal(wobbletMark([.4,.3,-.3]),false);
+ assert.equal(specimen({...d,backPiece:'back-spines'}).backPiece,'back-spines');
+ assert.equal(specimen({...d,headPiece:'head-crane'}).headPiece,'head-crane');
 });

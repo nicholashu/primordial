@@ -13,7 +13,7 @@ const PRESETS=[
  ['head-frog','legs-web','tail-none','back-none'],
  ['head-meerkat','legs-pads','tail-gecko','back-none'],
  ['head-crab','legs-crab','tail-none','back-none'],
- ['head-wedge','legs-plank','tail-bud','back-spines'],
+ ['head-wedge','legs-plank','tail-bud','back-none'],
  ['head-tortoise','legs-turtle','tail-bud','back-none'],
  ['head-crane','legs-stilt','tail-fin','back-none'],
  ['head-axolotl','legs-web','tail-fin','back-none'],
@@ -46,7 +46,7 @@ export function indexPieces(torsos,appendages){
   const s=m.get('torso-'+i)?.sockets;
   if(!s||!['head','tail','back'].every(k=>xyz(s[k]))||!s.legs?.length||!s.legs.every(xyz))throw new Error('Invalid torso attachment points.');
  }
- for(const id of [...Object.values(PART_IDS).flat(),'crest-lanterns','crest-sprouts','crest-antlers','crest-fins','crest-leaves','crest-none','eye-round','eye-slit','eye-sleepy'])if(!m.has(id))throw new Error('Missing creature part: '+id);
+ for(const id of [...Object.values(PART_IDS).flat(),'crest-lanterns','crest-sprouts','crest-antlers','crest-fins','crest-leaves','crest-none','crest-wobblet','eye-wobblet','eye-round','eye-slit','eye-sleepy'])if(!m.has(id))throw new Error('Missing creature part: '+id);
  for(const id of PART_IDS.headPiece){
   const head=m.get(id),j=head.jaw;
   if(!['eye','antenna','mid'].every(k=>xyz(head.sockets?.[k])))throw new Error('Invalid head attachment points.');
@@ -95,6 +95,19 @@ export function seatedBack(torso,part){
 }
 const rand=(x,y,z)=>{const k=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return k-Math.floor(k);};
 const presetSurface=[0xe1ad72,0xf9d58e,0x7b624d,0xcc7594,0xf2af59,0x271e35,0xffedbb,0x9b8eac].map(rgb);
+const lilacCoat=[0x9971c7,0xa295ae,0x837096,0xe7b963,0xf2ae50,0x282030,0xf4ddba,0xdfb46d].map(rgb);
+const wobbletPatches=[
+ [-.71,1.01,.092,.20],[-.48,.66,.115,.23],[-.30,1.24,.077,.23],[-.107,.82,.091,.19],[.125,1.19,.069,.19],
+ [-.73,-.86,.083,.19],[-.48,-1.23,.112,.22],[-.254,-.67,.094,.18],[-.06,-1.17,.081,.20],[.149,-.77,.056,.16],
+];
+export function wobbletMark([x,y,z]){
+ if(y<.78)return false;
+ const azimuth=Math.atan2(x/.43,(y-.83)/.33);
+ return wobbletPatches.some(([cz,ca,rz,ra],i)=>{
+  const da=(azimuth-ca)/ra,dz=(z-cz)/rz;
+  return da*da+dz*dz<.97+.18*Math.sin(4*da+4*dz+i)+.11*Math.cos(da*10-dz*6);
+ });
+}
 const envelopeCache=new WeakMap(),footCache=new WeakMap(),rigCache=new WeakMap();
 function envelopeFor(torso){
  if(!envelopeCache.has(torso))envelopeCache.set(torso,spineEnvelope(torso));
@@ -127,7 +140,9 @@ export function creatureRig(pieces,design){
 export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null,mouth=0,tongue=0,tilt=0,nod=0,squint=0,perk=0,tail=0,wing=0,crest=0,breath=null,blinkPose=null,kneeFlex=0}){
  const torso=pieces.get('torso-'+design.form), s=torso.sockets;
  const coat=mixed(palette[1],palette[0],.40+design.pigment*.60);
- const colors=design.pal===4?presetSurface:[coat,palette[1],palette[2],palette[3],mixed(palette[3],palette[1],.55),presetSurface[5],presetSurface[6],mixed(palette[2],palette[1],.40)];
+ const concept=design.form===3;
+ const lilac=concept&&design.pal===2;
+ const colors=lilac?lilacCoat:design.pal===4?presetSurface:[coat,palette[1],palette[2],palette[3],mixed(palette[3],palette[1],.55),presetSurface[5],presetSurface[6],mixed(palette[2],palette[1],.40)];
  const bob=Math.abs(Math.sin(phase))*power*.051+(breath??(.013*Math.sin(time*2.6)));
  const rig=creatureRig(pieces,design);
  const stretch=torsoOnly?0:(design.stride-.59)*.31+bob+rig.legLift;
@@ -140,26 +155,50 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
   const painted=part.id.startsWith('torso-')||part.kind==='head'||part.kind==='legs';
   for(const [ia,ib,ic,material] of part.faces){
    const a=verts[ia],b=verts[ib],c=verts[ic];
-   const pf=(A,B,C)=>{
+   const authored=concept&&(part.id==='torso-3'||part.id==='head-wedge'||part.id==='legs-plank'||part.id==='crest-wobblet'||part.id==='tail-bud');
+   const U=part.vertices[ia],V=part.vertices[ib],W=part.vertices[ic];
+   const pf=(A,B,C,u=U,v=V,w=W)=>{
     const p=mix3(A,B,C),[x,y,z]=p;
-    const k=rand(Math.round(x*22),Math.round(y*22),Math.round(z*22));
+    const rest=mix3(u,v,w);
+    const k=rand(...(authored?rest:[x,y,z]).map(v=>Math.round(v*25)));
     const field=Math.sin(z*11.2+y*4.9)+.71*Math.cos(x*13.8-z*5.7)+.43*Math.sin(y*19.1+z*6.4)+.38*(k-.5);
     let slot=material;
     if(painted&&material===7&&design.marks!=='Freckles')slot=0;
-    if(painted&&material===0&&((design.marks==='Freckles'&&field>(part.kind==='head'?1.11:.98)-design.pigment*.34)||(design.marks==='Stripe'&&Math.abs(x)<.10&&y>.88)))slot=7;
+    if(painted&&material===0&&((design.marks==='Freckles'&&(authored?part.id==='torso-3'&&wobbletMark(rest):field>(part.kind==='head'?1.11:.98)-design.pigment*.34))||(design.marks==='Stripe'&&Math.abs(x)<.10&&y>.88)))slot=7;
+    if(authored&&material===7&&part.id!=='torso-3')slot=0;
     const uv=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],vw=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];
     const n=[uv[1]*vw[2]-uv[2]*vw[1],uv[2]*vw[0]-uv[0]*vw[2],uv[0]*vw[1]-uv[1]*vw[0]], len=Math.hypot(...n)||1;
     let l=painted&&slot!==5&&slot!==6?.96+Math.abs((-.28*n[0]+.69*n[1]+.41*n[2])/len)*.16+(k-.5)*.18:1;
-    if(slot===2&&painted)l*=.87;
+    if(authored){
+     // Wide, soft directional bands. The muted speckle sticks to the mesh, even while it moves.
+     const top=part.kind==='legs'?rest[1]:part.kind==='head'?clamp((rest[1]+.15)*1.6,0,1):clamp((rest[1]-.55)*1.55,0,1);
+     const key=(.33*n[0]+.80*n[1]+.31*n[2])/len;
+     const direction=part.kind==='legs'?-key:part.id==='torso-3'?key:Math.abs(key)*.36;
+     l=.72+top*.25+Math.max(-.45,direction)*.19+(k-.5)*.072;
+     if(slot===4||slot===6)l=Math.max(.87,l);
+    }
+    if(slot===2&&painted)l*=authored?.96:.87;
     const base=slot===0&&design.pal===4?mixed(presetSurface[1],presetSurface[0],.65+design.pigment*.34):colors[slot];
-    const paint=part.kind==='head'&&slot===7?mixed(base,colors[1],.34):base;
+    let paint=part.kind==='head'&&slot===7?mixed(base,colors[1],.34):base;
+    if(lilac&&slot===0&&authored){
+     paint=mixed(colors[0],colors[1],clamp((.62-design.pigment)*.43,0,.32));
+     if(part.id==='tail-bud'&&material===7)paint=colors[0];
+    }
     emit(A,B,C,paint.map(v=>clamp(v*l,0,1)),false);
    };
    // Keep leg tessellation fixed as joints flex, so facets don't flicker in and out.
    const [u,v,w]=part.kind==='legs'?[part.vertices[ia],part.vertices[ib],part.vertices[ic]]:[a,b,c];
-   if(painted&&(material===0||material===7)&&Math.max(Math.hypot(...u.map((x,i)=>x-v[i])),Math.hypot(...v.map((x,i)=>x-w[i])),Math.hypot(...w.map((x,i)=>x-u[i])))>.255){
+   if(painted&&(material===0||material===7||authored&&part.kind==='legs')&&Math.max(Math.hypot(...u.map((x,i)=>x-v[i])),Math.hypot(...v.map((x,i)=>x-w[i])),Math.hypot(...w.map((x,i)=>x-u[i])))>(authored&&part.kind==='legs'?.125:authored&&part.id==='torso-3'?.15:.255)){
     const ab=mixed(a,b,.5),bc=mixed(b,c,.5),ca=mixed(c,a,.5);
-    pf(a,ab,ca);pf(ab,b,bc);pf(ca,bc,c);pf(ab,bc,ca);
+    const uv=mixed(U,V,.5),vw=mixed(V,W,.5),wu=mixed(W,U,.5);
+    if(authored&&(part.id==='torso-3'||part.kind==='legs')){
+     const quilt=(A,B,C,U,V,W)=>{
+      if(Math.max(Math.hypot(...U.map((x,i)=>x-V[i])),Math.hypot(...V.map((x,i)=>x-W[i])),Math.hypot(...W.map((x,i)=>x-U[i])))<.14){pf(A,B,C,U,V,W);return;}
+      const ab=mixed(A,B,.5),bc=mixed(B,C,.5),ca=mixed(C,A,.5),uv=mixed(U,V,.5),vw=mixed(V,W,.5),wu=mixed(W,U,.5);
+      quilt(A,ab,ca,U,uv,wu);quilt(ab,B,bc,uv,V,vw);quilt(ca,bc,C,wu,vw,W);quilt(ab,bc,ca,uv,vw,wu);
+     };
+     quilt(a,ab,ca,U,uv,wu);quilt(ab,b,bc,uv,V,vw);quilt(ca,bc,c,wu,vw,W);quilt(ab,bc,ca,uv,vw,wu);
+    }else{pf(a,ab,ca,U,uv,wu);pf(ab,b,bc,uv,V,vw);pf(ca,bc,c,wu,vw,W);pf(ab,bc,ca,uv,vw,wu);}
    }else pf(a,b,c);
   }
  };
@@ -175,16 +214,19 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  const pink=[[.98,.52,.65],[.94,.42,.60],[.91,.32,.53],[.82,.25,.47]];
  tongueMesh(head,mouth,tongue).forEach((face,i)=>emit(...face.map(headSpace),pink[i],false));
  const blink=blinkPose===null&&(time%5.45>5.21&&time%5.45<5.33);
- const eyeId=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink||squint>.68?'eye-sleepy':'eye-round';
+ const inset=concept&&design.headPiece==='head-wedge'&&design.eyes==='Round';
+ const eyeId=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink||squint>.68?'eye-sleepy':inset?'eye-wobblet':'eye-round';
  for(const eye of eyePlacements(head.sockets,design.eyes,head)){
   if(eye.stalk)m(eyeStalk(eye.stalk),headSpace);
-  m(eyeId,p=>headSpace(positionEye(p,eye,1-.62*(blinkPose??0))));
+  const socket=inset?{...eye,yaw:Math.sign(eye.at[0])*.67,at:[eye.at[0]*.96,eye.at[1]-.009,eye.at[2]+.009]}:eye;
+  m(eyeId,p=>headSpace(positionEye(p,socket,1-.62*(blinkPose??0))));
  }
  for(const side of [-1,1]){
   const a=head.sockets.antenna, sign=side;
   const sway=breath===null?Math.sin(time*2.9+side)*.023:0;
   const wiggle=crest*(side===1?.66:1), bounce=Math.abs(crest)*.46;
-  m('crest-'+design.crest.toLowerCase(),([x,y,z])=>headSpace([sign*(a[0]+x+wiggle*y),a[1]+(sign===1?.77:1)*y+(sway+perk+bounce)*y,a[2]+z+(sign===1?.42*y:0)]));
+  const crestId=concept&&design.headPiece==='head-wedge'&&design.crest==='Lanterns'?'crest-wobblet':'crest-'+design.crest.toLowerCase();
+  m(crestId,([x,y,z])=>headSpace([sign*(a[0]+x+wiggle*y),a[1]+(sign===1?.77:1)*y+(sway+perk+bounce)*y,a[2]+z+(sign===1?.42*y:0)]));
  }
  const back=pieces.get(design.backPiece);
  if(back?.vertices.length){

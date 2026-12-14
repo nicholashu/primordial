@@ -30,7 +30,7 @@ import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap,dra
 import {TRACK,TRACK_END,evolve} from './gait.mjs';
 import {drawReferenceWobblet} from './wobblet.mjs';
 import {curvePoint,curveInverse,drawCurve} from './crt.mjs';
-import {DEFAULT,FORMS,PARTS,COLLECTION_LIMIT,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
+import {DEFAULT,WOBBLET_LOOK,FORMS,PARTS,COLLECTION_LIMIT,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
 let partsLibrary=null;
 try{partsLibrary=await loadPieces();}catch(e){console.warn('Creature mesh library unavailable:',e);}
 const screenCanvas=document.querySelector('#scene');
@@ -84,6 +84,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const sun=unit([-.45,1,.55]);
 const verts=[];
+let workshopStageEnd=0,workshopBodyStart=0;
 function tri(a,b,c,color,lit=true){
   const n=unit(cross(sub(b,a),sub(c,a)));const l=lit?.87+Math.max(0,dot(n,sun))*.21-Math.max(0,-dot(n,sun))*.19:1;
   const shade=color.map((v,i)=>clamp(v*l+(i===0?.013:0),0,1));
@@ -432,7 +433,7 @@ function drawCreature(){
  const ht=design.height*view*(workshop?1:lerp(1,CROUCH_SCALE,crouchVisual));
  const sunk=screen==='play'?(creature.sink??0)*.76:screen==='trials'?-.035:0;
  const lift=screen==='play'&&!labReplay?jumpState.height:0;
- const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,-sunk+lift,z,face,race?raceTilt:0);
+ const transform=([a,b,c])=>position(a*sz,b*ht,c*sz,x,-sunk+lift+(workshop?.016:0),z,face,race?raceTilt:0);
  const shadowSize=1-.46*Math.min(1,lift/.52);
  if(sunk<.13)disc(x-(workshop?0:.18*sz),.035,z-(workshop?0:.05*sz),(workshop?.56:.71)*sz*shadowSize,(workshop?.81:.43)*sz*shadowSize,rgb(workshop?0x45394c:0x414638),18);
  labReplay?.ghost?.draw(drawTools,labReplay.clock,camera?.eye);
@@ -444,6 +445,13 @@ function drawCreature(){
  const pose={design,palette:palettes[pal],time:t,phase:race?racePhase:cycle,power,...expression,breath,kneeFlex:idleKneeFlex(breath,resting&&!reduced),
   emit:(a,b,c,col,lit)=>tri(transform(a),transform(b),transform(c),col,lit)};
  if(partsLibrary){
+  if(workshop&&design.form===3){
+   for(const foot of creatureRig(partsLibrary,design).legs){
+    const [fx,,fz]=transform(foot.foot);
+    disc(fx,.042,fz,.13*sz,.15*sz,rgb(0x463450),10);
+   }
+  }
+  if(workshop)workshopBodyStart=verts.length;
   if(!workshop){
    if(lift>0){
     const tuck=Math.min(.11,lift*.25);
@@ -471,6 +479,7 @@ function drawCreature(){
   }
   assemble(partsLibrary,pose);return;
  }
+ if(workshop)workshopBodyStart=verts.length;
  drawReferenceWobblet({...pose,step:Math.sin(pose.phase),
   line:(a,b,ra,rb,col,n)=>stalk(transform(a),transform(b),ra*sz,rb*sz,col,n),
   bead:(p,[a,b,c],col,n,l)=>orb(...transform(p),a*sz,b*ht,c*sz,col,face,0,n,l)});
@@ -490,9 +499,11 @@ function softwareDraw(a,fog){
   if(Math.abs(area)<1)continue;
   const mix=clamp((depth/3-10)/18,0,1)*.62;
   const col=mixed(verts.slice(i+3,i+6),fog,mix).map(x=>Math.round(255*x));
-  pro.push({q,depth,col});
+  const layer=screen==='lab'?(i<workshopStageEnd?0:i<workshopBodyStart?1:2):0;
+  pro.push({q,depth,col,layer});
  }
- pro.sort((a,b)=>b.depth-a.depth);
+ // With a painter renderer the stage top must never paint over a planted foot.
+ pro.sort((a,b)=>a.layer-b.layer||b.depth-a.depth);
  ctx.lineJoin='round';ctx.lineWidth=.66;
  for(const {q,col} of pro){const style='rgb('+col.join(',')+')';ctx.strokeStyle=ctx.fillStyle=style;ctx.beginPath();ctx.moveTo(...q[0]);ctx.lineTo(...q[1]);ctx.lineTo(...q[2]);ctx.closePath();ctx.fill();ctx.stroke();}
 }
@@ -500,7 +511,7 @@ const sceneFog=()=>screen==='trials'?[.53,.40,.47]:isBurrow()?[[.43,.47,.62],[.4
 function render(){
  camera=cameraState();
  anatomy.redraw();
- verts.length=0;if(screen==='lab')drawStage();else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else drawRoam();if(screen==='play'&&!labReplay)fieldMarks.draw(t,drawTools);drawCreature();
+ verts.length=0;if(screen==='lab'){drawStage();workshopStageEnd=verts.length;}else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else drawRoam();if(screen==='play'&&!labReplay)fieldMarks.draw(t,drawTools);drawCreature();
  drawGeometry(camera,sceneFog());displayScene();
 }
 function drawGeometry(view,fog){
@@ -1198,6 +1209,7 @@ function updateCollection(){
 function showDesign(raw,inspect=false,remember=true,record=remember,group){
  redrawFieldCard();
  design=specimen(raw);roamTraits=null;stepState=newStepState();({form,pal,stride:stretch}=design);
+ $('#wobblet-look').hidden=form!==WOBBLET_LOOK.form||Object.entries(WOBBLET_LOOK).every(([key,value])=>design[key]===value);
  torsoPicker.select(form);choose('data-pal',pal);for(const b of document.querySelectorAll('[data-reward]'))b.setAttribute('aria-pressed',String(Number(b.dataset.reward)===pal));
  for(const b of document.querySelectorAll('[data-part]'))b.setAttribute('aria-pressed',String(design[b.dataset.part]===b.dataset.value));
  $('#stride').value=Math.round(stretch*100);$('#strideVal').textContent=stretch<.4?'SHORT':stretch<.7?'MEDIUM':'LONG';
@@ -1234,6 +1246,7 @@ for(const b of document.querySelectorAll('[data-maker-tab]'))b.addEventListener(
 $('#stride').addEventListener('input',e=>updateDesign({stride:Number(e.target.value)/100},true,{group:'stride'}));
 for(const [id,k] of [['body-size','size'],['body-height','height'],['pigment-strength','pigment']])$('#'+id).addEventListener('input',e=>updateDesign({[k]:Number(e.target.value)/100},true,{group:k}));
 $('#head-range').addEventListener('input',e=>updateDesign({head:Number(e.target.value)/100},true,{group:'head-scale'}));
+$('#wobblet-look').addEventListener('click',()=>updateDesign({...applyRigLegPart(design,WOBBLET_LOOK.legPiece),...WOBBLET_LOOK}));
 const torsoRoot=$('#body-options').parentElement;
 const torsoButtons=[...torsoRoot.querySelectorAll('[data-form]')];
 const torsoPicker=bindRail(torsoRoot,{items:torsoButtons.map(b=>({id:Number(b.dataset.form),label:b.title})),pick:form=>updateDesign({form})});

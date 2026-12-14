@@ -13,7 +13,8 @@ export const PARTS={
  tail:['Bud','Fin','Stinger','None'],
  marks:['Freckles','Stripe','Plain'],
 };
-export const DEFAULT=Object.freeze({form:3,pal:4,stride:.59,head:1,size:1,height:1,pigment:.55,eyes:'Round',crest:'Lanterns',tail:'Bud',marks:'Freckles',name:'',rig:normalizeRig(),...partDefaults(3)});
+export const WOBBLET_LOOK=Object.freeze({form:3,pal:2,eyes:'Round',crest:'Lanterns',tail:'Bud',marks:'Freckles',...partDefaults(3),backPiece:'back-none'});
+export const DEFAULT=Object.freeze({...WOBBLET_LOOK,stride:.59,head:1,size:1,height:1,pigment:.55,name:'',rig:normalizeRig()});
 const bounded=(v,fallback,min,max)=>Number.isFinite(v)?clamp(v,min,max):fallback;
 export function specimen(raw={}){
  if(typeof raw!=='object'||raw===null||Array.isArray(raw))raw={};

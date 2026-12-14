@@ -170,3 +170,5 @@ body[data-screen=lab] #console .console-tools{right:var(--dock-right)}
  #console #evolution-lab .lab-workflow{gap:var(--ui-s5)}
  #console #evolution-lab #lab-candidates{gap:var(--ui-s2)}
 }
+
+#console #creator #wobblet-look{margin:0 0 var(--ui-s3);padding-inline:var(--ui-s3);min-height:var(--ui-hit);font-size:var(--ui-type-note)}

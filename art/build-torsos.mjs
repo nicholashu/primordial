@@ -71,13 +71,12 @@ const models=[];
  }
  models.push(m);
 }
-// Wobblet: preserve the reference's square-shouldered, narrow-waisted torso and colour faceting.
+// Wobblet: the lilac concept has a short neck and a full, faceted barrel. Keep the old socket IDs.
 {
- const m=mesh(3,'Wobblet',[0,1.073,.60],[0,.745,-.965],[0,1.085,-.22],both([.254,.875,.34],[.264,.854,-.66]));
- const rows=[[-1.045,.69,.80,.063],[-.93,.65,.947,.20],[-.72,.575,1.083,.334],[-.40,.59,1.122,.394],
- [-.115,.616,1.061,.374],[.145,.65,1.022,.303],[.36,.739,1.136,.262],[.60,.932,1.277,.253]];
- const islands=[[1,2],[2,3],[2,7],[3,2],[3,8],[4,4],[5,3],[5,6],[6,2],[6,7]];
- swept(m,rows,(j,i,k)=>i===0||i===9?2:islands.some(([a,b])=>a===j&&b===i)&&(k===1||!((j+i)%3))?7:i===1&&j>1?1:0);
+ const m=mesh(3,'Wobblet',[0,1.042,.63],[0,.748,-.946],[0,1.123,-.24],both([.254,.875,.34],[.264,.854,-.66]));
+ const rows=[[-1.06,.68,.83,.086],[-.925,.61,.988,.245],[-.71,.53,1.103,.358],[-.43,.507,1.165,.437],
+ [-.13,.545,1.165,.436],[.15,.572,1.134,.394],[.365,.647,1.151,.338],[.565,.755,1.181,.274],[.652,.838,1.20,.228]];
+ swept(m,rows,(_j,i)=>i===0||i===9?2:i===1||i===8?1:0);
  models.push(m);
 }
 // Tortoise: rim, smooth carapace and dark plastron are separate elements with a crown carved in pentagons.
