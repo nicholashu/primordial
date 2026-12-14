@@ -176,7 +176,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  tongueMesh(head,mouth,tongue).forEach((face,i)=>emit(...face.map(headSpace),pink[i],false));
  const blink=blinkPose===null&&(time%5.45>5.21&&time%5.45<5.33);
  const eyeId=design.eyes==='Slit'?'eye-slit':design.eyes==='Sleepy'||blink||squint>.68?'eye-sleepy':'eye-round';
- for(const eye of eyePlacements(head.sockets,design.eyes)){
+ for(const eye of eyePlacements(head.sockets,design.eyes,head)){
   if(eye.stalk)m(eyeStalk(eye.stalk),headSpace);
   m(eyeId,p=>headSpace(positionEye(p,eye,1-.62*(blinkPose??0))));
  }

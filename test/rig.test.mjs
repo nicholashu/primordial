@@ -117,3 +117,14 @@ test('instant leg placement avoids existing attachments and respects the chosen 
  assert.equal(nextLegMount(legs,{mirror:false}),.5);
  assert.notEqual(nextLegMount(legs,{mirror:true}),.5);
 });
+
+test('the Body feet picker applies the chosen part to custom legs without moving attachments',async()=>{
+ const {applyRigLegPart}=await import('../dist/rig-ui.mjs');
+ const {specimen,DEFAULT}=await import('../dist/creator.mjs');
+ const d=specimen({...DEFAULT,rig:{legs:[{...manual,part:'legs-plank',length:1.12,angle:.35},{...manual,id:'front',u:.7,part:'legs-web'}]}});
+ const next=applyRigLegPart(d,'legs-digger');
+ assert.equal(next.legPiece,'legs-digger');
+ assert.deepEqual(next.rig.legs,d.rig.legs.map(l=>({...l,part:'legs-digger'})));
+ assert.equal(applyRigLegPart(specimen(DEFAULT),'legs-digger').rig.legs,null);
+ assert.match(readFileSync(new URL('../dist/engine.mjs',import.meta.url),'utf8'),/key==='legPiece'\?applyRigLegPart\(design,id\)/);
+});

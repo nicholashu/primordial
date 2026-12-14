@@ -108,7 +108,6 @@
 <div data-maker-panel="gene" hidden>
  <section class="gene-page specimen-save" aria-labelledby="field-kit-tab">
   <p>Name your creature, keep a copy, or take it into the lab.</p>
-  <div class="guide-workshop-actions kit-utilities" role="group" aria-label="Field Kit shortcuts"><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide">Field guide</button><button id="game-modes-open" type="button" aria-haspopup="dialog" aria-controls="game-modes">Modes</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden>Compare last run</button></div>
   <div class="gene-identity"><label for="specimen-name">Creature name</label><input id="specimen-name" maxlength="28" placeholder="Name your creature"></div>
   <section class="gene-card-studio" aria-labelledby="gene-card-title">
    <div class="gene-card-heading"><h4 id="gene-card-title">Field card</h4><button id="gene-card" type="button" title="Save field card as a PNG"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 10v4h10v-4"/></svg>Save PNG</button></div>
@@ -174,7 +173,7 @@
 <div class="rig-footer" role="group" aria-label="Whole-creature actions"><button id="rig-reset" type="button">Reset anatomy</button><button id="rig-walk" type="button">Walk test</button></div>
 </section>
 </aside></div>
-<div class="game-dock"><button id="shuffle-specimen" type="button">⚄ RANDOM</button><div class="dock-main"><button id="wander" type="button" aria-pressed="false" title="Take this creature to the playground">Playground</button><button id="hatch" type="button" class="primary" disabled>▶ HATCH</button></div></div>
+<div class="game-dock"><div class="dock-utilities" role="group" aria-label="Workshop shortcuts"><button type="button" data-field-guide-open="0" aria-haspopup="dialog" aria-controls="field-guide">Field guide</button><button id="game-modes-open" type="button" aria-haspopup="dialog" aria-controls="game-modes">Modes</button><button id="compare-crossing" type="button" aria-haspopup="dialog" aria-controls="crossing-compare" hidden>Compare last run</button></div><div class="dock-primary"><button id="shuffle-specimen" type="button">⚄ RANDOM</button><div class="dock-main"><button id="wander" type="button" aria-pressed="false" title="Take this creature to the playground">Playground</button><button id="hatch" type="button" class="primary" disabled>▶ HATCH</button></div></div></div>
 <section id="evolution" aria-labelledby="trial-title">
 <div class="trial-top"><div><div class="eyebrow">FIELD NOTES / 02</div><h2 id="trial-title">The tidewalk trials</h2><p>Choose a body above. Six generations try the same course; each starts from the best gait so far.</p></div>
 <div class="trial-actions"><button id="trial-start" class="primary" type="button">▶ Run evolution</button><button id="trial-step" type="button" hidden>Pause</button><button id="trial-replay" type="button" disabled>Replay winner</button><button id="trial-reset" type="button" hidden>Back to habitat</button></div></div>

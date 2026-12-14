@@ -22,12 +22,13 @@ test('Anatomy is a permanent tab and does not hide the section bar',()=>{
  assert.match(src('engine.mjs'),/onExit:\(\)=>\{makerTab\('shape'\)/);
 });
 
-test('Field Guide, Modes and Compare live under Field Kit, not Body',()=>{
+test('Field Guide, Modes and Compare sit above the main workshop dock',()=>{
  const doc=src('index.html');
  const body=doc.split('data-maker-panel="shape"')[1].split('data-maker-panel="details"')[0];
  const kit=doc.split('data-maker-panel="gene"')[1].split('id="rig-panel"')[0];
  assert.doesNotMatch(body,/game-modes-open|compare-crossing|data-field-guide-open/);
- assert.match(kit,/class="guide-workshop-actions kit-utilities"[\s\S]*data-field-guide-open[\s\S]*id="game-modes-open"[\s\S]*id="compare-crossing"/);
+ assert.doesNotMatch(kit,/game-modes-open|compare-crossing|data-field-guide-open/);
+ assert.match(doc,/class="game-dock"><div class="dock-utilities"[\s\S]*?data-field-guide-open[\s\S]*?id="game-modes-open"[\s\S]*?id="compare-crossing"[\s\S]*?class="dock-primary"[\s\S]*?id="wander"/);
  assert.match(doc,/data-maker-tab="gene"[^>]*aria-label="Field Kit"/);
  assert.match(kit,/aria-labelledby="field-kit-tab"/);
  assert.doesNotMatch(kit,/<h[1-6][^>]*>Field Kit<\/h[1-6]>/);

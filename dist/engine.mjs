@@ -23,7 +23,7 @@ import {createIdleMotion,idleBob,idleKneeFlex,idlePortraitChoices,idlePortraitPo
 import {installGameSelects} from './game-select.mjs';
 import {bindRail,partPicker,eyeRailItems} from './picker.mjs';
 import {newStepState,stepFeet,worldToCreature} from './feet.mjs';
-import {createRigEditor} from './rig-ui.mjs';
+import {createRigEditor,applyRigLegPart} from './rig-ui.mjs';
 import {assemble,loadPieces,PART_IDS,partDefaults,creatureRig} from './assembly.mjs';
 import {BODIES} from './bodies.mjs';
 import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap,dragTurn,cameraMove} from './core.mjs';
@@ -1239,7 +1239,7 @@ const torsoButtons=[...torsoRoot.querySelectorAll('[data-form]')];
 const torsoPicker=bindRail(torsoRoot,{items:torsoButtons.map(b=>({id:Number(b.dataset.form),label:b.title})),pick:form=>updateDesign({form})});
 const partFields={'head-piece':'headPiece','leg-piece':'legPiece','tail-piece':'tailPiece','back-piece':'backPiece','eye-piece':'eyes','crest-piece':'crest'};
 const partPickers=Object.fromEntries(Object.entries(partFields).map(([id,key])=>[key,partPicker($('#'+id),{
- items:partsLibrary?(key==='eyes'?eyeRailItems(partsLibrary,PARTS.eyes):key==='crest'?PARTS.crest.map(label=>({...partsLibrary.get('crest-'+label.toLowerCase()),id:label,label})):PART_IDS[key].map(id=>partsLibrary.get(id))):[],pick:id=>updateDesign({[key]:id}),
+ items:partsLibrary?(key==='eyes'?eyeRailItems(partsLibrary,PARTS.eyes):key==='crest'?PARTS.crest.map(label=>({...partsLibrary.get('crest-'+label.toLowerCase()),id:label,label})):PART_IDS[key].map(id=>partsLibrary.get(id))):[],pick:id=>updateDesign(key==='legPiece'?applyRigLegPart(design,id):{[key]:id}),
 })]));
 function drawBodyThumb(node,index,recipe=null){
  const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;canvas.setAttribute('aria-hidden','true');

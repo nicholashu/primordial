@@ -31,3 +31,15 @@ test('snail stalks attach at the head and all eyes render with every stock head'
   for(const style of EYE_STYLES)check(id,style);
  }
 });
+
+test('Trio’s third eye is mounted against the forehead on every head',async()=>{
+ const {frontOfHead}=await import('../dist/eye-styles.mjs');
+ for(const id of PART_IDS.headPiece){
+  const head=pieces.get(id),[,,eye]=eyePlacements(head.sockets,'Trio',head);
+  const [x,y,z]=eye.at,surface=frontOfHead(head,x,y);
+  assert(Number.isFinite(surface),id);
+  assert(Math.abs(z-surface)<.018,id+' third eye must sit against the forehead');
+  assert(Number.isFinite(frontOfHead(head,x,y-.03)),id);
+  assert(Number.isFinite(frontOfHead(head,x,y+.03)),id);
+ }
+});
