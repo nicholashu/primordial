@@ -133,7 +133,8 @@ function sole(piece){
  return footCache.get(piece);
 }
 function legLocal(v,leg,side){
- const [px,rawY,z]=v,c=Math.cos(leg.angle),s=Math.sin(leg.angle);
+ const [px,rawY,forward]=v,c=Math.cos(leg.angle),s=Math.sin(leg.angle);
+ const z=forward*(leg.foreAft??1);
  const x=px+(leg.spread??0)*(1-rawY);
  const minY=leg.floor??0,y=clamp((rawY-minY)/Math.max(.1,1-minY),0,1.15);
  return [side*(x*c+z*s)*leg.length,y,(z*c-x*s)*leg.length];
@@ -145,7 +146,9 @@ export function creatureRig(pieces,design){
  const legs=rigLegs(design.rig,env,torso,design.legPiece).map(l=>{
   const wobbletFeet=design.form===3&&l.part==='legs-plank';
   const part=pieces.get(wobbletFeet?'legs-wobblet':l.part)??pieces.get(design.legPiece),side=Math.sign(l.hip[0])||1;
-  const leg={...l,spread:wobbletFeet&&design.rig.legs===null?.022:0};
+  const stockWobblet=wobbletFeet&&design.rig.legs===null;
+  const leg={...l,spread:stockWobblet?.022:0,
+   foreAft:stockWobblet&&l.hip[2]<env.center(.5)[2]?-.92:1};
   const hip=move(l.hip),[x,,z]=legLocal(sole(part),leg,side);
   return {...leg,part,side,hip,floor:Math.min(...part.vertices.map(v=>v[1])),foot:[hip[0]+x,0,hip[2]+z],reach:hip[1]*l.length};
  });
@@ -158,7 +161,7 @@ export function wobbletLegFlex(y,breath,lift,travel){
   const t=clamp(1-Math.abs(y-mid)/radius,0,1);
   return t*t*(3-2*t);
  };
- const effort=clamp(breath+.25*Math.max(0,lift)+.11*Math.abs(travel),0,.065);
+ const effort=clamp(breath*.6+.14*Math.max(0,lift)+.068*Math.abs(travel),0,.038);
  return effort*(weight(.64,.28)-.73*weight(.29,.22));
 }
 export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,torsoOnly=false,activeFeet=null,mouth=0,tongue=0,tilt=0,nod=0,squint=0,perk=0,tail=0,wing=0,crest=0,breath=null,blinkPose=null,kneeFlex=0}){
@@ -246,20 +249,26 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,tors
  m(torso,shape);
  if(torsoOnly)return;
  const head=pieces.get(design.headPiece), scale=design.head;
- const headPitch=nod-(concept&&design.headPiece==='head-wedge'?.104:0);
+ const wedge=concept&&design.headPiece==='head-wedge';
+ const headPitch=nod-(wedge?.104:0);
  const origin=shape(s.head), cs=Math.cos(tilt), sn=Math.sin(tilt), cp=Math.cos(headPitch), sp=Math.sin(headPitch);
  const headSpace=([x,y,z])=>{
   const py=y*cp-z*sp,pz=y*sp+z*cp;
   return add(origin,[(x*cs-py*sn)*scale,(x*sn+py*cs)*scale,pz*scale]);
  };
- m(head,(p,i)=>headSpace(head.jaw&&i>=head.jaw.start&&i<head.jaw.end?jawPoint(p,head.jaw,mouth):p));
- if(concept&&design.headPiece==='head-wedge'){
-  const retract=clamp((mouth-.15)/.12,0,1)*.42;
-  // Keep the closed lip just ahead of the wedge to avoid depth artefacts.
-  const lipSpace=([x,y,z])=>headSpace([x,y,z+.023-retract]);
-  const corners=[[-.132,.079,.659],[-.069,.126,.647],[.049,.141,.642],[.130,.089,.659],[.066,.029,.667],[-.057,.036,.667]].map(lipSpace);
-  const depth=lipSpace([0,.090,.653]),coal=rgb(0x3f2437),lip=rgb(0xa65a70);
-  for(let i=0;i<6;i++)emit(depth,corners[i],corners[(i+1)%6],i===3||i===4?lip:coal,false);
+ m(head,(p,i)=>headSpace(head.jaw&&i>=head.jaw.start&&i<head.jaw.end&&(!wedge||mouth>.015)?jawPoint(p,head.jaw,mouth):p));
+ if(wedge){
+  // A narrow mouth seam, not a painted-open mouth. Fade it away as the actual jaw opens.
+  const blend=clamp(1-mouth/.12,0,1);
+  const seam=mixed(colors[0],rgb(0x59334f),.72*blend);
+  const lips=[
+   [-.112,.085,.660],[-.054,.066,.666],[.006,.062,.668],[.058,.069,.666],[.108,.091,.660],
+  ];
+  for(let i=0;i<lips.length-1;i++){
+   const a=lips[i],b=lips[i+1],d=.009*blend;
+   const A=headSpace(a),B=headSpace(b),C=headSpace([b[0],b[1]-d,b[2]+.001]),D=headSpace([a[0],a[1]-d,a[2]+.001]);
+   emit(A,B,C,seam,false);emit(A,C,D,seam,false);
+  }
  }
  const pink=[[.98,.52,.65],[.94,.42,.60],[.91,.32,.53],[.82,.25,.47]];
  tongueMesh(head,mouth,tongue).forEach((face,i)=>emit(...face.map(headSpace),pink[i],false));

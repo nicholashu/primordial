@@ -88,11 +88,14 @@ test('Wobblet keeps a broad chest with a narrower throat below the head',()=>{
 });
 
 test('Wobblet has a distinct knee and hock without moving the hip or sole',async()=>{
- const {wobbletLegFlex}=await import('../dist/assembly.mjs');
+ const {wobbletLegFlex,creatureRig}=await import('../dist/assembly.mjs');
  const feet=pieces.get('legs-wobblet'),ring=y=>feet.vertices.filter(p=>p[1]===y);
  const centreZ=y=>ring(y).reduce((sum,p)=>sum+p[2],0)/ring(y).length;
- assert.ok(centreZ(.592)>centreZ(.314)+.07);
- assert.ok(centreZ(.095)>centreZ(.314)+.12);
+ assert.ok(Math.abs(centreZ(.59)-centreZ(.314))<.02,'Shallow hock, not a zigzag.');
+ assert.ok(centreZ(.095)>centreZ(.314)+.045);
+ const rig=creatureRig(pieces,specimen(DEFAULT));
+ assert.ok(rig.legs.filter(l=>l.hip[2]<0).every(l=>l.foot[2]<l.hip[2]));
+ assert.ok(rig.legs.filter(l=>l.hip[2]>0).every(l=>l.foot[2]>l.hip[2]));
  assert.equal(wobbletLegFlex(0,.03,.2,.2),0);
  assert.equal(wobbletLegFlex(1,.03,.2,.2),0);
  assert.ok(wobbletLegFlex(.64,.03,.2,.2)>0);
