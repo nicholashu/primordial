@@ -99,3 +99,4 @@ body[data-crt=on]:is([data-scanlines],[data-motion]):is([data-screen=play],[data
 @media(max-width:780px) and (orientation:landscape){
  body[data-screen=play] #console .console-head .console-nav{right:131px}
 }
+body[data-crt=on] #scene{clip-path:var(--glass-border,none)}

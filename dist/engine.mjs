@@ -1,3 +1,4 @@
+import {createGlass} from './crt-pass.mjs';
 import {geometryRenderer} from './geometry.mjs';
 import {turntable} from './hud-spin.mjs';
 import {clearGameData,DISCOVERIES_KEY,RESET_SIGNAL} from './game-data.mjs';
@@ -35,7 +36,7 @@ import {BODIES} from './bodies.mjs';
 import {TAU,clamp,length,lerp,mixed,limitToIsland,stepCreature,pickSeed,wrap,turnYaw,dragTurn,cameraMove} from './core.mjs';
 import {TRACK,TRACK_END,evolve} from './gait.mjs';
 import {drawReferenceWobblet} from './wobblet.mjs';
-import {curvePoint,curveInverse,drawCurve} from './crt.mjs';
+import {curvePoint,curveInverse,drawCurve,projectGlass,glassBorder} from './crt.mjs';
 import {DEFAULT,FORMS,PARTS,COLLECTION_LIMIT,readSpecimens,saveSpecimen,shuffleSpecimen,specimen} from './creator.mjs';
 let partsLibrary=null;
 try{partsLibrary=await loadPieces();}catch(e){console.warn('Creature mesh library unavailable:',e);}
@@ -52,15 +53,20 @@ noiseTile.width=noiseTile.height=43;
   n.fillRect(x,y,1,1);
  }
 }
-function displayScene(){
- drawCurve(frameContext,canvas,crt);
- // Keep the dither on the stationary field-card artwork only. In motion,
- // the handpainted mesh colours travel with the parts, not the display.
+let glass;
+function beginGlass(){
+ if(!gl||!crt)return false;
+ if(glass===undefined){
+  try{glass=createGlass(gl,program,shader);}
+  catch(error){glass=null;console.warn('Using canvas CRT fallback',error);}
+ }
+ return glass?.begin(canvas.width,canvas.height)??false;
 }
 const canvas=document.createElement('canvas');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true});
 const $=s=>document.querySelector(s);
-const ctx=gl?null:canvas.getContext('2d',{alpha:true});
+const portraitContext=gl?null:canvas.getContext('2d',{alpha:true});
+if(!gl)screenCanvas.style.setProperty('--glass-border',glassBorder());
 let drawBuffers,program,backdrop=null;
 const u={},coatCoords=[];
 function coatTriangle(a,b,c,material){
@@ -585,7 +591,7 @@ function drawCreature(){
   line:(a,b,ra,rb,col,n)=>stalk(transform(a),transform(b),ra*sz,rb*sz,col,n),
   bead:(p,[a,b,c],col,n,l)=>orb(...transform(p),a*sz,b*ht,c*sz,col,face,0,n,l)});
 }
-function softwareDraw(a,fog,layers){
+function softwareDraw(a,fog,layers,glassOn,ctx){
  const w=canvas.width,h=canvas.height,pro=[];
  ctx.clearRect(0,0,w,h);
  const [dx,dy]=a.offset??[0,0];
@@ -593,9 +599,13 @@ function softwareDraw(a,fog,layers){
   const q=[];let depth=0;
   for(let j=0;j<18;j+=6){const v=[verts[i+j]-a.eye[0],verts[i+j+1]-a.eye[1],verts[i+j+2]-a.eye[2]],z=dot(v,a.forward);
    if(z<=.20)break;
-   q.push([Math.round((1+dx+dot(v,a.right)*a.scale[0]/z)*w*.5),Math.round((1-dy-dot(v,a.up)*a.scale[1]/z)*h*.5)]);depth+=z;
+   let x=dx+dot(v,a.right)*a.scale[0]/z,y=dy+dot(v,a.up)*a.scale[1]/z;
+   if(glassOn)[x,y]=projectGlass(x,y);
+   q.push([Math.round((1+x)*w*.5),Math.round((1-y)*h*.5)]);depth+=z;
   }
   if(q.length<3)continue;
+  if(Math.max(q[0][0],q[1][0],q[2][0])<0||Math.min(q[0][0],q[1][0],q[2][0])>w||
+     Math.max(q[0][1],q[1][1],q[2][1])<0||Math.min(q[0][1],q[1][1],q[2][1])>h)continue;
   const area=(q[1][0]-q[0][0])*(q[2][1]-q[0][1])-(q[1][1]-q[0][1])*(q[2][0]-q[0][0]);
   if(Math.abs(area)<1)continue;
   const mix=clamp((depth/3-10)/18,0,1)*.62;
@@ -607,6 +617,7 @@ function softwareDraw(a,fog,layers){
  pro.sort((a,b)=>a.layer-b.layer||b.depth-a.depth);
  ctx.lineJoin='round';ctx.lineWidth=.66;
  for(const {q,col} of pro){const style='rgb('+col.join(',')+')';ctx.strokeStyle=ctx.fillStyle=style;ctx.beginPath();ctx.moveTo(...q[0]);ctx.lineTo(...q[1]);ctx.lineTo(...q[2]);ctx.closePath();ctx.fill();ctx.stroke();}
+
 }
 const sceneFog=()=>inWild()?wild.course.fog:screen==='trials'?[.53,.40,.47]:isBurrow()?[[.43,.47,.62],[.40,.55,.60],[.54,.45,.66]][inSandbox()?0:stage]:screen==='play'?[.43,.48,.63]:[.60,.53,.45];
 function render(){
@@ -617,10 +628,13 @@ function render(){
  backdrop=null;verts.length=0;if(screen==='lab'){bakeScene('workshop',drawStage);workshopStageEnd=verts.length;}else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else if(inWild())wild.draw(bakeScene,drawTools,t,motionPrefs.reduced());else drawRoam();
  if(screen==='play'&&!labReplay)fieldMarks.draw(t,drawTools);
  drawCreature();
- drawGeometry(camera,sceneFog(),screen==='lab'?[workshopStageEnd,workshopBodyStart]:null,design,backdrop);displayScene();
+ const curved=beginGlass();
+ drawGeometry(camera,sceneFog(),screen==='lab'?[workshopStageEnd,workshopBodyStart]:null,design,backdrop,crt,frameContext);
+ if(curved)glass.present();
+ if(gl)drawCurve(frameContext,canvas,crt&&!curved);
 }
-function drawGeometry(view,fog,layers,recipe=design,scene=null){
- if(!gl){softwareDraw(view,fog,layers);return;}
+function drawGeometry(view,fog,layers,recipe=design,scene=null,glassOn=false,output=portraitContext){
+ if(!gl){softwareDraw(view,fog,layers,glassOn,output);return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const {eye,right,up,forward,scale,offset=[0,0]}=view;
  for(const [key,val] of Object.entries({eye,right,up,forward}))gl.uniform3fv(u[key],val);
