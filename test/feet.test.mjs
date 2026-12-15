@@ -51,3 +51,30 @@ test('a sharp pivot lifts and replants the rear feet instead of pinning them beh
  assert(seen.has('rear-left')&&seen.has('rear-right'));
  for(const a of anchors)assert(previous.get(a.id).planted);
 });
+
+for(const [mode,speed,expected] of [
+ ['walk',1.2,['0','2','1','3']],
+ ['trot',1.703,['03','12']],
+ ['gallop',2.1,['0','1','3','2']]
+])test(mode+' follows anatomical beats regardless of heading, frame rate or socket order',()=>{
+ for(const face of [0,1.27,-2.5])for(const fps of [30,60,120]){
+  const state=newStepState(),anchors=make(4).reverse(),beats=[];
+  let prev=new Set(),root,peak=0;
+  for(let i=0;i<fps*3;i++){
+   root={face,x:i*speed*Math.sin(face)/fps,z:i*speed*Math.cos(face)/fps,scale:1};
+   const feet=stepFeet(state,anchors,root,1/fps);
+   const lifted=[...feet].filter(([,f])=>!f.planted).map(([id])=>id.at(-1));
+   const next=lifted.filter(id=>!prev.has(id)).sort().join('');
+   if(next)beats.push(next);
+   peak=Math.max(peak,Math.abs(state.lean));
+   prev=new Set(lifted);
+  }
+  assert.equal(state.gait.mode,mode);
+  assert.ok(peak>.003);
+  assert.ok(beats.length>=expected.length*3);
+  beats.forEach((beat,i)=>assert.equal(beat,expected[i%expected.length]));
+  for(let i=0;i<fps;i++)stepFeet(state,anchors,root,1/fps);
+  assert.ok([...state.feet.values()].every(f=>!f.swing));
+  assert.equal(state.gait,null);
+ }
+});

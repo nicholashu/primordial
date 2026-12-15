@@ -25,7 +25,7 @@ for(const page of ['index','course-builder']){
  await build({
   stdin:{contents:imports.join('\n'),resolveDir:process.cwd()+'/dist'},
   bundle:true,format:'esm',target:'es2022',minify:true,
-  external:['*.webp','*.woff'],outfile:'build/'+page+'.bundle.js',
+  external:['*.webp','*.woff','*.svg'],outfile:'build/'+page+'.bundle.js',
  });
  await writeFile('build/'+page+'.html',html);
 }

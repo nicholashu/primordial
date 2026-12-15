@@ -149,7 +149,7 @@ export function creatureRig(pieces,design){
  const legLift=legs.length?legs.reduce((x,l)=>x+(l.length-1),0)*.31/legs.length:0;
  const value={torso,env,legs,move,legLift};rigCache.set(design,value);return value;
 }
-export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,surface=null,torsoOnly=false,activeFeet=null,mouth=0,tongue=0,tilt=0,nod=0,squint=0,perk=0,tail=0,wing=0,crest=0,breath=null,blinkPose=null,kneeFlex=0}){
+export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,surface=null,torsoOnly=false,activeFeet=null,lean=0,mouth=0,tongue=0,tilt=0,nod=0,squint=0,perk=0,tail=0,wing=0,crest=0,breath=null,blinkPose=null,kneeFlex=0}){
  const torso=pieces.get('torso-'+design.form), s=torso.sockets;
  const [skin,belly,boots,accent]=palette;
  const coat=mixed(belly,skin,.55+design.pigment*.45);
@@ -159,7 +159,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,surf
  const bob=Math.abs(Math.sin(phase))*power*.051+(breath??(.013*Math.sin(time*2.6)));
  const rig=creatureRig(pieces,design);
  const stretch=torsoOnly?0:(design.stride-.59)*.31+bob+rig.legLift;
- const elevate=([x,y,z])=>[x,y+stretch,z];
+ const elevate=([x,y,z])=>[x+lean*y,y+stretch-lean*x,z];
  const shape=p=>elevate(rig.move(p));
  const m=(partOrId,place,exposure=1)=>{
   const part=typeof partOrId==='string'?pieces.get(partOrId):partOrId;
@@ -256,7 +256,7 @@ export function assemble(pieces,{design,palette,time=1,phase=0,power=0,emit,surf
   m(l.part,v=>{
    const [x,y,z]=legLocal(v,l,l.side),a=1-y;
    const u=clamp((y-.23)/.67,0,1),flex=kneeFlex*4*u*(1-u);
-   return [H[0]+x+displacement[0]*a+kneeX*flex,H[1]*y+displacement[1]*a,H[2]+z+displacement[2]*a+kneeZ*flex];
+   return [H[0]+x+(displacement[0]-lean*l.hip[1])*a+kneeX*flex,H[1]*y+displacement[1]*a,H[2]+z+displacement[2]*a+kneeZ*flex];
   },l.side>0?.76:1);
  }
 

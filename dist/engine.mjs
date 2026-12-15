@@ -1,3 +1,4 @@
+import {turntable} from './hud-spin.mjs';
 import {clearGameData,DISCOVERIES_KEY,RESET_SIGNAL} from './game-data.mjs';
 import {wildPlay} from './wild-play.mjs';
 import {habitatCard} from './habitat-picker.mjs';
@@ -251,7 +252,7 @@ function syncCampaignButton(){
  syncTrailPigments();
  const journal=campaign?.finished&&!replaying;
  const destination=HABITATS[replaying?stage:unlocked];
- $('#hatch-action').textContent=sandbox?'Test course':journal?'Journal':replaying||retryCrossing?'Return':unlocked?'Continue':'Hatch';
+ $('#hatch-action').textContent=sandbox?'Test course':journal?'Journal':replaying||retryCrossing?'Return':unlocked?'Continue expedition':'Expedition';
  $('#hatch-place').textContent=sandbox?sandbox.title:journal?'3 seeds found':destination.name;
  h.title=$('#hatch-place').textContent;
 }
@@ -541,6 +542,7 @@ function drawCreature(){
   if(workshop)workshopBodyStart=verts.length;
   if(!workshop){
    if(lift>0){
+    if(stepState.last)stepState=newStepState();
     const tuck=Math.min(.11,lift*.25);
     pose.activeFeet=new Map(creatureRig(partsLibrary,design).legs.map(l=>[l.id,[l.foot[0],l.foot[1]+tuck,l.foot[2]]]));
     assemble(partsLibrary,pose);return;
@@ -548,6 +550,7 @@ function drawCreature(){
    const anchors=creatureRig(partsLibrary,design).legs.map(l=>({...l,foot:[l.foot[0]*sz,0,l.foot[2]*sz]}));
    const root={x,z,face,scale:sz};
    const feet=stepFeet(stepState,anchors,root,frameDelta);
+   if(!reduced)pose.lean=stepState.lean;
    if(screen==='play'&&!labReplay){
     for(const [id,f] of feet){
      if(f.planted&&landedFeet.get(id)===false&&power>.20){
@@ -596,6 +599,7 @@ function softwareDraw(a,fog,layers){
 }
 const sceneFog=()=>inWild()?wild.course.fog:screen==='trials'?[.53,.40,.47]:isBurrow()?[[.43,.47,.62],[.40,.55,.60],[.54,.45,.66]][inSandbox()?0:stage]:screen==='play'?[.43,.48,.63]:[.60,.53,.45];
 function render(){
+ if(screen==='play'&&habitat==='roam'&&!document.hidden)spinPortrait?.(t,motionPrefs.reduced());
  camera=cameraState();
  anatomy.redraw();
  coatCoords.length=0;
@@ -667,12 +671,16 @@ new ResizeObserver(resize).observe(screenCanvas);
 const moves=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d'];const has=(a,b)=>keys.has(a)||keys.has(b);
 const messages=['Find the three glow seeds.','One seed! Two more to find.','Two seeds! One more to find.','All three seeds found. Nice work!'];
 function setClose(v){close=v;$('#view').setAttribute('aria-pressed',String(v));$('#view').textContent=v?'◎ Close-up':'◎ Habitat';}
-function wanderMode(value){if(value)setClose(false);wander=value;goal=null;$('#wander').setAttribute('aria-pressed',String(wander));$('#wander').textContent='Playground';$('#mode').textContent=wander?'AUTONOMOUS WALK':'HABITAT 01';}
-let portraitId=-1;
+function wanderMode(value){if(value)setClose(false);wander=value;goal=null;$('#mode').textContent=wander?'AUTONOMOUS WALK':'HABITAT 01';}
+let portraitId=-1,spinPortrait=null;
 function refreshHud(){
  if(screen==='play'&&portraitId!==form){
   const panel=$('.hud-portrait');
-  if(panel){panel.replaceChildren();drawBodyThumb(panel,form,design);portraitId=form;}
+  if(panel){
+   spinPortrait=partsLibrary?turntable(panel,partsLibrary,design,palettes[design.pal]):null;
+   if(!spinPortrait){panel.replaceChildren();drawBodyThumb(panel,form,design);}
+   portraitId=form;
+  }
  }
  const n=seeds.filter(s=>s.found).length;
  $('#hud-discoveries').textContent=Object.keys(freewalkState.completed).length+'/3';
@@ -705,6 +713,9 @@ function selectScreen(next,wantedHabitat='burrow'){
  screen=next;lastChomp=-Infinity;document.body.dataset.screen=screen;
  if(next==='play'){roamTraits=null;habitat=wantedHabitat;creature=inWild()?wild.state.player:habitat==='burrow'?burrowPlayer:habitat==='jumpyard'?yardPlayer:roamPlayer;}
  document.body.dataset.habitat=next==='play'?habitat:'';
+ const toolbar=next==='trials'?$('.console-nav'):$('.console-tools');
+ const workshopButton=$('[data-screen-link=lab]');
+ if(workshopButton.parentElement!==toolbar)toolbar.prepend(workshopButton);
  document.body.dataset.course=inWild()?wild.course.id:next==='play'&&habitat==='burrow'?String(inSandbox()?0:stage):'';
  $('#wild-hud').hidden=!inWild();
  screenCanvas.setAttribute('aria-label',next==='play'?'Live habitat. Drag to orbit the camera, tap terrain to move, and press Space to jump.':'Live 3D creature. Drag in the workshop to rotate.');
@@ -1139,7 +1150,7 @@ $('#orbit-home').addEventListener('click',()=>{targetAngle=isBurrow()||inWild()?
 $('#spin-prev').addEventListener('click',()=>turnPreview(-1));
 $('#spin-next').addEventListener('click',()=>turnPreview(1));
 $('#wander').addEventListener('click',()=>{if(screen!=='play'||isBurrow())selectScreen('play','roam');if(!wander&&seeds.every(s=>s.found))resetSeeds();wanderMode(!wander);});
-$('#hatch').addEventListener('click',()=>{fieldFX.play('hatch');if(sandbox)launchSandbox();else if(replaying)launchHabitat(stage);else if(campaign?.finished)openJournal();else launchHabitat();});
+$('#hatch').addEventListener('click',()=>{modeMenu.close();fieldFX.play('hatch');if(sandbox)launchSandbox();else if(replaying)launchHabitat(stage);else if(campaign?.finished)openJournal();else launchHabitat();});
 $('#habitat-mode').addEventListener('click',()=>{if(sandbox){location.assign('./course-builder.html');return;}if(isBurrow()||inJumpYard())selectScreen('play','roam');else launchHabitat(stage);});
 $('#route-assist').addEventListener('click',()=>{
  if(!isBurrow()||creature.found)return;
@@ -1581,12 +1592,9 @@ modeOpener.addEventListener('click',()=>modeMenu.showModal());
 $('#game-modes-close').addEventListener('click',()=>modeMenu.close());
 modeMenu.addEventListener('close',()=>{if(screen==='lab'&&!document.querySelector('dialog[open]'))modeOpener.focus({preventScroll:true});});
 const chooseMode=(id,action)=>$('#'+id).addEventListener('click',()=>{modeMenu.close();action();});
-if(sandbox)$('#mode-expedition strong').textContent='Test course';
-chooseMode('mode-expedition',()=>sandbox?launchSandbox():openJournal());
+chooseMode('mode-expedition',()=>openJournal());
 chooseMode('mode-wild',wild.open);
-chooseMode('mode-roam',()=>selectScreen('play','roam'));
 chooseMode('mode-jumpyard',openJumpYard);
-chooseMode('mode-evolution',()=>evolutionLab.open(stage));
 chooseMode('mode-gait',()=>selectScreen('trials'));
 for(const id of ['open-evolution-lab','gene-lab'])$('#'+id).addEventListener('click',()=>evolutionLab.open(stage));
 campaign=readCampaign(db);stage=furthest();fireflies=fireflyTrail(stage);

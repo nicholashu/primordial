@@ -13,9 +13,14 @@ test('center attached-part art from painted alpha with no change in scale',()=>{
  centerThumbnail({canvas:{width,height},getImageData:()=>image,clearRect:()=>{},putImageData:(...args)=>put=args});
  assert.deepEqual(put,[image,-3,-1]);
 });
-test('Playground lives beside Journal, not in the specimen readout',()=>{
+test('Playground is primary and course controls live in Experimental',()=>{
  const h=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
- assert.match(h,/<div class="dock-main"><button id="wander"[^>]*>Playground<\/button><button id="hatch"/);
+ assert.match(h,/<div class="dock-main"><button id="wander"[^>]*data-tone="primary"[^>]*>Playground<\/button>/);
+ const dock=h.split('class="game-dock"')[1].split('<section id="evolution"')[0];
+ assert.doesNotMatch(dock,/id="(?:wild-open|hatch)"/);
+ assert.match(dock,/>Experimental<\/button>/);
+ const menu=h.split('<dialog id="game-modes"')[1].split('</dialog>')[0];
+ for(const id of ['hatch','mode-wild','mode-jumpyard','mode-gait','mode-expedition','course-builder.html'])assert.ok(menu.includes(id));
  assert.doesNotMatch(h,/Auto-walk|game-control-legend/);
  assert.match(h,/<div class="console-tools">[^\n]*id="fullscreen"[^\n]*id="save-specimen"[^\n]*<\/div><\/header>/);
 });

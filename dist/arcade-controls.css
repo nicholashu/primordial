@@ -364,3 +364,41 @@ body[data-screen=lab] #console .console-tools{top:var(--tool-top)}
  #console .game-dock .ui-command{font-size:11px}
  #console .console-head .console-tools #sound-quick{font-size:var(--ui-type-note)}
 }
+
+/* Workshop shares the toolbar's spacing and hit area, including when sound changes. */
+#console .console-tools [data-screen-link=lab]{display:none}
+body:is([data-habitat=roam],[data-habitat=jumpyard]) #console .console-tools [data-screen-link=lab]{display:block}
+body[data-screen=play] #console .console-head .console-nav{display:none}
+body:is([data-habitat=roam],[data-habitat=jumpyard]) #console .console-head .console-tools{align-items:stretch;gap:6px}
+@media(max-width:520px){
+ body:is([data-habitat=roam],[data-habitat=jumpyard]) #console .console-head .brand{display:none}
+}
+body[data-habitat=roam] #console #habitat-mode{display:none}
+body[data-habitat=roam] #console .game-objectives{top:calc(2.5vh + 112px)}
+body[data-habitat=roam] #console #habitat-camera{top:calc(2.5vh + 56px);bottom:auto;right:3.2%;left:auto}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ body[data-habitat=roam] #console .console-head .console-tools{top:max(6px,env(safe-area-inset-top,0px))}
+ body[data-habitat=roam] #console :is(.game-profile,.game-objectives){top:calc(max(6px,env(safe-area-inset-top,0px)) + 56px)}
+ body[data-habitat=roam] #console #habitat-camera{top:auto;bottom:calc(82px + env(safe-area-inset-bottom,0px));left:8px;right:auto}
+ body[data-habitat=roam] #console #jump-trail{top:158px}
+}
+
+body[data-habitat=roam] #console .view .game-profile{left:var(--field-safe-left)}
+body[data-habitat=roam] #console .console-head{padding-left:var(--field-safe-left)}
+#console #expedition-title::before{content:"";display:inline-block;width:1.3em;height:1.3em;vertical-align:middle;background:center/contain no-repeat url("./planet.svg");margin-right:.28em}
+body[data-habitat=roam] #console .hud-portrait{background:#11232e;overflow:hidden}
+body[data-habitat=roam] #console .hud-portrait canvas{height:100%;width:100%;object-fit:contain;filter:none;image-rendering:auto}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait){
+ body[data-habitat=roam] #console .hud-portrait{width:clamp(47px,16vw,70px);height:54px}
+}
+#console .console-head .brand{gap:clamp(3px,.32vw,6px)}
+body[data-habitat=roam] #console .brand{align-items:center}
+@media(min-width:781px) and (min-aspect-ratio: 4/5), (min-width:521px) and (orientation:landscape){
+ body[data-habitat=roam] #console{
+  --logo-inset:max(12px,env(safe-area-inset-top,0px));
+  --profile-top:calc(var(--logo-inset) + clamp(24px,3.65vw,53px) + 15px);
+ }
+ body[data-habitat=roam] #console .console-head{padding-top:var(--logo-inset)}
+ body[data-habitat=roam] #console .view .game-profile{top:var(--profile-top)}
+ body[data-habitat=roam] #console #jump-trail{top:calc(var(--profile-top) + max(57px,10.3vh,min(6.7vw,96px)) + 40px)}
+}

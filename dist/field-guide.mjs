@@ -6,12 +6,12 @@ export const GUIDE_ENTRIES=Object.freeze([
    'Choose a torso, head, and legs in Body. Try a different tail or back in Details. Drag the creature to see it from another angle.',
    'The Anatomy tab lets you bend the spine and place legs. None of this needs to be perfect before your first outing.',
    'Give it a name in Field Kit and choose Save to keep this design in your local collection.',
-   'Choose Courses to race right away. Try one trail or run all three in Wild Circuit. Tap glowing seeds for speed, bounce on red caps and jump reefs with Space or Jump.',
+   'Choose Playground to watch your creature walk. Tap anywhere on the ground to steer it. Find races and obstacle courses under Experimental.',
   ],
  }),
  Object.freeze({
   title:'Find your first seed',
-  action:'Choose Hatch to enter Flooded Burrow.',
+  action:'Open Experimental and choose Expedition.',
   copy:[
    'Choose a route to move to its entrance. Turn on Assist before choosing if you want the creature to attempt the full crossing. It still has to fit or hold its footing.',
    'For manual movement, tap the ground, use the on-screen arrows, or press WASD or the arrow keys. Manual movement stops the assist. Drag the terrain to orbit without walking.',
@@ -24,7 +24,7 @@ export const GUIDE_ENTRIES=Object.freeze([
   copy:[
    'Try Crouch (C on keyboard) at a low roof. If it still blocks you, lower Height in Body. For mud, try Webbed paddles in the Legs rail.',
    'Custom legs can have their own foot pieces. If changing the Legs rail does not help, open Anatomy and check the leg attachments.',
-   'Choose Hatch or Continue to return. Retry assisted reuses the last blocked route. The Trail journal shows which route got you through, and lets you replay a cleared habitat.',
+   'Return to your expedition through Experimental. Retry assisted reuses the last blocked route. The Trail journal shows which route got you through, and lets you replay a cleared habitat.',
   ],
  }),
  Object.freeze({

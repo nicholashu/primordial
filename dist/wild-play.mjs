@@ -36,7 +36,7 @@ export function wildPlay({db,start,exit,fx}){
  }
  const pick=createCoursePicker(WILD_COURSES,CIRCUIT,begin);
  const open=()=>pick(times);
- $('open').onclick=$('switch').onclick=open;
+ $('switch').onclick=open;
  $('exit').onclick=exit;
  $('retry').onclick=$('again').onclick=()=>begin(circuit?CIRCUIT:index);
  $('next').onclick=()=>circuit?open():begin((index+1)%WILD_COURSES.length);

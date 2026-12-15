@@ -57,3 +57,22 @@ body[data-habitat=wild]{--wild-edge:max(12px,2.6vmin,env(safe-area-inset-top))}
  #wild-hud .wild-nav{top:calc(var(--wild-edge) + 47px);right:var(--wild-edge);left:auto}
  #wild-result{top:50%;padding:12px;gap:7px}
 }
+
+/* Keep the main workshop actions together at every screen size. */
+#console .game-dock .dock-primary{justify-content:flex-end}
+#console .game-dock #wander{
+ min-width:clamp(180px,22vw,300px); color:#201a2a; background:var(--ui-primary);
+ border-color:#efff9e; text-shadow:none; font-size:var(--ui-type-section);
+ box-shadow:inset 0 -3px #91ad49,2px 3px var(--ui-floor)
+}
+#console .game-dock #wander:hover{filter:brightness(1.08)}
+#console .game-dock #wander:active{transform:translateY(2px)}
+#console #game-modes #hatch small{color:#dac9e8;white-space:normal}
+#console #game-modes #hatch strong{font:var(--ui-type-body)/1.12 var(--pixel)}
+@media(max-width:780px) and (orientation:portrait),(max-aspect-ratio:3/4) and (orientation:portrait),(max-width:700px){
+ #console .game-dock #wander{min-width:0;flex:1;font-size:var(--ui-type-body)}
+ #console .game-dock .dock-build{flex:1}
+ #console .game-dock .dock-main{flex:1.2}
+ #console .game-dock .dock-lab-full{display:inline}
+ #console .game-dock .dock-lab-short{display:none}
+}

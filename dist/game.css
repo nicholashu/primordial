@@ -11,8 +11,8 @@ body[data-screen=lab] .view .lab-props::after{background:linear-gradient(0deg,#2
 .console-head,body[data-screen=play] header.console-head{position:absolute;inset:0 0 auto;height:21%;width:100%;padding:18px 2.7vw 0;display:flex;align-items:flex-start;background:none;pointer-events:none;z-index:8}
 .brand{width:max-content;gap:11px;pointer-events:none;align-items:flex-start}
 .brand>div{display:flex;flex-direction:column-reverse;align-items:center;gap:5px}
-.brand .logo{position:relative;display:grid;color:#f3d0b9;font-size:clamp(33px,5.4vw,84px);line-height:.8;width:auto;height:auto;transform:rotate(-19deg);filter:drop-shadow(3px 3px #665078)}
-.brand .logo::after{content:"";position:absolute;left:-19%;top:34%;width:125%;height:23%;border:3px solid #f9dbb0;transform:rotate(-12deg);border-radius:50%}
+.brand .logo{display:block;font-size:clamp(33px,5.4vw,84px);flex:none;filter:drop-shadow(2px 3px #665078)}
+#console .brand img.logo{width:1em;height:1em;object-fit:contain;transform:none}
 .brand h1{font:italic 900 clamp(31px,5.4vw,84px)/.95 var(--pixel);letter-spacing:.045em;color:#d9c1ec;filter:drop-shadow(4px 5px #2e193f);text-shadow:2px 2px #7a568e,-1px 0 #dbb6f1;padding-right:.12em}
 .brand h1 span{display:none}.brand .eyebrow{font:normal clamp(10px,2vw,29px) var(--pixel);color:#ffedda;letter-spacing:.08em;text-shadow:2px 3px #2c2138}
 .console-head .console-nav,.console-head .console-tools{pointer-events:auto;position:absolute;right:3%;top:16px;gap:6px}
