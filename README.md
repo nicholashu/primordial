@@ -1,56 +1,43 @@
-# Primordial
+[![Primordial Creature Lab](docs/screenshots/title.svg)](https://primordial-creature-lab.nick-hu.chatgpt.site)
 
-**Can an AI figure out how to evolve a creature by watching it fail?**
+<h2 align="center">Six legs. One brain. Terrible clearance.</h2>
 
-I wanted to see if a model could work out why a little guy kept getting stuck and what it should change for the next attempt. Then I got a bit distracted building the character creator.
+Somewhere on the far side of the Flooded Burrow, a glow seed is ripe for the picking. Between you and dinner lie a tangle of low roots, a stretch of bottomless mud and the unfortunate decision to give your creature antlers.
 
-[Play Primordial](https://primordial-creature-lab.nick-hu.chatgpt.site) · [Run an experiment](#run-an-experiment) · [Game guide](docs/gameplay.md)
+**Back to the lab!**
 
-[![Five taps of Random in the Workshop produce five different creatures. Flick, a purple creature with wings and digging claws, trots and jumps in the Playground.](docs/screenshots/random.gif)](https://primordial-creature-lab.nick-hu.chatgpt.site)
+<p align="center">
+  <a href="https://primordial-creature-lab.nick-hu.chatgpt.site"><img src="docs/screenshots/random.gif" width="648" alt="The Workshop rolls five different creatures before Flick, a purple winged creature with digging claws, bounds across the Playground."></a>
+</p>
 
-## What would you change?
+<h3 align="center"><a href="https://primordial-creature-lab.nick-hu.chatgpt.site">▶ PLAY PRIMORDIAL</a></h3>
 
-Wobblet hits its head on the roots. Shorter legs might get it through the tunnel, but how well will it cross the mud?
+<p align="center"><b>1 PLAYER &nbsp; • &nbsp; KEYBOARD, MOUSE OR TOUCH &nbsp; • &nbsp; BROWSER SAVE</b></p>
 
-Try it yourself in **Experimental → Expedition**. Or open **Evolution Lab** and choose **Test 3 variants** to compare different builds on the same route. You can also hit **Random** until you find one you like and take it to the **Playground**.
+| **BUILD A LITTLE MONSTER** | **BRAVE THE BURROW** | **RACE THE WILD CIRCUIT** |
+| :--- | :--- | :--- |
+| ![Wobblet in the Workshop](docs/screenshots/workshop.jpg) | ![The two paths through Flooded Burrow](docs/screenshots/flooded-burrow.jpg) | ![Springy mushrooms in Canopy Bounce](docs/screenshots/canopy-bounce.jpg) |
+| Pick from ten bodies. Bend the spine, bolt on a beak and fit a fresh set of legs. Or hit **Random** and live with the consequences. | Squeeze under roots, wade through reeds and scramble up the scree. Three habitats, six crossings and a new pigment for the determined collector. | Dive through flower rings, bounce off giant mushrooms and outrun the tide. Take on three courses back to back and beat your best time. |
 
-The GIF shows the Random button. The AI experiments run separately from the command line.
+### Survival of the weirdest
 
-## Run an experiment
+Send three variations of your favourite creature down the same trail in the **Evolution Lab**. Watch the replays, pick a winner and take it back to the Workshop. Keep up to 32 creatures in your collection and trace the family tree all the way back to the original disaster.
 
-Clone this repo and run the following from its root with Node.js 22 or later. The baseline uses the built-in Director and needs no model, API key or dependency install.
+[Field guide and controls](docs/gameplay.md) · [Run your own AI experiments](docs/experiments.md) · [Connect an assistant](docs/assistant-playtest.md)
 
-```sh
-node tools/director-cli.mjs --stage=0 --seed=42 --trials=8 > run.json
-node -e "const r = require('./run.json'); console.table(r.trials.map(t => ({creature:t.candidateId, route:t.route, test:t.heldOut, passed:t.result.passed})))"
-```
+<details>
+<summary><strong>Installation, development and licences</strong></summary>
 
-The Director tries different builds in Flooded Burrow. It saves the last two attempts for a route it hasn't seen, where the original creature and its challenger go head to head.
-
-In this run, **Puddle Paddle** cleared the deep reeds and Wobblet sank. Puddle Paddle changed several traits at once. To find out whether the feet made the difference, try swapping just those.
-
-## Give a model the same eight tries
-
-The model gets measurements, trial results and a list of available moves. It can pick a creature and route, ask for variants or stop. The simulator handles movement and decides whether the creature makes it across. The model gets no screenshots or access to the final route during training.
-
-[Run a model comparison](docs/experiments.md) with a local Ollama model or [connect your own assistant](docs/assistant-playtest.md).
-
-### Questions I'd like to test next
-
-- **Memory** — How much does the next generation benefit from 100 characters of advice?
-- **Vision** — Can a model diagnose a failed crossing more accurately with a replay than with measurements alone?
-- **Adaptation** — What happens when a creature spends ten generations getting good at one habitat and then the terrain changes?
-
-## Run the game locally
+Serve the game from the repository root and open [localhost:8000](http://localhost:8000).
 
 ```sh
 python3 -m http.server 8000 --directory dist
 ```
 
-Open [localhost:8000](http://localhost:8000). Saves live in your browser. The game uses WebGL with a software fallback.
+With Node.js 22 or later, run `node --test` to check the simulation and `npm ci && npm run build` to bundle the game into `build/`.
 
-For development, run `node --test` to check the simulation and `npm ci && npm run build` to bundle the site into `build/`. The [mesh generators](art/) produce the creature parts in `dist/`. See [movement policies](docs/movement-policies.md) for how to vary footwork while keeping the body fixed.
+The [mesh generators](art/) produce the creature parts in [dist/](dist/). The [movement guide](docs/movement-policies.md) covers how to test different footwork with the same body.
 
-## Licence
+[MIT licence](LICENSE) · [Artwork and asset permissions](ASSETS.md)
 
-The code is available under the [MIT licence](LICENSE). See [asset permissions](ASSETS.md) for the artwork, font and gameplay captures.
+</details>
