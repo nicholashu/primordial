@@ -1,3 +1,4 @@
+import {geometryRenderer} from './geometry.mjs';
 import {turntable} from './hud-spin.mjs';
 import {clearGameData,DISCOVERIES_KEY,RESET_SIGNAL} from './game-data.mjs';
 import {wildPlay} from './wild-play.mjs';
@@ -60,7 +61,7 @@ const canvas=document.createElement('canvas');
 const gl=canvas.getContext('webgl',{alpha:true,antialias:false,preserveDrawingBuffer:true});
 const $=s=>document.querySelector(s);
 const ctx=gl?null:canvas.getContext('2d',{alpha:true});
-let buffer,program,coatBuffer,coatLocation;
+let drawBuffers,program,backdrop=null;
 const u={},coatCoords=[];
 function coatTriangle(a,b,c,material){
  coatCoords.push(...a,material,...b,material,...c,material);
@@ -102,11 +103,7 @@ void main(){
  vec3 pix=mix(paint,fogColor,smoothstep(10.,28.,depth)*.63);
 gl_FragColor=vec4(clamp(pix,0.,1.),1.);}`));
 gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
-buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-const pa=gl.getAttribLocation(program,'p'),ca=gl.getAttribLocation(program,'c');
-gl.enableVertexAttribArray(pa);gl.vertexAttribPointer(pa,3,gl.FLOAT,false,24,0);
-gl.enableVertexAttribArray(ca);gl.vertexAttribPointer(ca,3,gl.FLOAT,false,24,12);
-coatBuffer=gl.createBuffer();coatLocation=gl.getAttribLocation(program,'rest');
+drawBuffers=geometryRenderer(gl,program);
 for(const k of ['eye','right','up','forward','scale','pixels','offset','fogColor','markings'])u[k]=gl.getUniformLocation(program,k);
 }
 const rgb=(i)=>[(i>>16&255)/255,(i>>8&255)/255,(i&255)/255];
@@ -118,9 +115,16 @@ const sun=unit([-.45,1,.55]);
 const verts=[];
 let workshopStageEnd=0,workshopBodyStart=0;
 function tri(a,b,c,color,lit=true){
-  const n=unit(cross(sub(b,a),sub(c,a)));const l=lit?.87+Math.max(0,dot(n,sun))*.21-Math.max(0,-dot(n,sun))*.19:1;
-  const shade=color.map((v,i)=>clamp(v*l+(i===0?.013:0),0,1));
-  verts.push(...a,...shade,...b,...shade,...c,...shade);
+  // Avoid temporary vectors, colour arrays and spread arguments for each face.
+  let l=1;
+  if(lit){
+   const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=c[0]-a[0],v=c[1]-a[1],w=c[2]-a[2];
+   const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u,d=Math.hypot(nx,ny,nz)||1;
+   const light=nx/d*sun[0]+ny/d*sun[1]+nz/d*sun[2];
+   l=.87+light*(light>0?.21:.19);
+  }
+  const r=clamp(color[0]*l+.013,0,1),g=clamp(color[1]*l,0,1),blue=clamp(color[2]*l,0,1);
+  verts.push(a[0],a[1],a[2],r,g,blue,b[0],b[1],b[2],r,g,blue,c[0],c[1],c[2],r,g,blue);
 }
 function quad(a,b,c,d,col,lit=true){tri(a,b,c,col,lit);tri(a,c,d,col,lit)}
 function position(x,y,z,ox,oy,oz,yaw,tilt=0){
@@ -172,35 +176,34 @@ for(const sectionId of ['#full-colours']){
  [4,2,5,1,7,0,3,6].forEach((i)=>{const item=paletteDefs[i];const b=document.createElement('button');b.type='button';b.className='sw';b.dataset.pal=String(i);b.style.setProperty('--sw',item[5]);b.title=item[4];b.setAttribute('aria-label',item[4]);b.setAttribute('aria-pressed',String(i===4));row.append(b);});$(sectionId).append(field);
 }
 const drawTools={tri,quad,stalk,disc,orb};
-const burrowArt=HABITATS.map((_,i)=>makeBurrowScenery(drawTools,i));
-const roamWorld=makeRoamWorld(drawTools);
-const campaignWorld=[
+const burrowArt=[],campaignWorld=[];
+let roamWorld,trialWorld;
+const campaignOptions=[
  {shore:BASIN_LIP,hue:[.30,.37,.54],rotation:.09},
  {shore:BASIN_LIP,hue:[.31,.50,.51],rotation:1.08},
  {shore:BASIN_LIP,hue:[.53,.39,.58],rotation:-.69},
-].map(options=>makeRoamWorld(drawTools,options));
-const trialWorld=makeTrialWorld(drawTools,TRACK.map(s=>({...s,at:s.at-TRACK_END/2,end:s.end-TRACK_END/2})));
+];
 const portraitLayout=matchMedia('(max-width:780px) and (orientation:portrait), (max-aspect-ratio:3/4) and (orientation:portrait)');
 
-const courseMeshes=[],legacyCourseMeshes=[],legacyBurrowArt=[];
+const legacyBurrowArt=[];
 const sandbox=courseFromHash(location.hash);
 const sandboxArt=sandbox?makeBurrowScenery(drawTools,0,sandbox):null;
-let sandboxMesh=null;
+
 const inSandbox=()=>!!sandbox&&!labReplay;
 function drawCourse(){
  // The environment stays in world space. Bake its lighting once for either renderer.
+ const index=inSandbox()?0:stage;
+ const world=campaignWorld[index]??=makeRoamWorld(drawTools,campaignOptions[index]);
  if(inSandbox()){
-  if(!sandboxMesh){campaignWorld[0].backdrop();sandboxArt.backdrop();sandboxMesh=verts.slice();}
-  else for(let i=0;i<sandboxMesh.length;i++)verts[i]=sandboxMesh[i];
-  campaignWorld[0].effects(t);sandboxArt.effects(t,creature.found);
+  bakeScene('sandbox',()=>{world.backdrop();sandboxArt.backdrop();});
+  world.effects(t);sandboxArt.effects(t,creature.found);
   return;
  }
  const legacy=stage<2&&labReplay&&labReplay.result.courseProfile!==HABITAT_PROFILE;
- const meshes=legacy?legacyCourseMeshes:courseMeshes;
- const art=legacy?(legacyBurrowArt[stage]??=makeBurrowScenery(drawTools,stage,undefined,{legacy:true})):burrowArt[stage];
- if(!meshes[stage]){campaignWorld[stage].backdrop();art.backdrop();meshes[stage]=verts.slice();}
- else{const bake=meshes[stage];for(let i=0;i<bake.length;i++)verts[i]=bake[i];}
- campaignWorld[stage].effects(t);art.effects(t,creature.found,creature.restStone);
+ const art=legacy?(legacyBurrowArt[stage]??=makeBurrowScenery(drawTools,stage,undefined,{legacy:true})):
+  (burrowArt[stage]??=makeBurrowScenery(drawTools,stage));
+ bakeScene((legacy?'legacy':'course')+stage,()=>{world.backdrop();art.backdrop();});
+ world.effects(t);art.effects(t,creature.found,creature.restStone);
  if(!labReplay&&!creature.found&&!assistedCrossing&&activeGuidance!=='assist')drawFireflies(fireflies,drawTools,t,motionPrefs.reduced());
 }
 const LAB_POSE=1.08;
@@ -425,11 +428,18 @@ function cameraState(){
 const sceneMeshes={};
 const backTrack=()=>rgb(0x705b45);
 function bakeScene(key,emit){
- if(!sceneMeshes[key]){emit();sceneMeshes[key]=verts.slice();}
- else{const mesh=sceneMeshes[key];for(let i=0;i<mesh.length;i++)verts[i]=mesh[i];}
+ let mesh=sceneMeshes[key];
+ if(!mesh){
+  emit();
+  mesh=sceneMeshes[key]=gl?new Float32Array(verts):verts.slice();
+  verts.length=0;
+ }
+ if(gl)backdrop=mesh;
+ else for(let i=0;i<mesh.length;i++)verts[i]=mesh[i];
 }
 const inJumpYard=()=>screen==='play'&&habitat==='jumpyard';
 function drawRoam(){
+ roamWorld??=makeRoamWorld(drawTools);
  bakeScene('roam',()=>{
  roamWorld.backdrop();
  for(let i=1;i<island.length;i++)for(let j=0;j<36;j++){
@@ -452,7 +462,7 @@ function drawRoam(){
   orb(...top,.12*sz,.10*sz,.12*sz,rgb(0xffd06c),0,0,6,4);
  }
  });
- roamWorld.effects(t);fieldMarks.draw(t,drawTools);
+ roamWorld.effects(t);
  if(inJumpYard()){
   quad([-1.26,.027,2.9],[1.26,.027,2.9],[1.26,.027,-2.93],[-1.26,.027,-2.93],rgb(0x796d68),false);
   for(const x of [-1.14,1.14]){
@@ -473,6 +483,7 @@ function drawRoam(){
  }
 }
 function drawTrial(){
+ trialWorld??=makeTrialWorld(drawTools,TRACK.map(s=>({...s,at:s.at-TRACK_END/2,end:s.end-TRACK_END/2})));
  bakeScene('trial',()=>{
  trialWorld.backdrop();
   const colors=[0xbb965d,0x8a8462,0xaa9d87].map(rgb);
@@ -603,29 +614,19 @@ function render(){
  camera=cameraState();
  anatomy.redraw();
  coatCoords.length=0;
- verts.length=0;if(screen==='lab'){drawStage();workshopStageEnd=verts.length;}else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else if(inWild())wild.draw(bakeScene,drawTools,t,motionPrefs.reduced());else drawRoam();
+ backdrop=null;verts.length=0;if(screen==='lab'){bakeScene('workshop',drawStage);workshopStageEnd=verts.length;}else if(isBurrow())drawCourse();else if(screen==='trials')drawTrial();else if(inWild())wild.draw(bakeScene,drawTools,t,motionPrefs.reduced());else drawRoam();
  if(screen==='play'&&!labReplay)fieldMarks.draw(t,drawTools);
  drawCreature();
- drawGeometry(camera,sceneFog(),screen==='lab'?[workshopStageEnd,workshopBodyStart]:null);displayScene();
+ drawGeometry(camera,sceneFog(),screen==='lab'?[workshopStageEnd,workshopBodyStart]:null,design,backdrop);displayScene();
 }
-function drawGeometry(view,fog,layers,recipe=design){
+function drawGeometry(view,fog,layers,recipe=design,scene=null){
  if(!gl){softwareDraw(view,fog,layers);return;}
  gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
  const {eye,right,up,forward,scale,offset=[0,0]}=view;
  for(const [key,val] of Object.entries({eye,right,up,forward}))gl.uniform3fv(u[key],val);
  gl.uniform3fv(u.fogColor,fog);gl.uniform2fv(u.scale,scale);gl.uniform2fv(u.offset,offset);const snap=view.offset ? .70 : .54;gl.uniform2f(u.pixels,canvas.width*snap,canvas.height*snap);
- gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
- if(coatCoords.length){
-  const surface=new Float32Array(verts.length/6*4);
-  surface.set(coatCoords,surface.length-coatCoords.length);
-  gl.bindBuffer(gl.ARRAY_BUFFER,coatBuffer);
-  gl.bufferData(gl.ARRAY_BUFFER,surface,gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(coatLocation);
-  gl.vertexAttribPointer(coatLocation,4,gl.FLOAT,false,0,0);
-  gl.uniform3fv(u.markings,markingColour(recipe,palettes[recipe.pal]));
- }else gl.disableVertexAttribArray(coatLocation);
- gl.drawArrays(gl.TRIANGLES,0,verts.length/6);
+ if(coatCoords.length)gl.uniform3fv(u.markings,markingColour(recipe,palettes[recipe.pal]));
+ drawBuffers(scene,verts,coatCoords);
 }
 function fieldCardPortrait(recipe,pose=FIELD_CARD_CAMERA,gesture='chomp'){
  if(!partsLibrary)return screenCanvas;
